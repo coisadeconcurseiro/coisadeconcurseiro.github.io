@@ -13,6 +13,9 @@ Todo o progresso dos usuários fica preso ao **código fixo** de cada questão, 
 | Direito Administrativo | DADM | DADM-001 a DADM-200 |
 | Direito Constitucional | DCONST | DCONST-001 a DCONST-165 |
 | Noções de Administração Pública (só Técnico – Área Administrativa) | ADMPUB | ADMPUB-001 a ADMPUB-145 |
+| Noções de Legislação (volumes 1 a 3) | NLEG | NLEG-001 a NLEG-305 |
+| Noções de Direitos Humanos | DHUM | DHUM-001 a DHUM-080 |
+| Noções sobre Direitos das Pessoas com Deficiência | DPCD | DPCD-001 a DPCD-110 |
 
 **Regra de ouro:** um código, depois de publicado, **nunca muda de questão e nunca é reaproveitado**. Questões novas recebem sempre o próximo número livre da matéria. Por exemplo, a próxima questão de Direito Civil será a `DCIV-121`, mesmo que no caderno em PDF ela apareça no meio do tópico 3.
 
@@ -59,6 +62,8 @@ Depois, envie o `dados/questoes.js` atualizado para o GitHub.
 - **Mudar o enunciado ou alguma alternativa de uma questão:** a ferramenta vai tratar a versão nova como **outra questão**, com código novo. A antiga continua no banco, a menos que você use `--remover-ausentes`. Se quiser que o código antigo seja mantido mesmo assim, peça ao Claude para fazer a troca manualmente.
 - **Remover questões:** os cadernos que as continham passam a ignorá-las, com um aviso na tela do caderno. Os pontos de ranking já conquistados não são retirados.
 - **Noções de Administração Pública (ADMPUB, 02/11/2026):** matéria só do Técnico – Área Administrativa. Os tópicos do Técnico nas outras matérias ficam na constante `TECNICO_TOPICOS` de `js/app.js`, e a composição dos dois simulados fica em `SIMULADOS`.
+- **NLEG, DHUM e DPCD (15/11/2026):** matérias de Conhecimentos Gerais, com o mesmo programa para o Analista – Área Judiciária e o Técnico – Área Administrativa (entram nos dois cargos do filtro; em `TECNICO_TOPICOS` estão como `null`). Não entram nos simulados de 40 questões, que seguem a prova de Conhecimentos Específicos.
+- **Matéria com vários volumes** (Noções de Legislação tem 3): a ferramenta junta os tópicos de todos os volumes pelo número do tópico. Dá para importar um volume só, sem apagar os tópicos dos outros. As questões novas recebem os códigos na ordem tópico › posição no caderno.
 - **Uma matéria nova** (por exemplo, Língua Portuguesa): exige uma pequena mudança no código do site e nas regras do Firestore, porque a sigla nova precisa ser acrescentada. Peça ao Claude: *"Inclua a matéria X no site de questões"*. Depois, envie os arquivos alterados e publique as regras novas (Etapa 4 do guia).
 - **Composição dos simulados** (Analista 10/10/5/5/5/5; Técnico 10 DT, 10 PT, 10 ADMPUB, 5 Const., 5 Adm.): fica na constante `SIMULADOS` do arquivo `js/app.js`.
 

@@ -20,8 +20,9 @@ rules_version = '2';
 //    as mensagens e os acessos, e pode bloquear/excluir usuários.
 //  • "Online agora", registro de acessos e mensagens (Fale comigo / Avisar erro).
 //  • Questões anuladas/desatualizadas (avisos/questoes): todos leem, só o ADMIN grava.
-//  • 7ª matéria (ADMPUB, Técnico – Área Administrativa, 02/11/2026): é opcional nos
-//    documentos, para que as contas criadas antes dela continuem funcionando.
+//  • 7ª matéria (ADMPUB, Técnico – Área Administrativa, 02/11/2026) e 8ª a 10ª
+//    (NLEG, DHUM e DPCD, Conhecimentos Gerais, 15/11/2026): são opcionais nos documentos,
+//    para que as contas criadas antes delas continuem funcionando.
 // Limite (explicado no guia): o gabarito está no próprio site, então quem souber
 // programar pode registrar "acertei" de propósito. O teto é 1 ponto por questão.
 // =====================================================================
@@ -35,13 +36,15 @@ service cloud.firestore {
     function isAdmin() { return logado() && request.auth.uid == adminUid(); }
     function bloqueado() { return exists(/databases/$(database)/documents/bloqueios/$(request.auth.uid)); }
     function dono(uid) { return logado() && request.auth.uid == uid; }
-    function mats() { return ['DTRAB', 'PTRAB', 'DCIV', 'PCIV', 'DADM', 'DCONST', 'ADMPUB']; }
+    function mats() { return ['DTRAB', 'PTRAB', 'DCIV', 'PCIV', 'DADM', 'DCONST', 'ADMPUB', 'NLEG', 'DHUM', 'DPCD']; }
     function matsBase() { return ['DTRAB', 'PTRAB', 'DCIV', 'PCIV', 'DADM', 'DCONST']; }   // obrigatórias
     function caminhoUser(uid) { return /databases/$(database)/documents/users/$(uid); }
     function mapasVazios() { return {'DTRAB': {}, 'PTRAB': {}, 'DCIV': {}, 'PCIV': {}, 'DADM': {}, 'DCONST': {}}; }
     function listasVazias() { return {'DTRAB': [], 'PTRAB': [], 'DCIV': [], 'PCIV': [], 'DADM': [], 'DCONST': []}; }
     function mapasVazios7() { return {'DTRAB': {}, 'PTRAB': {}, 'DCIV': {}, 'PCIV': {}, 'DADM': {}, 'DCONST': {}, 'ADMPUB': {}}; }
     function listasVazias7() { return {'DTRAB': [], 'PTRAB': [], 'DCIV': [], 'PCIV': [], 'DADM': [], 'DCONST': [], 'ADMPUB': []}; }
+    function mapasVazios10() { return {'DTRAB': {}, 'PTRAB': {}, 'DCIV': {}, 'PCIV': {}, 'DADM': {}, 'DCONST': {}, 'ADMPUB': {}, 'NLEG': {}, 'DHUM': {}, 'DPCD': {}}; }
+    function listasVazias10() { return {'DTRAB': [], 'PTRAB': [], 'DCIV': [], 'PCIV': [], 'DADM': [], 'DCONST': [], 'ADMPUB': [], 'NLEG': [], 'DHUM': [], 'DPCD': []}; }
     function camposUser() { return ['username', 'criadoEm', 'r', 'dias', 'pc', 'pe', 'ciclo', 'em', 'zeradoEm']; }
 
     // ---------------------------------------------------------------- nomes de usuário
@@ -65,14 +68,14 @@ service cloud.firestore {
         && d.criadoEm == request.time
         && d.em == request.time
         && d.r == {} && d.dias == {}
-        && ((d.pc == mapasVazios() && d.pe == mapasVazios()) || (d.pc == mapasVazios7() && d.pe == mapasVazios7()))
-        && (d.ciclo == listasVazias() || d.ciclo == listasVazias7())
+        && ((d.pc == mapasVazios10() && d.pe == mapasVazios10()) || (d.pc == mapasVazios7() && d.pe == mapasVazios7()) || (d.pc == mapasVazios() && d.pe == mapasVazios()))
+        && (d.ciclo == listasVazias10() || d.ciclo == listasVazias7() || d.ciclo == listasVazias())
         && d.zeradoEm == null
         && !bloqueado()
         && getAfter(/databases/$(database)/documents/usernames/$(d.username.lower())).data.uid == request.auth.uid;
     }
     // Confere UMA matéria que mudou. get(m, {}): a matéria pode ainda não existir no
-    // documento (contas antigas e ADMPUB).
+    // documento (contas antigas, ADMPUB, NLEG, DHUM e DPCD).
     //  • pc e pe só crescem (nada é apagado nem trocado);
     //  • uma questão não pode estar em pc e pe ao mesmo tempo;
     //  • no máximo 60 primeiras tentativas novas nesta matéria por gravação.
@@ -106,7 +109,10 @@ service cloud.firestore {
         && (!('PCIV' in mud) || materiaOk(a, d, 'PCIV'))
         && (!('DADM' in mud) || materiaOk(a, d, 'DADM'))
         && (!('DCONST' in mud) || materiaOk(a, d, 'DCONST'))
-        && (!('ADMPUB' in mud) || materiaOk(a, d, 'ADMPUB'));
+        && (!('ADMPUB' in mud) || materiaOk(a, d, 'ADMPUB'))
+        && (!('NLEG' in mud) || materiaOk(a, d, 'NLEG'))
+        && (!('DHUM' in mud) || materiaOk(a, d, 'DHUM'))
+        && (!('DPCD' in mud) || materiaOk(a, d, 'DPCD'));
     }
 
     match /users/{uid} {
@@ -162,9 +168,11 @@ service cloud.firestore {
         && d.pts.keys().hasAll(matsBase()) && d.resp.keys().hasAll(matsBase())
         && contaOk(d, u, 'DTRAB') && contaOk(d, u, 'PTRAB') && contaOk(d, u, 'DCIV')
         && contaOk(d, u, 'PCIV') && contaOk(d, u, 'DADM') && contaOk(d, u, 'DCONST')
-        && contaOk(d, u, 'ADMPUB')
+        && contaOk(d, u, 'ADMPUB') && contaOk(d, u, 'NLEG') && contaOk(d, u, 'DHUM') && contaOk(d, u, 'DPCD')
         && d.total == d.pts.DTRAB + d.pts.PTRAB + d.pts.DCIV + d.pts.PCIV + d.pts.DADM + d.pts.DCONST + d.pts.get('ADMPUB', 0)
-        && d.totalResp == d.resp.DTRAB + d.resp.PTRAB + d.resp.DCIV + d.resp.PCIV + d.resp.DADM + d.resp.DCONST + d.resp.get('ADMPUB', 0);
+                      + d.pts.get('NLEG', 0) + d.pts.get('DHUM', 0) + d.pts.get('DPCD', 0)
+        && d.totalResp == d.resp.DTRAB + d.resp.PTRAB + d.resp.DCIV + d.resp.PCIV + d.resp.DADM + d.resp.DCONST + d.resp.get('ADMPUB', 0)
+                      + d.resp.get('NLEG', 0) + d.resp.get('DHUM', 0) + d.resp.get('DPCD', 0);
     }
     match /ranking/{uid} {
       allow read: if logado();

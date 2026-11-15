@@ -27,7 +27,12 @@ const TECNICO_TOPICOS = {
   PTRAB: [1, 2, 5, 7, 8, 9, 10, 12, 14, 15, 20, 22, 23, 24, 25, 26],
   DCONST: [1, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33],
   DADM: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 28, 29, 30, 31, 32, 33, 34, 35, 40],
-  ADMPUB: null
+  ADMPUB: null,
+  /* Conhecimentos Gerais (15/11/2026): o programa de Noções de Legislação, Noções de Direitos Humanos e
+     Noções sobre direitos das pessoas com deficiência é o mesmo para o Analista (cargo 01) e o Técnico (cargo 21). */
+  NLEG: null,
+  DHUM: null,
+  DPCD: null
 };
 const SO_TECNICO = ['ADMPUB'];   // matérias só do Técnico
 /* a questão faz parte do programa do cargo? ('analista' | 'tecnico') */
@@ -670,7 +675,7 @@ async function telaSimulados(c, sub) {
     </section>
     <div class="grade g2">
       <section class="cartao" style="grid-column:1/-1"><h2>Ciclo de sorteio</h2>
-        <div class="barras">${MATS.map(m => {
+        <div class="barras">${MATS.filter(m => Object.values(SIMULADOS).some(t => m in t.comp)).map(m => {   // só as matérias que entram em algum simulado
           const tot = B.questoes.filter(q => q.m === m).length;
           const us = (S.doc.ciclo?.[m] || []).length;
           return `<div class="barra-linha"><span class="nome">${esc(MAT[m].curto)}</span><div class="barra" title="${us} de ${tot} já sorteadas no ciclo atual"><i class="ok" style="width:${pct(us, tot)}%;background:var(--ouro);border-radius:4px"></i></div><span class="num">${us}/${tot}<small>já saíram</small></span></div>`;

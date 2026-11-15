@@ -19,6 +19,15 @@ Uso (precisa de Python 3 e do pacote PyMuPDF:  pip install pymupdf):
 
 A matéria de cada PDF é reconhecida pelo subtítulo da capa
 ("Direito Civil · TRT-8 2026 ...").
+
+Matérias em vários volumes (ex.: Noções de Legislação, volumes 1 a 3):
+  • passe os volumes juntos ou separados; a lista de tópicos da matéria é a
+    JUNÇÃO (por número de tópico) dos tópicos já no banco com os dos PDFs.
+    Com --remover-ausentes, ficam só os tópicos dos PDFs passados agora.
+  • as questões novas de uma matéria recebem os códigos na ordem tópico ›
+    posição no caderno (ex.: NLEG-001 é a 1ª questão do tópico 1).
+
+Versão de 15/11/2026: + NLEG, DHUM e DPCD; junção de tópicos entre volumes.
 """
 import sys, re, json, glob, pymupdf, collections
 FILES_ANTIGO = [
@@ -136,9 +145,11 @@ def parse(code, name, f):
 
 NOMES = {'Direito do Trabalho': 'DTRAB', 'Direito Processual do Trabalho': 'PTRAB', 'Direito Civil': 'DCIV',
          'Direito Processual Civil': 'PCIV', 'Direito Administrativo': 'DADM', 'Direito Constitucional': 'DCONST',
-         'Noções de Administração Pública': 'ADMPUB'}
-CURTO = {'DTRAB': 'D. Trabalho', 'PTRAB': 'Proc. Trabalho', 'DCIV': 'D. Civil', 'PCIV': 'Proc. Civil', 'DADM': 'D. Administrativo', 'DCONST': 'D. Constitucional', 'ADMPUB': 'Adm. Pública'}
-ORDEM = ['DTRAB', 'PTRAB', 'DCIV', 'PCIV', 'DADM', 'DCONST', 'ADMPUB']
+         'Noções de Administração Pública': 'ADMPUB', 'Noções de Legislação': 'NLEG',
+         'Noções de Direitos Humanos': 'DHUM', 'Noções sobre Direitos das Pessoas com Deficiência': 'DPCD'}
+CURTO = {'DTRAB': 'D. Trabalho', 'PTRAB': 'Proc. Trabalho', 'DCIV': 'D. Civil', 'PCIV': 'Proc. Civil', 'DADM': 'D. Administrativo', 'DCONST': 'D. Constitucional', 'ADMPUB': 'Adm. Pública',
+         'NLEG': 'Legislação', 'DHUM': 'D. Humanos', 'DPCD': 'Pessoas c/ Deficiência'}
+ORDEM = ['DTRAB', 'PTRAB', 'DCIV', 'PCIV', 'DADM', 'DCONST', 'ADMPUB', 'NLEG', 'DHUM', 'DPCD']
 
 def norm_orgao(o):
     o = o.replace('‑', '-')
@@ -191,30 +202,43 @@ def main():
         m, n = q['id'].rsplit('-', 1); maior[m] = max(maior[m], int(n))
     mats = {m['id']: m for m in banco['materias']}
     relatorio = []
+    # 1) lê todos os PDFs e agrupa por matéria (uma matéria pode ter vários volumes)
+    lidos = collections.OrderedDict()
     for f in a.pdfs:
         code, nome = materia_do_pdf(f)
+        problems.clear()
         _, topics, qs = parse(code, nome, f)
         if problems:
-            print('ATENÇÃO – problemas de leitura:'); [print('  ', p) for p in problems]
+            print(f'ATENÇÃO – problemas de leitura em {f}:'); [print('  ', p) for p in problems]
             sys.exit('Corrija o PDF (ou peça ajuda) antes de atualizar.')
+        g = lidos.setdefault(code, dict(nome=nome, topicos={}, qs=[], pdfs=[]))
+        for t in topics: g['topicos'][t['n']] = t['title']       # junção por número de tópico (o último PDF vence)
+        g['qs'] += [(len(g['pdfs']), q) for q in qs]; g['pdfs'].append(f)
+    # 2) atualiza cada matéria
+    for code, g in lidos.items():
+        nome = g['nome']
         mats.setdefault(code, dict(id=code, nome=nome, curto=CURTO[code], topicos=[]))
-        mats[code]['topicos'] = [dict(n=t['n'], t=t['title']) for t in topics]
-        vistos = set(); novos = mantidos = 0
-        for q in qs:
+        tops = {} if a.remover_ausentes else {t['n']: t['t'] for t in mats[code]['topicos']}
+        tops.update(g['topicos'])
+        mats[code]['topicos'] = [dict(n=n, t=tops[n]) for n in sorted(tops)]
+        vistos = set(); novos = mantidos = 0; pendentes = []
+        for k, (vol, q) in enumerate(g['qs']):
             rec = registro(q, code)
-            d = digital(rec)
-            iguais = [i for i in por_dig.get(d, []) if i.startswith(code + '-') and i not in vistos]
+            iguais = [i for i in por_dig.get(digital(rec), []) if i.startswith(code + '-') and i not in vistos]
             if iguais:
-                rec['id'] = iguais[0]; mantidos += 1
+                rec['id'] = iguais[0]; mantidos += 1; por_id[rec['id']] = rec; vistos.add(rec['id'])
             else:
-                maior[code] += 1; rec['id'] = f'{code}-{maior[code]:03d}'; novos += 1
+                pendentes.append((int(rec['tp']), vol, k, rec))
+        for _, _, _, rec in sorted(pendentes, key=lambda x: x[:3]):   # códigos novos na ordem tópico › caderno
+            maior[code] += 1; rec['id'] = f'{code}-{maior[code]:03d}'; novos += 1
             por_id[rec['id']] = rec; vistos.add(rec['id'])
         removidos = 0
         if a.remover_ausentes:
             for qid in [k for k in por_id if k.startswith(code + '-') and k not in vistos]:
                 del por_id[qid]; removidos += 1
         ausentes = len([k for k in por_id if k.startswith(code + '-') and k not in vistos])
-        relatorio.append(f'{nome}: {len(qs)} no PDF · {mantidos} mantidas com o mesmo código · {novos} novas · {removidos} removidas · {ausentes} antigas fora deste PDF (mantidas)')
+        vols = f' ({len(g["pdfs"])} PDFs)' if len(g['pdfs']) > 1 else ''
+        relatorio.append(f'{nome}{vols}: {len(g["qs"])} nos PDFs · {len(tops)} tópicos · {mantidos} mantidas com o mesmo código · {novos} novas · {removidos} removidas · {ausentes} antigas fora destes PDFs (mantidas)')
     # ordem do banco: matéria › tópico do edital › código (as questões novas ficam junto das antigas do mesmo tópico)
     qs = sorted(por_id.values(), key=lambda r: (ORDEM.index(r['m']), int(r['tp']), int(r['id'].rsplit('-', 1)[1])))
     out = dict(versao=datetime.date.today().isoformat(), materias=[mats[m] for m in ORDEM if m in mats], questoes=qs)
