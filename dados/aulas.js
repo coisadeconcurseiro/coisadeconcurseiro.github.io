@@ -16,7 +16,7 @@ window.AULAS = {
   'DTRAB:4': [['x1rQa672KLc', "Aula 10: Trabalho Intermitente"]],
   'DTRAB:5': [['8Pao-8ZJV5U', "Aula 05: Espécies de Empregado"], ['nv-i-yVGtO4', "Aula 06: Empregador e Poderes"]],
   'DTRAB:6': [['PNpjJ9Dfbzc', "Aula 07: Grupo Econômico"], ['RBZI4OF7jfE', "Aula 08: Sucessão e Responsabilidades"]],
-  'DTRAB:7': [['_zM4HNU5JYM', "Aula 09: Contrato e Contratos a Prazo"]],
+  'DTRAB:7': [['_zM4HNU5JYM', "Aula 09: Contrato e Contratos a Prazo"], ['MmARdsxjF78', "Aula 14: Readmissão, CTPS e Administração Pública"]],
   'DTRAB:8': [['zVig2WOqLh4', "Aula 12: Alteração do Contrato e Jus Variandi"]],
   'DTRAB:9': [['7hROUN14LcM', "Aula 13: Suspensão e Interrupção"]],
   'DTRAB:10': [['ktVoQaIL6YE', "Aula 15: Extinção I – Dispensa, Demissão e Justa Causa"], ['I-T42u4F1yY', "Aula 16: Extinção II – Rescisão Indireta, Culpa Recíproca e Acordo"], ['HqBSUbLNhJY', "Aula 19: Procedimentos Rescisórios"]],
@@ -48,5 +48,6 @@ window.AULAS = {
   'DTRAB:37': [['ZHEP8y9BcDQ', "Aula 43: Jurisprudência Vinculante"]],
   'DTRAB:38': [['ZHEP8y9BcDQ', "Aula 43: Jurisprudência Vinculante"]],
   'DTRAB:39': [['ZHEP8y9BcDQ', "Aula 43: Jurisprudência Vinculante"]],
+  'DTRAB:40': [['ZHEP8y9BcDQ', "Aula 43: Jurisprudência Vinculante"]],
   'DTRAB:41': [['ZHEP8y9BcDQ', "Aula 43: Jurisprudência Vinculante"]],
 };
