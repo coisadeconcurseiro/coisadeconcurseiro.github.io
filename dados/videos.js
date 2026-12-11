@@ -12,5 +12,6 @@
   atualizar_banco.py regera questoes.js, e assim os vídeos não se perdem.
 */
 window.VIDEOS = {
+  'DTRAB-141': { yt: 'SYko5-n-8O0', vertical: true, titulo: 'Greve sem aviso em serviço de água' },
   // 'DTRAB-141': { yt: 'AbCdEfGhIjK', vertical: true, titulo: 'Greve sem aviso em serviço de água' },
 };
