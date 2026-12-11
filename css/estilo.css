@@ -303,6 +303,11 @@ input:focus, select:focus { border-color: var(--ouro2); outline: none; }
 .video-q iframe { display: block; width: 100%; border: 0; border-radius: 16px; background: #000; }
 .video-q.vertical iframe { aspect-ratio: 9 / 16; max-width: 380px; margin: 0 auto; }
 .video-q.deitado iframe { aspect-ratio: 16 / 9; }
+.aulas-q { display: grid; gap: 8px; }
+.aulas-q .aulas-rot { font-family: 'Fredoka'; font-weight: 600; color: var(--texto2); font-size: .95rem; }
+.video-q .btn-aula { border-color: var(--borda); padding: 10px 14px; }
+.video-q .btn-aula .play { width: 38px; height: 38px; font-size: .95rem; background: var(--ouro); color: #0E2449; }
+.video-q .btn-aula b { font-size: .98rem; color: var(--texto); }
 .analise { background: var(--cartao2); border-radius: 16px; padding: 14px 16px; border: 1.5px solid var(--borda); }
 .analise .linha { display: grid; grid-template-columns: 2.8em 1fr; gap: 6px; padding: 5px 0; }
 .analise .linha + .linha { border-top: 1px dashed var(--borda); }

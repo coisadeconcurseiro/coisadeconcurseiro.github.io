@@ -47,6 +47,10 @@ function seloCargo(m, curto = false) {
 }
 const LETRAS = 'ABCDE';
 const VIDEOS = window.VIDEOS || {};
+const AULAS = window.AULAS || {};
+function aulasDe(q) {              // aulas completas do tópico da questão
+  return (AULAS[q.m + ':' + q.tp] || []).filter(a => /^[A-Za-z0-9_-]{11}$/.test(a[0] || ''));
+}
 function videoDe(id) {             // só aceita códigos válidos do YouTube
   const v = VIDEOS[id];
   return v && /^[A-Za-z0-9_-]{11}$/.test(v.yt || '') ? v : null;
@@ -446,6 +450,14 @@ function correcaoHTML(q, marcada) {
         <span class="play" aria-hidden="true">▶</span>
         <span><b>Ver resolução em vídeo</b>${v.titulo ? `<small>${esc(v.titulo)}</small>` : ''}</span>
       </button></div>`;
+  }
+  const aulas = aulasDe(q);
+  if (aulas.length) {
+    h += `<div class="aulas-q"><div class="aulas-rot">🎓 Aula completa do assunto</div>${aulas.map(([yt, t]) => `<div class="video-q deitado" data-video="${yt}">
+      <button type="button" class="btn-video btn-aula" data-acao="video">
+        <span class="play" aria-hidden="true">▶</span>
+        <span><b>${esc(t)}</b><small>Aula completa no canal Coisa de Concurseiro</small></span>
+      </button></div>`).join('')}</div>`;
   }
   if (q.ai) {
     h += `<div class="analise"><div class="pilula p-caso" style="margin-bottom:6px">ANÁLISE DOS ITENS</div>${q.ai.map(([r, t]) => `<div class="linha"><b>${esc(r)}</b><span>${esc(t)}</span></div>`).join('')}</div>`;
