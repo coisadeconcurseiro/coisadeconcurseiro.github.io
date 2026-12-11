@@ -316,6 +316,12 @@ input:focus, select:focus { border-color: var(--ouro2); outline: none; }
 }
 .aula-linha .btn-pdf:hover { border-color: var(--ouro); }
 .aula-linha:has(iframe) { grid-template-columns: 1fr; }
+.video-q.aberto { display: grid; gap: 6px; }
+.video-q .fechar-video {
+  justify-self: end; cursor: pointer; font: inherit; font-weight: 800; font-size: .88rem;
+  padding: 6px 14px; border-radius: 999px; border: 2px solid var(--borda); background: var(--cartao2); color: var(--texto);
+}
+.video-q .fechar-video:hover { border-color: var(--verm); color: var(--verm); }
 @media (max-width: 560px) { .aula-linha { grid-template-columns: 1fr; } .aula-linha .btn-pdf { padding: 10px; } }
 .analise { background: var(--cartao2); border-radius: 16px; padding: 14px 16px; border: 1.5px solid var(--borda); }
 .analise .linha { display: grid; grid-template-columns: 2.8em 1fr; gap: 6px; padding: 5px 0; }

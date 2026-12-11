@@ -1141,8 +1141,15 @@ const ACOES = {
   'video': el => {           // o YouTube só carrega quando o aluno pede
     const caixa = el.closest('.video-q'); if (!caixa) return;
     const id = caixa.dataset.video;
-    caixa.innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0&playsinline=1" title="Resolução em vídeo" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen loading="lazy"></iframe>`;
+    caixa._original = caixa.innerHTML;          // para o botão "Fechar vídeo" voltar ao estado inicial
+    caixa.classList.add('aberto');
+    caixa.innerHTML = `<button type="button" class="fechar-video" data-acao="fechar-video" aria-label="Fechar o vídeo">✕ Fechar vídeo</button><iframe src="https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0&playsinline=1" title="Resolução em vídeo" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen loading="lazy"></iframe>`;
     gaEvento('video_aberto', { questao: el.closest('[data-qid]')?.dataset.qid || '' });
+  },
+  'fechar-video': el => {    // remove o player (o vídeo para) e volta ao botão
+    const caixa = el.closest('.video-q'); if (!caixa) return;
+    caixa.classList.remove('aberto');
+    caixa.innerHTML = caixa._original || '';
   },
   'tema': () => alternarTema(),
   'ms-limpar': (el) => { const ms = el.closest('[data-ms]'); $$('input', ms).forEach(i => { i.checked = false; }); ms.querySelector('input')?.dispatchEvent(new Event('change', { bubbles: true })); },
