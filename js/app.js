@@ -453,11 +453,11 @@ function correcaoHTML(q, marcada) {
   }
   const aulas = aulasDe(q);
   if (aulas.length) {
-    h += `<div class="aulas-q"><div class="aulas-rot">🎓 Aula completa do assunto</div>${aulas.map(([yt, t]) => `<div class="video-q deitado" data-video="${yt}">
+    h += `<div class="aulas-q"><div class="aulas-rot">🎓 Aula completa do assunto</div>${aulas.map(([yt, t, pdf]) => `<div class="aula-linha"><div class="video-q deitado" data-video="${yt}">
       <button type="button" class="btn-video btn-aula" data-acao="video">
         <span class="play" aria-hidden="true">▶</span>
         <span><b>${esc(t)}</b><small>Aula completa no canal Coisa de Concurseiro</small></span>
-      </button></div>`).join('')}</div>`;
+      </button></div>${/^[A-Za-z0-9_-]{20,}$/.test(pdf || '') ? `<a class="btn-pdf" href="https://drive.google.com/file/d/${pdf}/view" target="_blank" rel="noopener" title="PDF de revisão com mapa mental (abre em outra aba)">📄 PDF da aula</a>` : ''}</div>`).join('')}</div>`;
   }
   if (q.ai) {
     h += `<div class="analise"><div class="pilula p-caso" style="margin-bottom:6px">ANÁLISE DOS ITENS</div>${q.ai.map(([r, t]) => `<div class="linha"><b>${esc(r)}</b><span>${esc(t)}</span></div>`).join('')}</div>`;
