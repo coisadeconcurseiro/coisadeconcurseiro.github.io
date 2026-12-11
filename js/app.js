@@ -316,6 +316,7 @@ function aplicarFiltros(f) {
     if (f.orgs.length && !f.orgs.includes(q.org)) return false;
     if (f.anos.length && !f.anos.includes(q.ano)) return false;
     if (f.situacao !== 'todas' && situacaoDe(q.id) !== f.situacao) return false;
+    if (f.comVideo && !videoDe(q.id)) return false;
     if (f.semAnul || f.semDesat) {
       const a = avisoDe(q.id);
       if (a && ((f.semAnul && a.t === 'anulada') || (f.semDesat && a.t === 'desatualizada'))) return false;
@@ -360,6 +361,9 @@ function filtrosHTML(chave, { situacao = true, extras = true } = {}) {
     ${situacao ? sel('situacao', 'Situação', [['todas', 'Todas'], ['nao', 'Não resolvidas'], ['acertei', 'Acertei'], ['errei', 'Errei']]) : ''}
     ${extras ? sel('qtd', 'Quantidade', [['10', '10 questões'], ['20', '20 questões'], ['30', '30 questões'], ['50', '50 questões'], ['100', '100 questões'], ['todas', 'Todas as encontradas']]) : ''}
     ${extras ? sel('ordem', 'Ordem', [['banco', 'Ordem do banco'], ['aleatoria', 'Aleatória']]) : ''}
+    <div class="campo"><span>Resolução em vídeo</span><div class="excluir-ops">
+      <label class="chk"><input type="checkbox" data-fb="comVideo" ${f.comVideo ? 'checked' : ''}><span>Só as questões com vídeo <small>(${B.questoes.filter(q => videoDe(q.id)).length})</small></span></label>
+    </div></div>
     <div class="campo"><span>Questões com aviso</span><div class="excluir-ops">
       <label class="chk"><input type="checkbox" data-fb="semAnul" ${f.semAnul ? 'checked' : ''}><span>Excluir as anuladas <small>(${contarAvisos('anulada')})</small></span></label>
       <label class="chk"><input type="checkbox" data-fb="semDesat" ${f.semDesat ? 'checked' : ''}><span>Excluir as desatualizadas <small>(${contarAvisos('desatualizada')})</small></span></label>
