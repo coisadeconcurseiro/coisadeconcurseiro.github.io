@@ -46,6 +46,11 @@ function seloCargo(m, curto = false) {
   return SO_TECNICO.includes(m) ? `<span class="selo-cargo ${curto ? 'curto' : ''}" title="Matéria só do cargo de Técnico Judiciário – Área Administrativa">${curto ? 'Técnico' : 'Técnico – Área Administrativa'}</span>` : '';
 }
 const LETRAS = 'ABCDE';
+const VIDEOS = window.VIDEOS || {};
+function videoDe(id) {             // só aceita códigos válidos do YouTube
+  const v = VIDEOS[id];
+  return v && /^[A-Za-z0-9_-]{11}$/.test(v.yt || '') ? v : null;
+}
 const MIN_REVISAO = 5;       // mínimo de respostas no assunto para entrar na lista de revisão
 const LIMITE_REVISAO = 70;   // aproveitamento abaixo deste % entra na revisão
 const MAX_CADERNO = 500;
@@ -430,6 +435,14 @@ function enunciadoHTML(q) {
 }
 function correcaoHTML(q, marcada) {
   let h = '<div class="correcao">';
+  const v = videoDe(q.id);
+  if (v) {
+    h += `<div class="video-q ${v.vertical === false ? 'deitado' : 'vertical'}" data-video="${v.yt}">
+      <button type="button" class="btn-video" data-acao="video">
+        <span class="play" aria-hidden="true">▶</span>
+        <span><b>Ver resolução em vídeo</b>${v.titulo ? `<small>${esc(v.titulo)}</small>` : ''}</span>
+      </button></div>`;
+  }
   if (q.ai) {
     h += `<div class="analise"><div class="pilula p-caso" style="margin-bottom:6px">ANÁLISE DOS ITENS</div>${q.ai.map(([r, t]) => `<div class="linha"><b>${esc(r)}</b><span>${esc(t)}</span></div>`).join('')}</div>`;
   }
@@ -465,7 +478,7 @@ function questaoHTML(q, { num, total, marcada = null, respondida = false, modo =
   const historico = (modo === 'pratica' && r && !respondida)
     ? `<span class="pilula ${r.ok ? 'p-certa' : 'p-errada'}" title="Sua última resposta a esta questão">${r.ok ? 'Você já acertou' : 'Você já errou'} · ${r.n}×</span>` : '';
   return `<article class="questao ${respondida ? (ok ? 'acertou' : 'errou') : ''}" data-qid="${q.id}">
-    <div class="q-cab"><span class="q-num">Questão ${num}${total ? ` <span class="apagado" style="font-size:.85rem">de ${total}</span>` : ''}</span>${pilulaOrigem(q)}${historico}<span class="q-cod">${q.id}</span></div>
+    <div class="q-cab"><span class="q-num">Questão ${num}${total ? ` <span class="apagado" style="font-size:.85rem">de ${total}</span>` : ''}</span>${pilulaOrigem(q)}${historico}${videoDe(q.id) ? '<span class="pilula p-video" title="Esta questão tem resolução em vídeo, que aparece depois de responder">▶ tem vídeo</span>' : ''}<span class="q-cod">${q.id}</span></div>
     <div class="q-topico">${esc(MAT[q.m].nome)} · <b>${q.tp}. ${esc(TOP[q.m + ':' + q.tp])}</b>${seloCargo(q.m, true)}</div>
     ${faixaAviso(q)}
     ${enunciadoHTML(q)}
@@ -1109,6 +1122,12 @@ function telaConta(c) {
 
 /* ================================================================== AÇÕES (cliques) */
 const ACOES = {
+  'video': el => {           // o YouTube só carrega quando o aluno pede
+    const caixa = el.closest('.video-q'); if (!caixa) return;
+    const id = caixa.dataset.video;
+    caixa.innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0&playsinline=1" title="Resolução em vídeo" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen loading="lazy"></iframe>`;
+    gaEvento('video_aberto', { questao: el.closest('[data-qid]')?.dataset.qid || '' });
+  },
   'tema': () => alternarTema(),
   'ms-limpar': (el) => { const ms = el.closest('[data-ms]'); $$('input', ms).forEach(i => { i.checked = false; }); ms.querySelector('input')?.dispatchEvent(new Event('change', { bubbles: true })); },
   'ms-ok': (el) => { el.closest('details').open = false; },
