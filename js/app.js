@@ -1568,6 +1568,7 @@ function imprimirCrono(aba) {
 const ACOES = {
   'crono-aba': el => ir('#/cronograma/' + el.dataset.aba),
   'crono-auto': () => autoPreencherCrono(),
+  'adm-testar-descanso': () => { if (ehAdmin()) avisoDescanso(); },
   'descanso-mudar': () => { const d = lerDesc(); d.desligado = !d.desligado; d.est = 0; gravarDesc(d); toast(d.desligado ? 'Aviso de descanso desligado neste aparelho.' : 'Aviso de descanso ligado. Bons estudos!', 'ok'); render(); },
   'crono-criar': () => {
     const cfg = lerFormCrono();
@@ -2168,7 +2169,7 @@ async function telaAdmin(c, sub) {
   c.innerHTML = `
     <div class="cabecalho-pagina"><div><h1>Painel do <span class="marca">administrador</span></h1>
       <p>Só você vê esta área. Os acessos começaram a ser contados a partir da publicação do painel.</p></div>
-      <button class="btn" data-acao="adm-atualizar">↻ Atualizar</button></div>
+      <div class="botoes"><button class="btn" data-acao="adm-testar-descanso" title="Abre agora a janela de aviso de descanso, só para conferir">☕ Testar aviso de descanso</button><button class="btn" data-acao="adm-atualizar">↻ Atualizar</button></div></div>
     <div class="grade" style="grid-template-columns:repeat(auto-fit,minmax(160px,1fr))">
       <div class="stat ouro"><div class="rot">Usuários cadastrados</div><div class="val">${num(us.length)}</div><div class="pequeno texto2">${novosHoje} novo(s) hoje</div></div>
       <div class="stat ok"><div class="rot">Online agora</div><div class="val">${num(online ?? onlineLista.length)}</div></div>
