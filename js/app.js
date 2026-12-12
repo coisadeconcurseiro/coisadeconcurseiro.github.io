@@ -2495,11 +2495,12 @@ function tiqueDescanso() {
 }
 async function avisoDescanso() {
   const v = await modal({
-    titulo: '☕ Hora de uma pausa!',
+    titulo: 'Hora de uma pausa!',
     corpo: `<p><b>Você já estudou 2 horas seguidas.</b> Parabéns pela dedicação! 👏</p>
       <p>Agora descanse <b>pelo menos 15 minutos</b>: levante, alongue o corpo, ande um pouco, beba água, tome um café ou faça um lanche.</p>
       <p>O cérebro guarda melhor o que você aprendeu quando faz pausas. Depois, volte com tudo para continuar os estudos! 💪</p>`,
-    botoes: [{ rot: 'Não avisar mais', cls: 'btn-texto', valor: 'off' }, { rot: 'Continuar mais 15 min', cls: '', valor: 'mais' }, { rot: 'Vou descansar ☕', cls: 'btn-ouro', valor: 'pausa' }]
+    botoes: [{ rot: 'Não avisar mais', cls: 'btn-texto', valor: 'off' }, { rot: 'Continuar mais 15 min', cls: '', valor: 'mais' }, { rot: 'Vou descansar ☕', cls: 'btn-ouro', valor: 'pausa' }],
+    aoAbrir: raiz => { raiz.classList.add('modal-descanso'); $('.modal', raiz).insertAdjacentHTML('afterbegin', '<div class="descanso-ic" aria-hidden="true">☕</div>'); }
   });
   const d = lerDesc();
   if (v === 'off') { d.desligado = true; toast('Tudo bem. Para voltar a receber o aviso, vá em Minha conta.'); }

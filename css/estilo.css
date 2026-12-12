@@ -602,3 +602,23 @@ details.bloco-materia > div { padding: 0 16px 14px; }
 .crono-pausa span { margin-left: auto; font-size: .82rem; }
 .crono-auto-ok { background: color-mix(in srgb, var(--verde) 12%, transparent); border: 2px solid color-mix(in srgb, var(--verde) 45%, var(--borda)); border-radius: 12px; padding: 10px 12px; margin: 0 0 10px; }
 @media (max-width: 560px) { .crono-dia { grid-template-columns: 1fr 1fr; } .crono-dia b { grid-column: 1 / -1; } .crono-fim { grid-column: 1 / -1; } }
+
+/* janela do aviso de descanso: cores próprias, para chamar a atenção nos dois temas */
+.modal-fundo.modal-descanso { background: rgba(4, 10, 24, .82); backdrop-filter: blur(4px); }
+.modal-descanso .modal { position: relative; background: #FFF8E7; color: #1B2A4A; border: 4px solid #F59E0B; padding-top: 64px; text-align: center;
+  box-shadow: 0 0 0 6px rgba(245, 158, 11, .25), 0 24px 60px rgba(0, 0, 0, .55); animation: descanso-entra .45s cubic-bezier(.2, 1.4, .4, 1) both, descanso-brilho 2s ease-in-out .5s infinite; }
+.modal-descanso .modal::before { content: ''; position: absolute; inset: 0 0 auto 0; height: 44px; border-radius: inherit; border-bottom-left-radius: 0; border-bottom-right-radius: 0;
+  background: linear-gradient(90deg, #F97316, #F59E0B, #FACC15); }
+.modal-descanso .descanso-ic { position: absolute; left: 50%; top: 4px; transform: translateX(-50%); width: 76px; height: 76px; border-radius: 50%; background: #FFF8E7; border: 4px solid #F59E0B;
+  display: grid; place-items: center; font-size: 2.6rem; line-height: 1; animation: descanso-xicara 1.6s ease-in-out infinite; }
+.modal-descanso h2 { color: #C2410C; font-size: 1.7rem; margin-top: 14px; }
+.modal-descanso .modal-corpo p { color: #1B2A4A; font-size: 1.04rem; }
+.modal-descanso .modal-corpo b { color: #9A3412; }
+.modal-descanso .botoes { justify-content: center; }
+.modal-descanso .btn-ouro { background: #F97316; border-color: #F97316; color: #fff; font-size: 1.05rem; padding-inline: 22px; }
+.modal-descanso .btn:not(.btn-ouro):not(.btn-texto) { background: #fff; color: #1B2A4A; border-color: #E5C27A; }
+.modal-descanso .btn-texto { color: #6B5A3A; }
+@keyframes descanso-entra { from { transform: scale(.7) translateY(30px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes descanso-brilho { 50% { box-shadow: 0 0 0 12px rgba(245, 158, 11, .12), 0 24px 60px rgba(0, 0, 0, .55); } }
+@keyframes descanso-xicara { 50% { transform: translateX(-50%) rotate(-8deg) scale(1.06); } }
+@media (prefers-reduced-motion: reduce) { .modal-descanso .modal, .modal-descanso .descanso-ic { animation: none; } }
