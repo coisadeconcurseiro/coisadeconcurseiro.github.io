@@ -140,6 +140,7 @@ const IC = {
   questoes: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>',
   simulados: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/></svg>',
   cadernos: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 5a2 2 0 0 1 2-2h12v18H6a2 2 0 0 1-2-2z"/><path d="M8 3v18M11 8h4"/></svg>',
+  aulas: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="2" y="4" width="20" height="14" rx="3"/><path d="M10 8.5v5l4.5-2.5z" fill="currentColor"/><path d="M7 21h10"/></svg>',
   raiox: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>',
   ranking: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M8 21V11H3v10zM15 21V5h-6v16zM21 21v-7h-6v7z"/></svg>',
   conta: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>',
@@ -507,7 +508,7 @@ function questaoHTML(q, { num, total, marcada = null, respondida = false, modo =
 
 /* ------------------------------------------------------------------ menu */
 const ROTAS = [
-  ['questoes', 'Questões', IC.questoes], ['simulados', 'Simulados', IC.simulados], ['cadernos', 'Meus cadernos', IC.cadernos],
+  ['questoes', 'Questões', IC.questoes], ['aulas', 'Videoaulas', IC.aulas], ['simulados', 'Simulados', IC.simulados], ['cadernos', 'Meus cadernos', IC.cadernos],
   ['raio-x', 'Raio-X', IC.raiox], ['ranking', 'Ranking', IC.ranking], ['contato', 'Fale comigo', IC.contato], ['conta', 'Minha conta', IC.conta]
 ];
 const ehAdmin = () => !!(S.user && window.ADMIN_UID && S.user.uid === window.ADMIN_UID);
@@ -556,7 +557,7 @@ async function render() {
   fecharMenuMobile();
   const c = $('#conteudo');
   gaPagina('/' + rota);
-  const telas = { questoes: telaQuestoes, simulados: telaSimulados, cadernos: telaCadernos, 'raio-x': telaRaioX, ranking: telaRanking, conta: telaConta, contato: telaContato, admin: telaAdmin };
+  const telas = { questoes: telaQuestoes, aulas: telaAulas, simulados: telaSimulados, cadernos: telaCadernos, 'raio-x': telaRaioX, ranking: telaRanking, conta: telaConta, contato: telaContato, admin: telaAdmin };
   const mob = $('.topo-mobile > span:last-child'); if (mob) { mob.setAttribute('data-online', ''); mob.innerHTML = pilulaOnline(); }
   const f = telas[rota] || telaQuestoes;
   try { await f(c, partes.slice(1)); }
@@ -1137,7 +1138,132 @@ function telaConta(c) {
 }
 
 /* ================================================================== AÇÕES (cliques) */
+
+/* ------------------------------------------------------------------ videoaulas (todas as aulas do canal, por matéria e em sequência) */
+const ORDEM_AULAS = ['DTRAB', 'PTRAB', 'DCIV', 'PCIV', 'DADM', 'DCONST', 'NLEG', 'ADMPUB', 'DHUM', 'DPCD'];
+const SUB_AULAS = { NLEG: 'Regimento Interno do TRT-8 · novas aulas toda semana' };
+function listaAulas(m) {
+  const mapa = new Map();
+  for (const [k, lista] of Object.entries(AULAS)) {
+    const [mm, tp] = k.split(':'); if (mm !== m) continue;
+    for (const [id, titulo, pdf] of lista) {
+      if (!/^[A-Za-z0-9_-]{11}$/.test(id || '')) continue;
+      if (!mapa.has(id)) mapa.set(id, { id, titulo: titulo || '', pdf: pdf || '', tops: new Set() });
+      mapa.get(id).tops.add(+tp);
+    }
+  }
+  const n = a => { const x = /Aula\s+(\d+)/i.exec(a.titulo); return x ? +x[1] : 9999; };
+  return [...mapa.values()].sort((a, b) => n(a) - n(b) || a.titulo.localeCompare(b.titulo, 'pt-BR'));
+}
+function partesTitulo(t) {
+  const x = /^Aula\s+(\d+)\s*[:–-]\s*(.*)$/i.exec(t || '');
+  return x ? { num: String(+x[1]).padStart(2, '0'), nome: x[2] } : { num: '•', nome: t || '' };
+}
+function chaveAssistidas() { return 'cdc_assistidas_' + (S.user?.uid || 'x'); }
+function assistidas() {
+  if (!S.assistidas) { try { S.assistidas = JSON.parse(localStorage.getItem(chaveAssistidas()) || '{}') || {}; } catch (e) { S.assistidas = {}; } }
+  return S.assistidas;
+}
+function gravarAssistidas() { try { localStorage.setItem(chaveAssistidas(), JSON.stringify(S.assistidas || {})); } catch (e) { } }
+function questoesDaAula(m, a) { return B.questoes.filter(q => q.m === m && a.tops.has(q.tp)).map(q => q.id); }
+function barraProg(feitas, total) {
+  const p = total ? Math.round(feitas * 100 / total) : 0;
+  return `<div class="prog-aulas"><div class="prog-barra"><i style="width:${p}%"></i></div><span>${feitas} de ${total} assistida${total === 1 ? '' : 's'}</span></div>`;
+}
+async function telaAulas(c, partes) {
+  const m = partes[0];
+  if (m && MAT[m]) return telaAulasMateria(c, m);
+  const vistas = assistidas();
+  const mats = ORDEM_AULAS.filter(x => MAT[x] && listaAulas(x).length);
+  const total = mats.reduce((t, x) => t + listaAulas(x).length, 0);
+  c.innerHTML = `${faixaDemo()}
+    <div class="cabecalho-pagina"><div><h1>Video<span class="marca">aulas</span></h1>
+      <p>Todas as aulas completas do canal, organizadas por matéria e na sequência certa. Assista aqui mesmo e treine as questões de cada assunto.</p></div>
+      <span class="dica">${num(total)} aulas grátis :)</span></div>
+    <div class="grade-aulas">${mats.map(x => {
+      const l = listaAulas(x); const f = l.filter(a => vistas[a.id]).length;
+      return `<a class="cartao cartao-mat-aulas" href="#/aulas/${x}">
+        <span class="qtd-aulas">${l.length} aula${l.length === 1 ? '' : 's'}</span>
+        <h3>${esc(MAT[x].nome)}</h3>
+        ${SUB_AULAS[x] ? `<p class="sub-aulas">${esc(SUB_AULAS[x])}</p>` : ''}
+        ${barraProg(f, l.length)}
+        <span class="btn btn-peq btn-ouro">${f && f < l.length ? 'Continuar ▶' : 'Ver aulas ▶'}</span>
+      </a>`;
+    }).join('')}</div>
+    ${rodape()}`;
+  topo();
+}
+function telaAulasMateria(c, m) {
+  const l = listaAulas(m); const vistas = assistidas();
+  const f = l.filter(a => vistas[a.id]).length;
+  const prox = l.find(a => !vistas[a.id]);
+  c.innerHTML = `${faixaDemo()}
+    <p class="voltar-aulas"><a href="#/aulas">← Todas as matérias</a></p>
+    <div class="cabecalho-pagina"><div><h1>${esc(MAT[m].nome)}</h1>
+      <p>${SUB_AULAS[m] ? esc(SUB_AULAS[m]) + ' · ' : ''}${l.length} aula${l.length === 1 ? '' : 's'} na sequência do canal.</p></div>
+      ${prox && f ? `<button class="btn btn-ouro" data-acao="aula-ver" data-aid="${prox.id}">▶ Continuar: Aula ${partesTitulo(prox.titulo).num}</button>` : ''}</div>
+    <section class="cartao" style="margin-bottom:16px">${barraProg(f, l.length)}</section>
+    <div class="lista-aulas" data-mat="${m}">${l.map(a => {
+      const t = partesTitulo(a.titulo); const nq = questoesDaAula(m, a).length; const v = !!vistas[a.id];
+      const assuntos = [...a.tops].sort((x, y) => x - y).map(tp => TOP[m + ':' + tp]).filter(Boolean);
+      return `<article class="aula-item ${v ? 'vista' : ''}" data-aid="${a.id}">
+        <div class="aula-cab">
+          <span class="aula-num">${t.num}</span>
+          <div class="aula-info"><b>${esc(t.nome)}</b>${assuntos.length ? `<small>${esc(assuntos.join(' · '))}</small>` : ''}</div>
+          <button type="button" class="aula-check ${v ? 'on' : ''}" data-acao="aula-assistida" data-aid="${a.id}" title="${v ? 'Desmarcar' : 'Marcar como assistida'}" aria-pressed="${v}">✓<span>${v ? 'Assistida' : 'Marcar assistida'}</span></button>
+        </div>
+        <div class="aula-botoes">
+          <button type="button" class="btn btn-peq btn-ouro" data-acao="aula-ver" data-aid="${a.id}">▶ Assistir</button>
+          ${/^[A-Za-z0-9_-]{20,}$/.test(a.pdf) ? `<a class="btn btn-peq" href="https://drive.google.com/file/d/${a.pdf}/view" target="_blank" rel="noopener">📄 PDF da aula</a>` : ''}
+          ${nq ? `<button type="button" class="btn btn-peq" data-acao="aula-treinar" data-aid="${a.id}">✏️ Treinar ${nq} questões</button>` : ''}
+        </div>
+        <div class="aula-player" hidden></div>
+      </article>`;
+    }).join('')}</div>
+    ${rodape()}`;
+  topo();
+}
+function aulaPorId(m, id) { return listaAulas(m).find(a => a.id === id); }
+function atualizarProgAulas() {
+  const lista = $('.lista-aulas'); if (!lista) return;
+  const m = lista.dataset.mat; const l = listaAulas(m); const v = assistidas();
+  const el = $('#conteudo .cartao .prog-aulas'); if (el) el.outerHTML = barraProg(l.filter(a => v[a.id]).length, l.length);
+}
+
 const ACOES = {
+  'aula-ver': el => {
+    const id = el.dataset.aid; const item = $(`.aula-item[data-aid="${id}"]`); if (!item) return;
+    $$('.aula-player').forEach(p => { if (p !== item.querySelector('.aula-player')) { p.innerHTML = ''; p.hidden = true; } });
+    const m = $('.lista-aulas').dataset.mat; const l = listaAulas(m); const k = l.findIndex(a => a.id === id); const prox = l[k + 1];
+    const p = item.querySelector('.aula-player'); p.hidden = false;
+    p.innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0&playsinline=1" title="Aula completa" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>
+      <div class="aula-player-botoes"><button type="button" class="btn btn-peq" data-acao="aula-fechar" data-aid="${id}">✕ Fechar vídeo</button>
+      ${prox ? `<button type="button" class="btn btn-peq btn-ouro" data-acao="aula-proxima" data-aid="${id}">✓ Concluí · próxima aula ▶</button>` : `<button type="button" class="btn btn-peq btn-ouro" data-acao="aula-proxima" data-aid="${id}">✓ Concluí a última aula</button>`}</div>`;
+    item.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    gaEvento('aula_aberta', { aula: id, materia: m });
+  },
+  'aula-fechar': el => { const p = el.closest('.aula-player'); if (p) { p.innerHTML = ''; p.hidden = true; } },
+  'aula-assistida': el => {
+    const id = el.dataset.aid; const v = assistidas();
+    if (v[id]) delete v[id]; else v[id] = Date.now();
+    gravarAssistidas();
+    const item = $(`.aula-item[data-aid="${id}"]`); const on = !!v[id];
+    if (item) { item.classList.toggle('vista', on); const b = item.querySelector('.aula-check'); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); b.querySelector('span').textContent = on ? 'Assistida' : 'Marcar assistida'; }
+    atualizarProgAulas();
+  },
+  'aula-proxima': el => {
+    const id = el.dataset.aid; const v = assistidas(); v[id] = v[id] || Date.now(); gravarAssistidas();
+    const item = $(`.aula-item[data-aid="${id}"]`);
+    if (item) { item.classList.add('vista'); const b = item.querySelector('.aula-check'); b.classList.add('on'); b.setAttribute('aria-pressed', true); b.querySelector('span').textContent = 'Assistida'; const p = item.querySelector('.aula-player'); p.innerHTML = ''; p.hidden = true; }
+    atualizarProgAulas();
+    const m = $('.lista-aulas').dataset.mat; const l = listaAulas(m); const k = l.findIndex(a => a.id === id);
+    if (l[k + 1]) ACOES['aula-ver']({ dataset: { aid: l[k + 1].id } }); else toast('Parabéns! Você concluiu todas as aulas desta matéria. 🎉', 'ok');
+  },
+  'aula-treinar': el => {
+    const m = $('.lista-aulas').dataset.mat; const a = aulaPorId(m, el.dataset.aid); if (!a) return;
+    const ids = questoesDaAula(m, a); if (!ids.length) return toast('Ainda não há questões deste assunto.');
+    iniciarPratica(ids, `${MAT[m].nome} · ${partesTitulo(a.titulo).nome}`);
+  },
   'video': el => {           // o YouTube só carrega quando o aluno pede
     const caixa = el.closest('.video-q'); if (!caixa) return;
     const id = caixa.dataset.video;
