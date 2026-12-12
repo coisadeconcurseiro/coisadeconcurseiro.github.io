@@ -553,3 +553,44 @@ details.bloco-materia > div { padding: 0 16px 14px; }
   .aula-num { width: 40px; height: 40px; font-size: 1.1rem; }
 }
 .grade-aulas > .cartao + .cartao { margin-top: 0; }
+
+/* ---------------------------------------------------------------- cronograma */
+.crono-abas { max-width: 560px; }
+.crono-dias { display: grid; gap: 8px; }
+.crono-dia { display: grid; grid-template-columns: 110px 1fr 1fr; gap: 10px; align-items: center; padding: 8px 12px; border: 2px solid var(--borda); border-radius: 14px; background: var(--cartao2); opacity: .7; }
+.crono-dia.on { opacity: 1; border-color: color-mix(in srgb, var(--ouro) 55%, var(--borda)); }
+.crono-dia b { font-family: 'Fredoka'; font-weight: 600; }
+.crono-dia input, .crono-dia select { min-height: 40px; }
+.crono-mats { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 8px 16px; }
+.crono-resumo { margin-top: 16px; }
+.crono-conta { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.crono-conta div { background: var(--cartao2); border: 2px solid var(--borda); border-radius: 14px; padding: 10px 12px; font-size: .88rem; color: var(--texto2); }
+.crono-conta b { display: block; font-family: 'Fredoka'; font-weight: 600; font-size: 1.35rem; color: var(--texto); }
+.crono-conta.ok div:last-child { border-color: var(--verde); }
+.crono-conta.nok div:last-child { border-color: var(--laranja); }
+.aviso-crono { color: var(--laranja); font-weight: 700; }
+.crono-stats .val { font-size: 1.6rem; }
+.crono-lista { display: grid; gap: 12px; }
+.crono-diabox { background: var(--cartao); border: 2px solid var(--borda); border-radius: var(--raio); padding: 12px 14px; }
+.crono-diabox.hoje { border-color: var(--ouro); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ouro) 18%, transparent); }
+.crono-diabox.completo { border-color: color-mix(in srgb, var(--verde) 60%, var(--borda)); }
+.crono-diacab { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px; margin-bottom: 8px; }
+.crono-diacab b { font-family: 'Fredoka'; font-weight: 600; font-size: 1.1rem; color: var(--ouro); }
+.crono-diacab span { color: var(--texto2); font-size: .88rem; }
+.crono-item { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: center; padding: 10px 0; border-top: 1px solid var(--borda); scroll-margin-top: 80px; }
+.crono-item .aula-player { grid-column: 1 / -1; margin-top: 4px; }
+.crono-ok { width: 34px; height: 34px; border-radius: 50%; border: 2px solid var(--borda); background: transparent; color: transparent; font-weight: 900; cursor: pointer; }
+.crono-item.feito .crono-ok { background: var(--verde); border-color: var(--verde); color: #fff; }
+.crono-item.feito .crono-txt b { text-decoration: line-through; opacity: .7; }
+.crono-txt b { display: block; font-weight: 700; }
+.crono-txt small { display: block; color: var(--texto2); font-size: .84rem; }
+.crono-tudo { margin-top: 10px; }
+.crono-tudo summary { cursor: pointer; font-weight: 800; color: var(--ouro); padding: 10px 0; }
+.crono-tudo .crono-diabox { margin-top: 12px; }
+@media (max-width: 560px) {
+  .crono-dia { grid-template-columns: 1fr 1fr; }
+  .crono-dia b { grid-column: 1 / -1; }
+  .crono-item { grid-template-columns: auto 1fr; }
+  .crono-acao { grid-column: 2; }
+  .crono-conta b { font-size: 1.1rem; }
+}

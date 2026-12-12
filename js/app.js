@@ -141,6 +141,7 @@ const IC = {
   simulados: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/></svg>',
   cadernos: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 5a2 2 0 0 1 2-2h12v18H6a2 2 0 0 1-2-2z"/><path d="M8 3v18M11 8h4"/></svg>',
   aulas: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="2" y="4" width="20" height="14" rx="3"/><path d="M10 8.5v5l4.5-2.5z" fill="currentColor"/><path d="M7 21h10"/></svg>',
+  crono: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4M8 14h3M8 17h6"/></svg>',
   raiox: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>',
   ranking: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M8 21V11H3v10zM15 21V5h-6v16zM21 21v-7h-6v7z"/></svg>',
   conta: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>',
@@ -508,7 +509,7 @@ function questaoHTML(q, { num, total, marcada = null, respondida = false, modo =
 
 /* ------------------------------------------------------------------ menu */
 const ROTAS = [
-  ['questoes', 'Questões', IC.questoes], ['aulas', 'Videoaulas', IC.aulas], ['simulados', 'Simulados', IC.simulados], ['cadernos', 'Meus cadernos', IC.cadernos],
+  ['questoes', 'Questões', IC.questoes], ['aulas', 'Videoaulas', IC.aulas], ['cronograma', 'Cronograma', IC.crono], ['simulados', 'Simulados', IC.simulados], ['cadernos', 'Meus cadernos', IC.cadernos],
   ['raio-x', 'Raio-X', IC.raiox], ['ranking', 'Ranking', IC.ranking], ['contato', 'Fale comigo', IC.contato], ['conta', 'Minha conta', IC.conta]
 ];
 const ehAdmin = () => !!(S.user && window.ADMIN_UID && S.user.uid === window.ADMIN_UID);
@@ -557,7 +558,7 @@ async function render() {
   fecharMenuMobile();
   const c = $('#conteudo');
   gaPagina('/' + rota);
-  const telas = { questoes: telaQuestoes, aulas: telaAulas, simulados: telaSimulados, cadernos: telaCadernos, 'raio-x': telaRaioX, ranking: telaRanking, conta: telaConta, contato: telaContato, admin: telaAdmin };
+  const telas = { questoes: telaQuestoes, aulas: telaAulas, cronograma: telaCronograma, simulados: telaSimulados, cadernos: telaCadernos, 'raio-x': telaRaioX, ranking: telaRanking, conta: telaConta, contato: telaContato, admin: telaAdmin };
   const mob = $('.topo-mobile > span:last-child'); if (mob) { mob.setAttribute('data-online', ''); mob.innerHTML = pilulaOnline(); }
   const f = telas[rota] || telaQuestoes;
   try { await f(c, partes.slice(1)); }
@@ -1230,7 +1231,277 @@ function atualizarProgAulas() {
   const el = $('#conteudo .cartao .prog-aulas'); if (el) el.outerHTML = barraProg(l.filter(a => v[a.id]).length, l.length);
 }
 
+/* ------------------------------------------------------------------ cronograma de estudo (teoria = videoaulas; questões = blocos por assunto)
+   Fica salvo só neste navegador (localStorage), por usuário: { teoria: {cfg, itens, feitos, plano}, questoes: {...} } */
+const DUR_AULA = { Uhe3jVSDLkU: 24, U1xFNxv_tpE: 25, '2i8m7A0qDlw': 23, MMiQIIQ1Ias: 19, '8Pao-8ZJV5U': 18, 'nv-i-yVGtO4': 15, PNpjJ9Dfbzc: 20, RBZI4OF7jfE: 23, _zM4HNU5JYM: 20, x1rQa672KLc: 14, vTF1KK6LmbA: 19, zVig2WOqLh4: 21, '7hROUN14LcM': 21, ktVoQaIL6YE: 18, MmARdsxjF78: 11, 'I-T42u4F1yY': 19, 'j-1U2h9JVMs': 17, XjX28HaE3ZI: 20, HqBSUbLNhJY: 15, wht4XBr2McQ: 17, w0Qlx1I9pv8: 18, '6KF1NCypUqk': 18, zAtVVSvlKhw: 17, RsnpcHgQ0rY: 25, S3paIYnL5Go: 21, '4h9C6c5qSz4': 23, ywxF7shyoAQ: 20, IV1NAZUDupw: 19, '92zzNuSHrYc': 19, z666SEo31u4: 21, nBLY5Uscpn0: 22, '-5BcmjccCBw': 23, L22REnGZXEM: 15, s6jaIjqK9rI: 22, mf3ZrmDTtso: 22, AxljGHoSxws: 21, WL5meeMnM0A: 16,
+  cTxVr7aolrc: 21, oKX6_vJd90s: 21, '1lmEzTlbFec': 21, Jc5a1AaKx4o: 16, YJNjH7aIElU: 21, eujk6aLpFaM: 21, CotaXFT03vM: 20, d3YJ5rHqEck: 19, k0TIGWTsmuI: 16 };
+const DUR_PADRAO = 20;   // minutos, quando a duração exata não foi medida
+const PROVAS = { trt8: ['TRT-8', '2027-01-17'], trt4: ['TRT-4', '2027-01-31'] };
+const PESO_PROVA = { analista: { DTRAB: 10, PTRAB: 10, DCIV: 5, PCIV: 5, DADM: 5, DCONST: 5, NLEG: 3, DHUM: 2, DPCD: 2 }, tecnico: { DTRAB: 10, PTRAB: 10, ADMPUB: 10, DCONST: 5, DADM: 5, NLEG: 3, DHUM: 2, DPCD: 2 } };
+const DIAS_SEM = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
+const DIAS_CURTO = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
+function chaveCrono() { return 'cdc_crono_' + (S.user?.uid || 'x'); }
+function lerCrono() {
+  if (!S.crono) { try { S.crono = JSON.parse(localStorage.getItem(chaveCrono()) || '{}') || {}; } catch (e) { S.crono = {}; } }
+  return S.crono;
+}
+function gravarCrono() { try { localStorage.setItem(chaveCrono(), JSON.stringify(S.crono || {})); } catch (e) { toast('Não foi possível salvar o cronograma neste navegador.', 'erro'); } }
+const isoD = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const dataDe = iso => { const [a, m, d] = iso.split('-').map(Number); return new Date(a, m - 1, d); };
+const fmtDiaC = iso => { const d = dataDe(iso); return `${DIAS_CURTO[d.getDay()]}, ${pad(d.getDate())}/${pad(d.getMonth() + 1)}`; };
+const fmtMin = m => { m = Math.round(m); const h = Math.floor(m / 60), r = m % 60; return h ? `${h}h${r ? pad(r) : ''}` : `${r} min`; };
+const somaHora = (hhmm, min) => { const [h, m] = hhmm.split(':').map(Number); const t = h * 60 + m + Math.round(min); return `${pad(Math.floor(t / 60) % 24)}:${pad(t % 60)}`; };
+function cfgPadrao(tipo) {
+  const dias = {}; [1, 2, 3, 4, 5].forEach(d => dias[d] = { ini: '19:00', min: 120 }); dias[6] = { ini: '08:00', min: 240 };
+  return { tipo, prova: 'trt8', data: PROVAS.trt8[1], cargo: 'analista', dias, mats: ['DTRAB', 'PTRAB', 'DCIV', 'PCIV', 'DADM', 'DCONST'], veloc: 1, minQ: 3 };
+}
+/* lista de tarefas, na ordem em que cada matéria deve ser estudada */
+function tarefasCrono(cfg) {
+  const porMat = {};
+  for (const m of cfg.mats) {
+    if (!MAT[m]) continue;
+    const lista = [];
+    if (cfg.tipo === 'teoria') {
+      for (const a of listaAulas(m)) {
+        if (cfg.cargo === 'tecnico' && ![...a.tops].some(tp => doCargo({ m, tp }, 'tecnico'))) continue;
+        const exata = DUR_AULA[a.id]; const dur = exata || DUR_PADRAO;
+        lista.push({ k: 'a:' + a.id, m, aid: a.id, titulo: a.titulo, dur, est: !exata, min: Math.ceil(dur / cfg.veloc) + 3 });
+      }
+    } else {
+      for (const t of MAT[m].topicos) {
+        if (cfg.cargo === 'tecnico' && !doCargo({ m, tp: t.n }, 'tecnico')) continue;
+        const ids = B.questoes.filter(q => q.m === m && q.tp === t.n).map(q => q.id);
+        if (!ids.length) continue;
+        const partes = Math.ceil(ids.length / 20);
+        for (let p = 0; p < partes; p++) {
+          const fat = ids.slice(Math.floor(p * ids.length / partes), Math.floor((p + 1) * ids.length / partes));
+          lista.push({ k: `q:${m}:${t.n}:${p}`, m, tp: t.n, titulo: `${t.n}. ${t.t}` + (partes > 1 ? ` (parte ${p + 1})` : ''), n: fat.length, ids: fat, min: fat.length * cfg.minQ });
+        }
+      }
+    }
+    if (lista.length) porMat[m] = lista;
+  }
+  return porMat;
+}
+/* distribui as tarefas pendentes nos dias de estudo, de hoje até a véspera da prova.
+   Cada dia pega no máximo 2 matérias, sempre a que está mais atrasada em proporção, para todas terminarem juntas. */
+function gerarPlano(cfg, feitos) {
+  const porMat = tarefasCrono(cfg);
+  const fila = {}, total = {}, feito = {};
+  for (const [m, l] of Object.entries(porMat)) {
+    total[m] = l.reduce((s, t) => s + t.min, 0);
+    feito[m] = l.filter(t => feitos[t.k]).reduce((s, t) => s + t.min, 0);
+    fila[m] = l.filter(t => !feitos[t.k]);
+  }
+  const plano = []; let d = dataDe(hojeISO()); const fim = dataDe(cfg.data);
+  let revisaoCont = 0;
+  const pendente = () => Object.values(fila).some(l => l.length);
+  while (d < fim && pendente()) {
+    const sem = cfg.dias[d.getDay()];
+    if (sem && sem.min > 0) {
+      let livre = sem.min; const itens = [];
+      if (cfg.tipo === 'questoes' && ++revisaoCont % 6 === 0 && livre >= 60) { itens.push({ k: 'r:' + isoD(d), tipo: 'rev', titulo: 'Revisão dos assuntos fracos (Raio-X)', min: 30 }); livre -= 30; }
+      const ativas = () => Object.keys(fila).filter(m => fila[m].length).sort((x, y) => feito[x] / total[x] - feito[y] / total[y]);
+      const metaPrim = ativas().length > 1 ? livre / 2 : livre;
+      const usadas = [];
+      while (livre > 0) {
+        const cand = ativas(); if (!cand.length) break;
+        let m = usadas[usadas.length - 1];
+        const gasto = m ? itens.filter(i => i.m === m).reduce((x, i) => x + i.min, 0) : 0;
+        if (!m || !fila[m].length || (usadas.length === 1 && gasto >= metaPrim)) {
+          m = cand.find(x => !usadas.includes(x)); if (!m) break; usadas.push(m);
+        }
+        const t = fila[m][0];
+        if (t.min > livre + 10 && itens.length) break;
+        fila[m].shift(); itens.push(t); livre -= t.min; feito[m] += t.min;
+      }
+      if (itens.length) plano.push({ data: isoD(d), ini: sem.ini, itens });
+    }
+    d.setDate(d.getDate() + 1);
+  }
+  const falta = Object.values(fila).flat();
+  return { plano, falta, faltaMin: falta.reduce((s, t) => s + t.min, 0), total: Object.values(total).reduce((s, v) => s + v, 0) };
+}
+function capacidade(cfg) {
+  let min = 0; const d = dataDe(hojeISO()); const fim = dataDe(cfg.data);
+  while (d < fim) { min += cfg.dias[d.getDay()]?.min || 0; d.setDate(d.getDate() + 1); }
+  return min;
+}
+async function telaCronograma(c, partes) {
+  const cr = lerCrono();
+  const aba = partes[0] === 'questoes' ? 'questoes' : (partes[0] === 'teoria' ? 'teoria' : (cr.teoria || !cr.questoes ? 'teoria' : 'questoes'));
+  const modo = partes[1];
+  const atual = cr[aba];
+  c.innerHTML = `${faixaDemo()}
+    <div class="cabecalho-pagina"><div><h1>Meu <span class="marca">cronograma</span></h1>
+      <p>Escolha seus dias e horários, e o site monta o seu plano de estudo até a prova.</p></div>
+      <span class="dica">um passo por dia, até a posse :)</span></div>
+    <div class="abas crono-abas"><button class="${aba === 'teoria' ? 'ativa' : ''}" data-acao="crono-aba" data-aba="teoria">🎓 Teoria (videoaulas)</button><button class="${aba === 'questoes' ? 'ativa' : ''}" data-acao="crono-aba" data-aba="questoes">✏️ Questões</button></div>
+    ${!atual || modo === 'editar' ? cronoFormHTML(aba, atual?.cfg) : cronoPlanoHTML(aba, atual)}
+    ${rodape()}`;
+  if ($('.crono-form')) atualizarResumoCrono();
+  topo();
+}
+function cronoFormHTML(tipo, cfg) {
+  cfg = cfg || cfgPadrao(tipo);
+  const horas = [[0, '—'], [30, '30 min'], [60, '1h'], [90, '1h30'], [120, '2h'], [150, '2h30'], [180, '3h'], [240, '4h'], [300, '5h'], [360, '6h'], [480, '8h']];
+  const mats = B.materias.filter(m => listaAulas(m.id).length || tipo === 'questoes');
+  return `<section class="cartao cartao-ouro crono-form" data-tipo="${tipo}">
+    <h2>${tipo === 'teoria' ? 'Cronograma de teoria' : 'Cronograma de questões'}</h2>
+    <p class="texto2" style="margin-top:-4px">${tipo === 'teoria' ? 'As videoaulas do canal, na sequência, encaixadas no seu tempo.' : 'Blocos de questões por assunto do edital, com revisão dos seus pontos fracos.'}</p>
+    <div class="grade g2" style="gap:12px 16px">
+      <label class="campo"><span>Prova</span><select id="cr-prova">
+        <option value="trt8" ${cfg.prova === 'trt8' ? 'selected' : ''}>TRT-8 · 17/01/2027</option>
+        <option value="trt4" ${cfg.prova === 'trt4' ? 'selected' : ''}>TRT-4 · 31/01/2027</option>
+        <option value="outra" ${cfg.prova === 'outra' ? 'selected' : ''}>Outra data</option></select></label>
+      <label class="campo" id="cr-data-campo" ${cfg.prova === 'outra' ? '' : 'hidden'}><span>Data da prova</span><input type="date" id="cr-data" value="${cfg.data}" min="${hojeISO()}"></label>
+      <label class="campo"><span>Cargo</span><select id="cr-cargo"><option value="analista" ${cfg.cargo === 'analista' ? 'selected' : ''}>Analista – Área Judiciária</option><option value="tecnico" ${cfg.cargo === 'tecnico' ? 'selected' : ''}>Técnico – Área Administrativa</option></select></label>
+      ${tipo === 'teoria' ? `<label class="campo"><span>Velocidade dos vídeos</span><select id="cr-veloc">${[1, 1.25, 1.5, 1.75, 2].map(v => `<option value="${v}" ${+cfg.veloc === v ? 'selected' : ''}>${String(v).replace('.', ',')}x${v === 1 ? ' (normal)' : ''}</option>`).join('')}</select></label>`
+      : `<label class="campo"><span>Tempo por questão</span><select id="cr-minq">${[2, 3, 4, 5].map(v => `<option value="${v}" ${+cfg.minQ === v ? 'selected' : ''}>${v} minutos${v === 3 ? ' (recomendado)' : ''}</option>`).join('')}</select></label>`}
+    </div>
+    <h3 style="margin:18px 0 8px">Dias e horários</h3>
+    <div class="crono-dias">${[1, 2, 3, 4, 5, 6, 0].map(d => { const x = cfg.dias[d] || { ini: '19:00', min: 0 }; return `<div class="crono-dia ${x.min ? 'on' : ''}" data-dia="${d}">
+      <b>${DIAS_SEM[d]}</b>
+      <input type="time" value="${x.ini}" aria-label="Horário de início (${DIAS_SEM[d]})">
+      <select aria-label="Horas de estudo (${DIAS_SEM[d]})">${horas.map(([v, t]) => `<option value="${v}" ${x.min === v ? 'selected' : ''}>${t}</option>`).join('')}</select></div>`; }).join('')}</div>
+    <h3 style="margin:18px 0 8px">Matérias</h3>
+    <div class="crono-mats">${mats.map(m => `<label class="chk"><input type="checkbox" value="${m.id}" ${cfg.mats.includes(m.id) ? 'checked' : ''}><span>${esc(m.nome)}${m.id === 'NLEG' && tipo === 'teoria' ? ' <small>(Regimento Interno)</small>' : ''}${SO_TECNICO.includes(m.id) ? ' <small>(Técnico)</small>' : ''}</span></label>`).join('')}</div>
+    <div class="crono-resumo" id="cr-resumo"></div>
+    <div class="botoes" style="margin-top:14px">${S.crono?.[tipo] ? '<button class="btn btn-texto" data-acao="crono-cancelar">Cancelar</button>' : ''}<button class="btn btn-ouro" data-acao="crono-criar">📅 ${S.crono?.[tipo] ? 'Refazer meu cronograma' : 'Criar meu cronograma'}</button></div>
+  </section>`;
+}
+function lerFormCrono() {
+  const f = $('.crono-form'); if (!f) return null;
+  const tipo = f.dataset.tipo; const prova = $('#cr-prova').value;
+  const dias = {}; $$('.crono-dia', f).forEach(el => { const min = +$('select', el).value; if (min) dias[el.dataset.dia] = { ini: $('input', el).value || '19:00', min }; });
+  return { tipo, prova, data: prova === 'outra' ? ($('#cr-data').value || PROVAS.trt8[1]) : PROVAS[prova][1], cargo: $('#cr-cargo').value, dias,
+    mats: $$('.crono-mats input:checked', f).map(i => i.value), veloc: +($('#cr-veloc')?.value || 1), minQ: +($('#cr-minq')?.value || 3) };
+}
+function atualizarResumoCrono() {
+  const cfg = lerFormCrono(); const el = $('#cr-resumo'); if (!cfg || !el) return;
+  $$('.crono-dia').forEach(d => d.classList.toggle('on', +$('select', d).value > 0));
+  $('#cr-data-campo').hidden = cfg.prova !== 'outra';
+  if (!cfg.mats.length || !Object.keys(cfg.dias).length) { el.innerHTML = '<p class="texto2">Escolha pelo menos um dia e uma matéria.</p>'; return; }
+  const porMat = tarefasCrono(cfg); const precisa = Object.values(porMat).flat().reduce((s, t) => s + t.min, 0); const tem = capacidade(cfg);
+  const sem = Object.values(cfg.dias).reduce((s, x) => s + x.min, 0);
+  el.innerHTML = `<div class="crono-conta ${tem >= precisa ? 'ok' : 'nok'}"><div><b>${fmtMin(sem)}</b> por semana</div><div><b>${fmtMin(tem)}</b> até a prova</div><div><b>${fmtMin(precisa)}</b> de ${cfg.tipo === 'teoria' ? 'aulas' : 'questões'}</div></div>
+    <p class="${tem >= precisa ? 'texto2' : 'aviso-crono'}">${tem >= precisa ? `Cabe tudo, e ainda sobram ${fmtMin(tem - precisa)} para revisar. 👏` : `Faltam ${fmtMin(precisa - tem)}. ${cfg.tipo === 'teoria' ? 'Aumente a velocidade dos vídeos, acrescente horas ou deixe de fora alguma matéria.' : 'Acrescente horas ou diminua o tempo por questão.'} O cronograma vai até a véspera da prova e mostra o que ficou de fora.`}</p>`;
+}
+function rotItem(t) {
+  if (t.tipo === 'rev') return { ic: '🔁', nome: t.titulo, sub: 'Use o Raio-X para escolher os assuntos' };
+  if (t.aid) { const p = partesTitulo(t.titulo); return { ic: '▶', nome: `Aula ${p.num}: ${p.nome}`, sub: `${MAT[t.m].nome} · ${t.est ? '~' : ''}${t.dur} min de vídeo` }; }
+  return { ic: '✏️', nome: t.titulo, sub: `${MAT[t.m].nome} · ${t.n} questões` };
+}
+function itemCronoHTML(aba, t, feitos) {
+  const r = rotItem(t); const ok = !!feitos[t.k];
+  const acao = t.tipo === 'rev' ? `<a class="btn btn-peq" href="#/raio-x">Abrir Raio-X</a>` : t.aid ? `<button class="btn btn-peq btn-ouro" data-acao="crono-assistir" data-k="${t.k}">▶ Assistir</button>` : `<button class="btn btn-peq btn-ouro" data-acao="crono-resolver" data-k="${t.k}">Resolver agora</button>`;
+  return `<div class="crono-item ${ok ? 'feito' : ''}" data-k="${t.k}">
+    <button type="button" class="crono-ok" data-acao="crono-feito" data-k="${t.k}" aria-pressed="${ok}" title="${ok ? 'Desmarcar' : 'Marcar como feito'}">✓</button>
+    <div class="crono-txt"><b>${esc(r.nome)}</b><small>${esc(r.sub)} · ${fmtMin(t.min)}</small></div>
+    <div class="crono-acao">${acao}</div>
+    ${t.aid ? '<div class="aula-player" hidden></div>' : ''}</div>`;
+}
+function diaCronoHTML(aba, dia, feitos, destaque) {
+  const tot = dia.itens.reduce((s, t) => s + t.min, 0); const f = dia.itens.filter(t => feitos[t.k]).length;
+  return `<article class="crono-diabox ${destaque ? 'hoje' : ''} ${f === dia.itens.length ? 'completo' : ''}">
+    <div class="crono-diacab"><b>${destaque ? 'Hoje · ' : ''}${fmtDiaC(dia.data)}</b><span>${dia.ini} às ${somaHora(dia.ini, tot)} · ${f}/${dia.itens.length} feitas</span></div>
+    ${dia.itens.map(t => itemCronoHTML(aba, t, feitos)).join('')}</article>`;
+}
+function cronoPlanoHTML(aba, cr) {
+  const feitos = cr.feitos || {}; const hoje = hojeISO();
+  const todos = Object.values(tarefasCrono(cr.cfg)).flat();
+  const nFeitos = todos.filter(t => feitos[t.k]).length;
+  const atrasados = cr.plano.filter(d => d.data < hoje).flatMap(d => d.itens).filter(t => !feitos[t.k] && t.tipo !== 'rev').length;
+  const hojeDia = cr.plano.find(d => d.data === hoje);
+  const prox = cr.plano.filter(d => d.data > hoje).slice(0, 6);
+  const ultimo = cr.plano[cr.plano.length - 1];
+  const diasProva = Math.round((dataDe(cr.cfg.data) - dataDe(hoje)) / 864e5);
+  const nomeProva = cr.cfg.prova === 'outra' ? 'a prova' : 'a prova do ' + PROVAS[cr.cfg.prova][0];
+  return `<section class="grade g3 crono-stats">
+      <div class="stat ouro"><div class="rot">Faltam para ${esc(nomeProva)}</div><div class="val">${diasProva} dia${diasProva === 1 ? '' : 's'}</div></div>
+      <div class="stat ok"><div class="rot">${aba === 'teoria' ? 'Aulas concluídas' : 'Blocos concluídos'}</div><div class="val">${nFeitos} de ${todos.length}</div></div>
+      <div class="stat"><div class="rot">Último dia de estudo</div><div class="val">${ultimo ? fmtDiaC(ultimo.data) : '—'}</div></div></section>
+    <section class="cartao" style="margin:16px 0">${barraProg(nFeitos, todos.length).replace(/assistidas?/, aba === 'teoria' ? 'aulas concluídas' : 'blocos concluídos')}
+      ${cr.faltaN ? `<p class="aviso-crono">Não coube tudo até a prova: ficaram de fora ${cr.faltaN} ${aba === 'teoria' ? 'aulas' : 'blocos'} (${fmtMin(cr.faltaMin)}). Edite o cronograma para acrescentar horas${aba === 'teoria' ? ' ou aumentar a velocidade' : ''}.</p>` : ''}
+      ${atrasados ? `<p class="aviso-crono">Você tem ${atrasados} tarefa${atrasados === 1 ? '' : 's'} atrasada${atrasados === 1 ? '' : 's'}. Toque em "Reorganizar" para redistribuir a partir de hoje.</p>` : ''}
+      <div class="botoes"><button class="btn ${atrasados ? 'btn-ouro' : ''}" data-acao="crono-reorganizar">🔄 Reorganizar a partir de hoje</button>
+      <button class="btn" data-acao="crono-editar">⚙️ Editar dias e matérias</button>
+      <button class="btn" data-acao="crono-agenda">📲 Levar para a agenda</button>
+      <button class="btn" data-acao="crono-imprimir">🖨️ Imprimir / PDF</button>
+      <button class="btn btn-texto" data-acao="crono-apagar">Apagar</button></div></section>
+    <div class="crono-lista" data-aba="${aba}">
+      ${hojeDia ? diaCronoHTML(aba, hojeDia, feitos, true) : `<article class="crono-diabox hoje"><div class="crono-diacab"><b>Hoje · ${fmtDiaC(hoje)}</b><span>dia de descanso 😌</span></div></article>`}
+      ${prox.length ? `<h2 style="margin:22px 0 10px">Próximos dias</h2>${prox.map(d => diaCronoHTML(aba, d, feitos)).join('')}` : ''}
+      ${cr.plano.filter(d => d.data > hoje).length > 6 ? `<details class="crono-tudo"><summary>Ver o cronograma completo (${cr.plano.length} dias de estudo)</summary>${cr.plano.filter(d => d.data > hoje).slice(6).map(d => diaCronoHTML(aba, d, feitos)).join('')}</details>` : ''}
+    </div>`;
+}
+function itemPorK(aba, k) { const cr = lerCrono()[aba]; for (const d of cr.plano) for (const t of d.itens) if (t.k === k) return t; return null; }
+function criarCrono(cfg, manterFeitos) {
+  const cr = lerCrono(); const ant = cr[cfg.tipo];
+  const feitos = manterFeitos && ant ? ant.feitos || {} : {};
+  const g = gerarPlano(cfg, feitos);
+  cr[cfg.tipo] = { cfg, feitos, plano: g.plano, faltaN: g.falta.length, faltaMin: g.faltaMin, criadoEm: Date.now() };
+  gravarCrono();
+  return g;
+}
+function icsCrono(aba) {
+  const cr = lerCrono()[aba]; const dt = (iso, hh) => iso.replace(/-/g, '') + 'T' + hh.replace(':', '') + '00';
+  const escI = s => String(s).replace(/[\\,;]/g, m => '\\' + m).replace(/\n/g, '\\n');
+  const ev = cr.plano.map((d, i) => { const tot = d.itens.reduce((s, t) => s + t.min, 0); const mats = [...new Set(d.itens.filter(t => t.m).map(t => MAT[t.m].nome))].join(' + ');
+    return ['BEGIN:VEVENT', `UID:cdc-${aba}-${d.data}-${i}@coisadeconcurseiro`, `DTSTAMP:${new Date().toISOString().replace(/[-:]/g, '').slice(0, 15)}Z`, `DTSTART:${dt(d.data, d.ini)}`, `DTEND:${dt(d.data, somaHora(d.ini, tot))}`,
+      `SUMMARY:${escI((aba === 'teoria' ? '🎓 Aulas: ' : '✏️ Questões: ') + mats)}`, `DESCRIPTION:${escI(d.itens.map(t => '• ' + rotItem(t).nome).join('\n') + '\n\ncoisadeconcurseiro.github.io/#/cronograma')}`, 'END:VEVENT'].join('\r\n'); });
+  return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Coisa de Concurseiro//Cronograma//PT', 'CALSCALE:GREGORIAN', ...ev, 'END:VCALENDAR'].join('\r\n');
+}
+function imprimirCrono(aba) {
+  const cr = lerCrono()[aba];
+  const html = `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Meu cronograma · Coisa de Concurseiro</title>
+    <style>body{font-family:Arial,sans-serif;color:#0E2449;margin:24px}h1{margin:0 0 4px}p{margin:0 0 16px;color:#555}table{width:100%;border-collapse:collapse;font-size:13px}td,th{border:1px solid #ccd;padding:6px 8px;vertical-align:top;text-align:left}th{background:#0E2449;color:#fff}td.d{white-space:nowrap;font-weight:bold}.c{width:22px}</style></head><body>
+    <h1>Meu cronograma de ${aba === 'teoria' ? 'teoria' : 'questões'}</h1><p>Coisa de Concurseiro · coisadeconcurseiro.github.io · prova em ${fmtDiaC(cr.cfg.data)}/${cr.cfg.data.slice(0, 4)}</p>
+    <table><tr><th>Dia</th><th>Horário</th><th>Tarefas</th></tr>${cr.plano.map(d => { const tot = d.itens.reduce((s, t) => s + t.min, 0);
+      return `<tr><td class="d">${fmtDiaC(d.data)}</td><td>${d.ini}–${somaHora(d.ini, tot)}</td><td>${d.itens.map(t => `☐ ${esc(rotItem(t).nome)} <small>(${esc(rotItem(t).sub)})</small>`).join('<br>')}</td></tr>`; }).join('')}</table>
+    <script>setTimeout(()=>print(),300)<\/script></body></html>`;
+  const url = URL.createObjectURL(new Blob([html], { type: 'text/html' }));
+  const w = window.open(url, '_blank'); if (!w) location.href = url;
+}
+
 const ACOES = {
+  'crono-aba': el => ir('#/cronograma/' + el.dataset.aba),
+  'crono-criar': () => {
+    const cfg = lerFormCrono();
+    if (!cfg.mats.length) return toast('Escolha pelo menos uma matéria.', 'erro');
+    if (!Object.keys(cfg.dias).length) return toast('Escolha pelo menos um dia de estudo.', 'erro');
+    if (cfg.data <= hojeISO()) return toast('A data da prova precisa ser depois de hoje.', 'erro');
+    const g = criarCrono(cfg, true);
+    toast(g.falta.length ? `Cronograma criado. ${g.falta.length} tarefas não couberam até a prova.` : 'Cronograma criado! Bons estudos. 📅', g.falta.length ? '' : 'ok');
+    gaEvento('cronograma_criado', { tipo: cfg.tipo });
+    ir('#/cronograma/' + cfg.tipo);
+  },
+  'crono-cancelar': () => ir('#/cronograma/' + ($('.crono-form')?.dataset.tipo || 'teoria')),
+  'crono-editar': () => ir('#/cronograma/' + $('.crono-lista').dataset.aba + '/editar'),
+  'crono-reorganizar': () => { const aba = $('.crono-lista').dataset.aba; const g = criarCrono(lerCrono()[aba].cfg, true); toast(g.falta.length ? `Reorganizado. ${g.falta.length} tarefas não couberam até a prova.` : 'Cronograma reorganizado a partir de hoje.', 'ok'); render(); },
+  'crono-apagar': async () => { const aba = $('.crono-lista').dataset.aba; if (!await confirmar('Apagar o cronograma?', 'Você perde as tarefas marcadas como feitas neste cronograma. Dá para criar outro depois.', 'Apagar', true)) return; delete lerCrono()[aba]; gravarCrono(); render(); },
+  'crono-feito': el => {
+    const aba = $('.crono-lista').dataset.aba; const cr = lerCrono()[aba]; const k = el.dataset.k;
+    cr.feitos = cr.feitos || {}; if (cr.feitos[k]) delete cr.feitos[k]; else cr.feitos[k] = Date.now();
+    if (k.startsWith('a:')) { const v = assistidas(); if (cr.feitos[k]) v[k.slice(2)] = v[k.slice(2)] || Date.now(); gravarAssistidas(); }
+    gravarCrono(); const y = window.scrollY; render().then(() => window.scrollTo(0, y));
+  },
+  'crono-assistir': el => {
+    const box = el.closest('.crono-item'); const t = itemPorK('teoria', el.dataset.k); if (!box || !t) return;
+    $$('.crono-item .aula-player').forEach(p => { if (!box.contains(p)) { p.innerHTML = ''; p.hidden = true; } });
+    const p = box.querySelector('.aula-player'); p.hidden = false;
+    p.innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${t.aid}?autoplay=1&rel=0&playsinline=1" title="Aula completa" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>
+      <div class="aula-player-botoes"><button type="button" class="btn btn-peq" data-acao="aula-fechar">✕ Fechar vídeo</button>${!lerCrono().teoria.feitos?.[t.k] ? `<button type="button" class="btn btn-peq btn-ouro" data-acao="crono-feito" data-k="${t.k}">✓ Concluí esta aula</button>` : ''}</div>`;
+    box.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  },
+  'crono-resolver': el => { const t = itemPorK('questoes', el.dataset.k); if (!t) return; S.cronoVolta = true; iniciarPratica(t.ids, `Cronograma · ${MAT[t.m].nome} · ${t.titulo}`); },
+  'crono-agenda': () => {
+    const aba = $('.crono-lista').dataset.aba;
+    const url = URL.createObjectURL(new Blob([icsCrono(aba)], { type: 'text/calendar' }));
+    const a = document.createElement('a'); a.href = url; a.download = `cronograma-${aba}.ics`; document.body.appendChild(a); a.click(); a.remove();
+    toast('Arquivo da agenda baixado. Abra o arquivo no celular para adicionar os horários ao Google Agenda ou à agenda do iPhone.', 'ok');
+  },
+  'crono-imprimir': () => imprimirCrono($('.crono-lista').dataset.aba),
   'aula-ver': el => {
     const id = el.dataset.aid; const item = $(`.aula-item[data-aid="${id}"]`); if (!item) return;
     $$('.aula-player').forEach(p => { if (p !== item.querySelector('.aula-player')) { p.innerHTML = ''; p.hidden = true; } });
@@ -1476,6 +1747,7 @@ document.addEventListener('click', e => {
   if (f) { e.preventDefault(); Promise.resolve(f(el, e)).catch(err => { console.error(err); toast(msgErro(err), 'erro'); }); }
 });
 document.addEventListener('change', aoMudarFiltro);
+document.addEventListener('change', e => { if (e.target.closest('.crono-form')) atualizarResumoCrono(); });
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape') fecharImpressao();
   if (!location.hash.startsWith('#/questoes/resolver') || !S.pratica || e.target.matches('input, select, textarea')) return;
