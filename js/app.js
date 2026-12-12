@@ -646,9 +646,10 @@ function resultadoPratica() {
 
 /* ================================================================== SIMULADOS */
 function chaveSim() { return 'cdc_sim_' + S.user.uid; }
-function salvarSimLocal() { try { localStorage.setItem(chaveSim(), JSON.stringify(S.sim)); } catch (e) { } }
-function lerSimLocal() { try { return JSON.parse(localStorage.getItem(chaveSim())); } catch (e) { return null; } }
-function apagarSimLocal() { try { localStorage.removeItem(chaveSim()); } catch (e) { } }
+/* simulado em andamento: neste navegador e na conta (users/{uid}/dados/simulado), para continuar em outro aparelho */
+function salvarSimLocal() { try { localStorage.setItem(chaveSim(), JSON.stringify(S.sim)); } catch (e) { } nuvemMudou('simulado'); }
+function lerSimLocal() { try { const x = JSON.parse(localStorage.getItem(chaveSim())); return x && Array.isArray(x.qids) && x.qids.length ? x : null; } catch (e) { return null; } }
+function apagarSimLocal() { try { localStorage.removeItem(chaveSim()); } catch (e) { } nuvemMudou('simulado'); }
 
 /* Sorteio do simulado. O ciclo (sem repetição) é por matéria e vale para os dois cargos.
    tipo: 'analista' | 'tecnico'; soReais: só questões reais da FCC. */
@@ -1252,7 +1253,8 @@ function gravarCrono() { try { localStorage.setItem(chaveCrono(), JSON.stringify
    Vale a versão mais recente (campo em). Na primeira vez, o que está só no aparelho sobe para a conta. */
 const NUVEM = {
   cronograma: { chave: () => chaveCrono(), ler: () => lerCrono(), por: v => { S.crono = v; } },
-  assistidas: { chave: () => chaveAssistidas(), ler: () => assistidas(), por: v => { S.assistidas = v; } }
+  assistidas: { chave: () => chaveAssistidas(), ler: () => assistidas(), por: v => { S.assistidas = v; } },
+  simulado: { chave: () => chaveSim(), ler: () => lerSimLocal() || {}, por: v => { S.sim = vazio(v) ? null : v; } }
 };
 function emLocal(id) { try { return +localStorage.getItem(NUVEM[id].chave() + '_em') || 0; } catch (e) { return 0; } }
 function marcarEmLocal(id, em) { try { localStorage.setItem(NUVEM[id].chave() + '_em', String(em)); } catch (e) { } }
@@ -1282,8 +1284,9 @@ async function sincronizarNuvem() {
       if (S.user?.uid !== uid) return;
       const loc = NUVEM[id].ler(), emL = emLocal(id);
       if (nv && nv.em > emL) {
-        NUVEM[id].por(JSON.parse(nv.v || '{}') || {});
-        try { localStorage.setItem(NUVEM[id].chave(), nv.v || '{}'); } catch (e) { }
+        const val = JSON.parse(nv.v || '{}') || {};
+        NUVEM[id].por(val);
+        try { if (vazio(val)) localStorage.removeItem(NUVEM[id].chave()); else localStorage.setItem(NUVEM[id].chave(), nv.v); } catch (e) { }
         marcarEmLocal(id, nv.em); mudou = true;
       } else if (!vazio(loc) && (!nv || emL > nv.em)) {
         const em = emL || Date.now(); marcarEmLocal(id, em);
@@ -1292,7 +1295,7 @@ async function sincronizarNuvem() {
     } catch (e) { console.warn('sincronizar', id, e); }
   }
   S.nuvemPronta = true;
-  if (mudou && /^#\/(cronograma|aulas)/.test(location.hash)) render();
+  if (mudou && /^#\/(cronograma|aulas|simulados)/.test(location.hash)) render();
 }
 window.addEventListener('online', () => { if (S.nuvemPend && Object.keys(S.nuvemPend).length) enviarNuvem(); });
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && S.user) sincronizarNuvem(); else if (S.nuvemPend && Object.keys(S.nuvemPend).length) enviarNuvem(); });
@@ -2410,7 +2413,7 @@ async function entrarNoApp() {
   atualizarSelos();
 }
 async function aoMudarUsuario(u) {
-  S.user = u; S.riscos = null; S.crono = null; S.assistidas = null; S.nuvemPend = {}; S.nuvemPronta = false;
+  S.user = u; S.riscos = null; S.crono = null; S.assistidas = null; S.sim = null; S.nuvemPend = {}; S.nuvemPronta = false;
   $('#carregando').hidden = true;
   if (!u) { S.doc = null; pararPresenca(); return telaLogin(); }
   try { await entrarNoApp(); }

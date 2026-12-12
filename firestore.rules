@@ -16,7 +16,8 @@ rules_version = '2';
 //  • Para caber no limite de 1.000 verificações por gravação do Firebase, só as matérias
 //    que mudaram são conferidas (affectedKeys), e os valores repetidos ficam em "let".
 //  • Ninguém altera o ranking, o progresso ou os cadernos de outra pessoa.
-//  • Cronograma e aulas assistidas ficam na conta (users/{uid}/dados), para abrir em qualquer aparelho.
+//  • Cronograma, aulas assistidas e simulado em andamento ficam na conta (users/{uid}/dados),
+//    para continuar em qualquer aparelho.
 //  • Painel do administrador: só a conta com o UID abaixo (ADMIN) lê os dados de todos,
 //    as mensagens e os acessos, e pode bloquear/excluir usuários.
 //  • "Online agora", registro de acessos e mensagens (Fale comigo / Avisar erro).
@@ -136,12 +137,12 @@ service cloud.firestore {
         allow update: if dono(uid) && cadernoOk(request.resource.data) && request.resource.data.criadoEm == resource.data.criadoEm;
       }
 
-      // ------------------------------------------------------------ cronograma e aulas assistidas (12/12/2026)
+      // ------------------------------------------------------------ cronograma, aulas assistidas e simulado em andamento (12/12/2026)
       // Um documento por item: { v: texto JSON, em: número }. Só o dono lê e grava; o ADMIN lê e apaga.
       match /dados/{id} {
         allow read, delete: if dono(uid) || isAdmin();
         allow create, update: if dono(uid) && !bloqueado()
-          && id in ['cronograma', 'assistidas']
+          && id in ['cronograma', 'assistidas', 'simulado']
           && request.resource.data.keys().hasOnly(['v', 'em'])
           && request.resource.data.v is string && request.resource.data.v.size() <= 300000
           && request.resource.data.em is number;
