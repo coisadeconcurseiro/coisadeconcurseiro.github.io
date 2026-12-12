@@ -594,3 +594,11 @@ details.bloco-materia > div { padding: 0 16px 14px; }
   .crono-acao { grid-column: 2; }
   .crono-conta b { font-size: 1.1rem; }
 }
+
+/* cronograma: descanso e preenchimento automático (12/12/2026) */
+.crono-dia { grid-template-columns: 110px 1fr 1fr auto; }
+.crono-fim { color: var(--texto2); font-size: .8rem; white-space: nowrap; min-width: 9ch; }
+.crono-pausa { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; padding: 8px 14px; margin: 6px 0; border: 2px dashed var(--borda); border-radius: 12px; color: var(--texto2); font-size: .9rem; }
+.crono-pausa span { margin-left: auto; font-size: .82rem; }
+.crono-auto-ok { background: color-mix(in srgb, var(--verde) 12%, transparent); border: 2px solid color-mix(in srgb, var(--verde) 45%, var(--borda)); border-radius: 12px; padding: 10px 12px; margin: 0 0 10px; }
+@media (max-width: 560px) { .crono-dia { grid-template-columns: 1fr 1fr; } .crono-dia b { grid-column: 1 / -1; } .crono-fim { grid-column: 1 / -1; } }
