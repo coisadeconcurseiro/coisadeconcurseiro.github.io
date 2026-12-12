@@ -149,6 +149,14 @@ export function criarBackendFirebase(config) {
     },
     async excluirSimulado(sid) { await deleteDoc(doc(db, 'users', atual.uid, 'simulados', sid)); },
 
+    /* ------- dados pessoais na conta (cronograma e aulas assistidas): users/{uid}/dados/{id} = { v: JSON, em } ------- */
+    async lerDado(id) {
+      const s = await getDoc(doc(db, 'users', atual.uid, 'dados', id));
+      if (!s.exists()) return null;
+      const d = s.data(); return { v: d.v, em: d.em || 0 };
+    },
+    async salvarDado(id, v, em) { await setDoc(doc(db, 'users', atual.uid, 'dados', id), { v, em }); },
+
     async ranking() {
       const s = await getDocs(collection(db, 'ranking'));
       return s.docs.map(d => ({ uid: d.id, ...d.data(), em: ms(d.data().em) }));
@@ -202,8 +210,8 @@ export function criarBackendFirebase(config) {
     async admExcluirMensagem(id) { await deleteDoc(doc(db, 'mensagens', id)); },
     async admExcluirUsuario(uid, username) {
       await setDoc(doc(db, 'bloqueios', uid), { u: username || '', em: serverTimestamp() });
-      const [cads, sims] = await Promise.all([getDocs(collection(db, 'users', uid, 'cadernos')), getDocs(collection(db, 'users', uid, 'simulados'))]);
-      await Promise.all([...cads.docs, ...sims.docs].map(d => deleteDoc(d.ref)));
+      const [cads, sims, dads] = await Promise.all([getDocs(collection(db, 'users', uid, 'cadernos')), getDocs(collection(db, 'users', uid, 'simulados')), getDocs(collection(db, 'users', uid, 'dados')).catch(() => ({ docs: [] }))]);
+      await Promise.all([...cads.docs, ...sims.docs, ...dads.docs].map(d => deleteDoc(d.ref)));
       const b = writeBatch(db);
       b.delete(doc(db, 'ranking', uid)); b.delete(doc(db, 'presenca', uid)); b.delete(doc(db, 'users', uid));
       if (username) b.delete(doc(db, 'usernames', username.toLowerCase()));

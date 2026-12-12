@@ -132,6 +132,11 @@ export function criarBackendLocal() {
       if (db.cadernos[atual.uid]) delete db.cadernos[atual.uid][cid];
       gravar(db);
     },
+    async lerDado(k) {
+      const d = (ler().dados || {})[atual.uid + '/' + k];
+      return d ? { v: d.v, em: d.em } : null;
+    },
+    async salvarDado(k, v, em) { const db = ler(); db.dados = db.dados || {}; db.dados[atual.uid + '/' + k] = { v, em }; gravar(db); },
     async listarSimulados() {
       const db = ler();
       return Object.entries(db.simulados[atual.uid] || {}).map(([k, v]) => ({ id: k, ...v }));

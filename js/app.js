@@ -1,7 +1,7 @@
 /* =====================================================================
    Coisa de Concurseiro · Questões — aplicativo
    ===================================================================== */
-import { criarBackendLocal } from './backend-local.js?v=20261211';
+import { criarBackendLocal } from './backend-local.js?v=20261212c';
 
 const B = window.BANCO;
 const SITE = window.SITE;
@@ -1165,7 +1165,7 @@ function assistidas() {
   if (!S.assistidas) { try { S.assistidas = JSON.parse(localStorage.getItem(chaveAssistidas()) || '{}') || {}; } catch (e) { S.assistidas = {}; } }
   return S.assistidas;
 }
-function gravarAssistidas() { try { localStorage.setItem(chaveAssistidas(), JSON.stringify(S.assistidas || {})); } catch (e) { } }
+function gravarAssistidas() { try { localStorage.setItem(chaveAssistidas(), JSON.stringify(S.assistidas || {})); } catch (e) { } nuvemMudou('assistidas'); }
 function questoesDaAula(m, a) { return B.questoes.filter(q => q.m === m && a.tops.has(q.tp)).map(q => q.id); }
 function barraProg(feitas, total) {
   const p = total ? Math.round(feitas * 100 / total) : 0;
@@ -1232,7 +1232,7 @@ function atualizarProgAulas() {
 }
 
 /* ------------------------------------------------------------------ cronograma de estudo (teoria = videoaulas; questões = blocos por assunto)
-   Fica salvo só neste navegador (localStorage), por usuário: { teoria: {cfg, itens, feitos, plano}, questoes: {...} } */
+   Fica na conta (sincronizarNuvem) e neste navegador, por usuário: { teoria: {cfg, itens, feitos, plano}, questoes: {...} } */
 const DUR_AULA = { Uhe3jVSDLkU: 24, U1xFNxv_tpE: 25, '2i8m7A0qDlw': 23, MMiQIIQ1Ias: 19, '8Pao-8ZJV5U': 18, 'nv-i-yVGtO4': 15, PNpjJ9Dfbzc: 20, RBZI4OF7jfE: 23, _zM4HNU5JYM: 20, x1rQa672KLc: 14, vTF1KK6LmbA: 19, zVig2WOqLh4: 21, '7hROUN14LcM': 21, ktVoQaIL6YE: 18, MmARdsxjF78: 11, 'I-T42u4F1yY': 19, 'j-1U2h9JVMs': 17, XjX28HaE3ZI: 20, HqBSUbLNhJY: 15, wht4XBr2McQ: 17, w0Qlx1I9pv8: 18, '6KF1NCypUqk': 18, zAtVVSvlKhw: 17, RsnpcHgQ0rY: 25, S3paIYnL5Go: 21, '4h9C6c5qSz4': 23, ywxF7shyoAQ: 20, IV1NAZUDupw: 19, '92zzNuSHrYc': 19, z666SEo31u4: 21, nBLY5Uscpn0: 22, '-5BcmjccCBw': 23, L22REnGZXEM: 15, s6jaIjqK9rI: 22, mf3ZrmDTtso: 22, AxljGHoSxws: 21, WL5meeMnM0A: 16,
   cTxVr7aolrc: 21, oKX6_vJd90s: 21, '1lmEzTlbFec': 21, Jc5a1AaKx4o: 16, YJNjH7aIElU: 21, eujk6aLpFaM: 21, CotaXFT03vM: 20, d3YJ5rHqEck: 19, k0TIGWTsmuI: 16 };
 const DUR_PADRAO = 20;   // minutos, quando a duração exata não foi medida
@@ -1245,7 +1245,57 @@ function lerCrono() {
   if (!S.crono) { try { S.crono = JSON.parse(localStorage.getItem(chaveCrono()) || '{}') || {}; } catch (e) { S.crono = {}; } }
   return S.crono;
 }
-function gravarCrono() { try { localStorage.setItem(chaveCrono(), JSON.stringify(S.crono || {})); } catch (e) { toast('Não foi possível salvar o cronograma neste navegador.', 'erro'); } }
+function gravarCrono() { try { localStorage.setItem(chaveCrono(), JSON.stringify(S.crono || {})); } catch (e) { } nuvemMudou('cronograma'); }
+
+/* ---------------------------------------------------------------- cronograma e aulas na conta
+   Ficam na conta (users/{uid}/dados/cronograma e /assistidas) e também neste navegador, como cópia.
+   Vale a versão mais recente (campo em). Na primeira vez, o que está só no aparelho sobe para a conta. */
+const NUVEM = {
+  cronograma: { chave: () => chaveCrono(), ler: () => lerCrono(), por: v => { S.crono = v; } },
+  assistidas: { chave: () => chaveAssistidas(), ler: () => assistidas(), por: v => { S.assistidas = v; } }
+};
+function emLocal(id) { try { return +localStorage.getItem(NUVEM[id].chave() + '_em') || 0; } catch (e) { return 0; } }
+function marcarEmLocal(id, em) { try { localStorage.setItem(NUVEM[id].chave() + '_em', String(em)); } catch (e) { } }
+function vazio(o) { return !o || !Object.keys(o).length; }
+function nuvemMudou(id) {
+  marcarEmLocal(id, Date.now());
+  S.nuvemPend = S.nuvemPend || {}; S.nuvemPend[id] = true;
+  clearTimeout(S.nuvemTimer); S.nuvemTimer = setTimeout(enviarNuvem, 1200);
+}
+async function enviarNuvem() {
+  if (!S.user || !S.backend?.salvarDado) return;
+  const ids = Object.keys(S.nuvemPend || {}); S.nuvemPend = {};
+  for (const id of ids) {
+    try { await S.backend.salvarDado(id, JSON.stringify(NUVEM[id].ler() || {}), emLocal(id)); }
+    catch (e) {
+      console.warn('nuvem', id, e); S.nuvemPend[id] = true;
+      if (!S.nuvemAvisou) { S.nuvemAvisou = true; toast('Não foi possível salvar na sua conta agora. Ficou salvo neste aparelho e será enviado quando a conexão voltar.', 'erro'); }
+    }
+  }
+}
+async function sincronizarNuvem() {
+  if (!S.backend?.lerDado || !S.user) return;
+  const uid = S.user.uid; let mudou = false;
+  for (const id of Object.keys(NUVEM)) {
+    try {
+      const nv = await S.backend.lerDado(id);
+      if (S.user?.uid !== uid) return;
+      const loc = NUVEM[id].ler(), emL = emLocal(id);
+      if (nv && nv.em > emL) {
+        NUVEM[id].por(JSON.parse(nv.v || '{}') || {});
+        try { localStorage.setItem(NUVEM[id].chave(), nv.v || '{}'); } catch (e) { }
+        marcarEmLocal(id, nv.em); mudou = true;
+      } else if (!vazio(loc) && (!nv || emL > nv.em)) {
+        const em = emL || Date.now(); marcarEmLocal(id, em);
+        await S.backend.salvarDado(id, JSON.stringify(loc), em);
+      }
+    } catch (e) { console.warn('sincronizar', id, e); }
+  }
+  S.nuvemPronta = true;
+  if (mudou && /^#\/(cronograma|aulas)/.test(location.hash)) render();
+}
+window.addEventListener('online', () => { if (S.nuvemPend && Object.keys(S.nuvemPend).length) enviarNuvem(); });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && S.user) sincronizarNuvem(); else if (S.nuvemPend && Object.keys(S.nuvemPend).length) enviarNuvem(); });
 const isoD = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 const dataDe = iso => { const [a, m, d] = iso.split('-').map(Number); return new Date(a, m - 1, d); };
 const fmtDiaC = iso => { const d = dataDe(iso); return `${DIAS_CURTO[d.getDay()]}, ${pad(d.getDate())}/${pad(d.getMonth() + 1)}`; };
@@ -2355,11 +2405,12 @@ async function entrarNoApp() {
   if (!location.hash || location.hash === '#') location.hash = '#/questoes';
   render();
   iniciarPresenca();
+  sincronizarNuvem();
   S.backend.registrarAcesso(S.doc.username, hojeISO()).catch(e => console.warn('acesso', e));
   atualizarSelos();
 }
 async function aoMudarUsuario(u) {
-  S.user = u; S.riscos = null;
+  S.user = u; S.riscos = null; S.crono = null; S.assistidas = null; S.nuvemPend = {}; S.nuvemPronta = false;
   $('#carregando').hidden = true;
   if (!u) { S.doc = null; pararPresenca(); return telaLogin(); }
   try { await entrarNoApp(); }
@@ -2369,7 +2420,7 @@ async function iniciar() {
   const cfg = window.FIREBASE_CONFIG || {};
   if (cfg.apiKey && cfg.projectId) {
     try {
-      const { criarBackendFirebase } = await import('./backend-firebase.js?v=20261211');
+      const { criarBackendFirebase } = await import('./backend-firebase.js?v=20261212c');
       S.backend = criarBackendFirebase(cfg);
     } catch (e) {
       console.error('Falha ao iniciar o Firebase', e);
