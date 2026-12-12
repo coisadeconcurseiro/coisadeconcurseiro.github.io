@@ -1125,6 +1125,8 @@ function telaConta(c) {
       <section class="cartao"><h2>Preferências</h2>
         <p class="texto2">Tema atual: <b>${tema() === 'escuro' ? 'escuro' : 'claro'}</b></p>
         <button class="btn" data-acao="tema">${tema() === 'escuro' ? IC.sol + ' Usar tema claro' : IC.lua + ' Usar tema escuro'}</button>
+        <p class="texto2" style="margin-top:16px">☕ Aviso de descanso a cada 2 horas de estudo seguido: <b>${lerDesc().desligado ? 'desligado' : 'ligado'}</b></p>
+        <button class="btn" data-acao="descanso-mudar">${lerDesc().desligado ? 'Ligar o aviso de descanso' : 'Desligar o aviso de descanso'}</button>
         <h2 style="margin-top:22px">Aulas</h2>
         <p class="texto2">As videoaulas de estudo reverso estão no canal <b>${esc(SITE.nome)}</b>.</p>
         <a class="btn btn-ouro" href="${SITE.canal}" target="_blank" rel="noopener">${IC.yt} Abrir o canal no YouTube</a></section>
@@ -1566,6 +1568,7 @@ function imprimirCrono(aba) {
 const ACOES = {
   'crono-aba': el => ir('#/cronograma/' + el.dataset.aba),
   'crono-auto': () => autoPreencherCrono(),
+  'descanso-mudar': () => { const d = lerDesc(); d.desligado = !d.desligado; d.est = 0; gravarDesc(d); toast(d.desligado ? 'Aviso de descanso desligado neste aparelho.' : 'Aviso de descanso ligado. Bons estudos!', 'ok'); render(); },
   'crono-criar': () => {
     const cfg = lerFormCrono();
     if (!cfg.mats.length) return toast('Escolha pelo menos uma matéria.', 'erro');
@@ -2465,6 +2468,46 @@ async function entrarNoApp() {
   S.backend.registrarAcesso(S.doc.username, hojeISO()).catch(e => console.warn('acesso', e));
   atualizarSelos();
 }
+/* ---------------------------------------------------------------- aviso de descanso (12/12/2026)
+   Conta o tempo de estudo seguido (aba visível e o aluno mexendo no site nos últimos 10 min,
+   ou com vídeo aberto, ou fazendo simulado). Depois de 2 horas, abre uma janela sugerindo 15 min de pausa.
+   Se o aluno ficar 15 min sem estudar, a contagem recomeça. No simulado, o aviso espera ele sair da prova. */
+const DESC_LIMITE = 120 * 60, DESC_PAUSA = 15 * 60 * 1000, DESC_INATIVO = 10 * 60 * 1000, DESC_PASSO = 30;
+let descUltAtiv = Date.now();
+['click', 'keydown', 'scroll', 'touchstart', 'mousemove'].forEach(ev => window.addEventListener(ev, () => { descUltAtiv = Date.now(); }, { passive: true }));
+function chaveDesc() { return 'cdc_descanso_' + (S.user?.uid || 'x'); }
+function lerDesc() { try { return JSON.parse(localStorage.getItem(chaveDesc())) || {}; } catch (e) { return {}; } }
+function gravarDesc(d) { try { localStorage.setItem(chaveDesc(), JSON.stringify(d)); } catch (e) { } }
+function estudandoAgora() {
+  if (document.visibilityState !== 'visible' || !S.doc) return false;
+  if (/^#\/simulados\/fazer/.test(location.hash)) return true;
+  if ($('#conteudo iframe')) return true;                       // videoaula ou resolução em vídeo aberta
+  return Date.now() - descUltAtiv < DESC_INATIVO;
+}
+function tiqueDescanso() {
+  if (!S.user) return;
+  const d = lerDesc(); if (d.desligado) return;
+  const agora = Date.now();
+  if (!estudandoAgora()) { if (d.est && agora - (d.ult || 0) > DESC_PAUSA) { d.est = 0; gravarDesc(d); } return; }
+  if (agora - (d.ult || 0) > DESC_PAUSA) d.est = 0;              // ficou 15 min fora: já descansou
+  d.est = (d.est || 0) + DESC_PASSO; d.ult = agora; gravarDesc(d);
+  if (d.est >= DESC_LIMITE && !/^#\/simulados\/fazer/.test(location.hash) && !$('.modal-fundo')) avisoDescanso();
+}
+async function avisoDescanso() {
+  const v = await modal({
+    titulo: '☕ Hora de uma pausa!',
+    corpo: `<p><b>Você já estudou 2 horas seguidas.</b> Parabéns pela dedicação! 👏</p>
+      <p>Agora descanse <b>pelo menos 15 minutos</b>: levante, alongue o corpo, ande um pouco, beba água, tome um café ou faça um lanche.</p>
+      <p>O cérebro guarda melhor o que você aprendeu quando faz pausas. Depois, volte com tudo para continuar os estudos! 💪</p>`,
+    botoes: [{ rot: 'Não avisar mais', cls: 'btn-texto', valor: 'off' }, { rot: 'Continuar mais 15 min', cls: '', valor: 'mais' }, { rot: 'Vou descansar ☕', cls: 'btn-ouro', valor: 'pausa' }]
+  });
+  const d = lerDesc();
+  if (v === 'off') { d.desligado = true; toast('Tudo bem. Para voltar a receber o aviso, vá em Minha conta.'); }
+  else if (v === 'mais') d.est = DESC_LIMITE - 15 * 60;
+  else { d.est = 0; if (v === 'pausa') toast('Bom descanso! Volte daqui a 15 minutos. 😊', 'ok'); }
+  gravarDesc(d);
+}
+setInterval(tiqueDescanso, DESC_PASSO * 1000);
 async function aoMudarUsuario(u) {
   S.user = u; S.riscos = null; S.crono = null; S.assistidas = null; S.sim = null; S.nuvemPend = {}; S.nuvemPronta = false;
   $('#carregando').hidden = true;
