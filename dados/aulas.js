@@ -233,4 +233,14 @@ window.AULAS = {
   'DADM:38': [['Do7h3KnS1ZU', "Aula 57: LAI I", '1yjt6meLRACyQDL_EgPx2LbvTwFRKm-YE'], ['kiOCjePkeEI', "Aula 58: LAI II", '1bAiIfY9VdPVsDEmeAXqCIiBRx4awDWAC']],
   'DADM:39': [['Oro0nillRbY', "Aula 59: LGPD I", '1_9iIZjkRo8THGKHL3YHvp63hFD3Lu3Jm'], ['SdGW7ydcUF0', "Aula 60: LGPD II", '1YEcRfEqZDLDdZbtBjJoumTYnHwywXdvJ'], ['T1HEHUl2V8U', "Aula 61: LGPD III", '1F7YmJPVUIqfUH84kqBHM0jPvtDVqm8sR']],
   'DADM:40': [['PE-kYeJLRls', "Aula 62: Improbidade I", '1mEcev7NrfdellGO9-_9q6JYWHYXHni4N'], ['MYs8ttWyvDQ', "Aula 63: Improbidade II", '1bUue9-zMX_B9phXrz18qsQC6nHKkQP1c'], ['1PJEaKGjisg', "Aula 64: Improbidade III", '1HohRKyjkY4gQW7qUaM2PH96lbCaaG_iL']],
+  // Regimento Interno do TRT-8 (Noções de Legislação, tópicos 9 a 29): uma aula por tópico
+  'NLEG:9': [['cTxVr7aolrc', "Aula 1: Organização do Tribunal"]],
+  'NLEG:10': [['oKX6_vJd90s', "Aula 2: Direção do Tribunal"]],
+  'NLEG:11': [['1lmEzTlbFec', "Aula 3: Tribunal Pleno: composição, quórum e competência"]],
+  'NLEG:12': [['Jc5a1AaKx4o', "Aula 4: Tribunal Pleno: matéria administrativa e quóruns"]],
+  'NLEG:13': [['YJNjH7aIElU', "Aula 5: Seções Especializadas e Turmas"]],
+  'NLEG:14': [['eujk6aLpFaM', "Aula 6: Presidente e Vice-Presidente"]],
+  'NLEG:15': [['CotaXFT03vM', "Aula 7: Corregedoria Regional e correição parcial"]],
+  'NLEG:16': [['d3YJ5rHqEck', "Aula 8: Presidente de Turma, Foros e Central de Mandados"]],
+  'NLEG:17': [['k0TIGWTsmuI', "Aula 9: Convocações e substituições"]],
 };
