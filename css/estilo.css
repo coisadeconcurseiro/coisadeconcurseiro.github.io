@@ -643,3 +643,18 @@ details.bloco-materia > div { padding: 0 16px 14px; }
 @media (max-width: 600px) { .faixa-reta { flex-wrap: wrap; } .selo-breve { font-size: .78rem; } }
 .faixa-disc { border-color: #b8862b; }
 .faixa-reta + .faixa-reta { margin-top: -6px; }
+
+/* Tutorial do site (12/12/2026) */
+.tutorial-video { position: relative; aspect-ratio: 16 / 9; width: 100%; border-radius: 12px; overflow: hidden; background: #000; }
+.tutorial-video iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.tutorial-capa { position: absolute; inset: 0; width: 100%; height: 100%; padding: 0; border: 0; cursor: pointer; background: #000; }
+.tutorial-capa img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.tutorial-play { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 76px; height: 76px; border-radius: 50%; background: #E9B949; color: #0E2449; font-size: 2rem; display: grid; place-items: center; padding-left: 6px; box-shadow: 0 6px 24px rgba(0,0,0,.45); transition: transform .15s; }
+.tutorial-capa:hover .tutorial-play { transform: translate(-50%, -50%) scale(1.08); }
+.tutorial-cartao { padding: 12px; max-width: 900px; }
+.tutorial-passos { margin: 0 0 12px; padding-left: 20px; display: grid; gap: 6px; }
+.modal .tutorial-video { min-width: min(720px, 80vw); }
+.btn-tutorial-login { align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; margin: 4px 0 16px; padding: 10px 18px; border-radius: 999px; border: 2px solid #E9CD82; background: rgba(233, 205, 130, .12); color: #E9CD82; font: inherit; font-weight: 800; cursor: pointer; transition: background .15s; }
+.btn-tutorial-login:hover { background: rgba(233, 205, 130, .25); }
+.btn-tutorial-login small { font-weight: 600; opacity: .85; }
+@media (max-width: 600px) { .modal .tutorial-video { min-width: 0; } }

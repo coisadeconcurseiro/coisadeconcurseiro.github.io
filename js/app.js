@@ -143,6 +143,7 @@ function confirmar(titulo, texto, rotOk = 'Confirmar', perigo = false) {
 
 /* ------------------------------------------------------------------ ícones */
 const IC = {
+  tutorial: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M10 8.5v7l6-3.5z" fill="currentColor"/></svg>',
   questoes: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>',
   simulados: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/></svg>',
   cadernos: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 5a2 2 0 0 1 2-2h12v18H6a2 2 0 0 1-2-2z"/><path d="M8 3v18M11 8h4"/></svg>',
@@ -514,9 +515,10 @@ function questaoHTML(q, { num, total, marcada = null, respondida = false, modo =
 }
 
 /* ------------------------------------------------------------------ menu */
+const TUTORIAL_YT = 'gZjjQioF_qQ';   // vídeo "tutorial completo do site" no canal (troque aqui se gravar outro)
 const ROTAS = [
   ['questoes', 'Questões', IC.questoes], ['aulas', 'Videoaulas', IC.aulas], ['cronograma', 'Cronograma', IC.crono], ['simulados', 'Simulados', IC.simulados], ['cadernos', 'Meus cadernos', IC.cadernos],
-  ['raio-x', 'Raio-X', IC.raiox], ['ranking', 'Ranking', IC.ranking], ['contato', 'Fale comigo', IC.contato], ['conta', 'Minha conta', IC.conta]
+  ['raio-x', 'Raio-X', IC.raiox], ['ranking', 'Ranking', IC.ranking], ['contato', 'Fale comigo', IC.contato], ['tutorial', 'Como usar o site', IC.tutorial], ['conta', 'Minha conta', IC.conta]
 ];
 const ehAdmin = () => !!(S.user && window.ADMIN_UID && S.user.uid === window.ADMIN_UID);
 function rotas() { return ehAdmin() ? [...ROTAS, ['admin', 'Administrador', IC.admin]] : ROTAS; }
@@ -564,7 +566,7 @@ async function render() {
   fecharMenuMobile();
   const c = $('#conteudo');
   gaPagina('/' + rota);
-  const telas = { questoes: telaQuestoes, aulas: telaAulas, cronograma: telaCronograma, simulados: telaSimulados, cadernos: telaCadernos, 'raio-x': telaRaioX, ranking: telaRanking, conta: telaConta, contato: telaContato, admin: telaAdmin };
+  const telas = { questoes: telaQuestoes, aulas: telaAulas, cronograma: telaCronograma, simulados: telaSimulados, cadernos: telaCadernos, 'raio-x': telaRaioX, ranking: telaRanking, conta: telaConta, contato: telaContato, tutorial: telaTutorial, admin: telaAdmin };
   const mob = $('.topo-mobile > span:last-child'); if (mob) { mob.setAttribute('data-online', ''); mob.innerHTML = pilulaOnline(); }
   const f = telas[rota] || telaQuestoes;
   try { await f(c, partes.slice(1)); }
@@ -1252,6 +1254,35 @@ function atualizarProgAulas() {
   const el =$('#conteudo .cartao .prog-aulas'); if (el) el.outerHTML = barraProg(l.filter(a => a.id && v[a.id]).length, l.length);
 }
 
+/* ------------------------------------------------------------------ tutorial do site (vídeo do canal; só carrega o player quando a pessoa clica) */
+function playerTutorial() {
+  return `<button type="button" class="tutorial-capa" data-acao="tutorial-play" aria-label="Assistir ao tutorial do site">
+    <img src="https://i.ytimg.com/vi/${TUTORIAL_YT}/hqdefault.jpg" alt="" loading="lazy" onerror="this.remove()"><span class="tutorial-play">▶</span></button>`;
+}
+function abrirTutorial(origem) {
+  gaEvento('tutorial_aberto', { origem });
+  return modal({ titulo: 'Como usar o site (5 min)', corpo: `<div class="tutorial-video">${playerTutorial()}</div>
+    <p class="texto2 pequeno" style="margin:10px 0 0">Você encontra este vídeo de novo quando quiser no menu, em <b>Como usar o site</b>.</p>`,
+    botoes: [{ rot: 'Fechar', cls: 'btn-texto', valor: false }] });
+}
+function telaTutorial(c) {
+  c.innerHTML = `${faixaDemo()}
+    <div class="cabecalho-pagina"><div><h1>Como usar <span class="marca">o site</span></h1>
+      <p>Um tutorial de 5 minutos mostrando tudo o que o site oferece, passo a passo.</p></div>
+      <span class="dica">tudo grátis :)</span></div>
+    <section class="cartao tutorial-cartao"><div class="tutorial-video">${playerTutorial()}</div></section>
+    <section class="cartao"><h3 style="margin-top:0">Por onde começar</h3>
+      <ul class="tutorial-passos">
+        <li><b>Questões:</b> escolha a matéria e o assunto e resolva com o comentário de cada alternativa.</li>
+        <li><b>Videoaulas:</b> as aulas completas do canal, a Reta Final TRT-8 e TRT-4 e o Curso de Discursiva.</li>
+        <li><b>Cronograma:</b> diga seus dias e horários, e o site monta o plano até a prova.</li>
+        <li><b>Simulados</b> no peso da prova, <b>Cadernos</b> em PDF, <b>Raio-X</b> para ver onde revisar e <b>Ranking</b>.</li>
+      </ul>
+      <p class="texto2 pequeno" style="margin-bottom:0">Ficou com dúvida? Escreva em <a href="#/contato">Fale comigo</a>.</p></section>
+    ${rodape()}`;
+  topo();
+}
+
 /* ------------------------------------------------------------------ Reta Final TRT-8 e TRT-4 (vídeos curtos por tema · dados/reta.js)
    Cada tema: [nº, título, id do YouTube ('' = ainda não publicado), dia programado 'AAAA-MM-DD', matéria do banco, tópico].
    O vídeo só aparece para assistir a partir das 0h (Brasília) do dia programado; antes disso, "Em breve". */
@@ -1759,6 +1790,12 @@ const ACOES = {
     const ids = questoesDaAula(m, a); if (!ids.length) return toast('Ainda não há questões deste assunto.');
     iniciarPratica(ids, `${MAT[m].nome} · ${partesTitulo(a.titulo).nome}`);
   },
+  'tutorial': () => abrirTutorial('login'),
+  'tutorial-play': el => {
+    const caixa = el.closest('.tutorial-video'); if (!caixa) return;
+    caixa.innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${TUTORIAL_YT}?autoplay=1&rel=0&playsinline=1" title="Tutorial do site" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>`;
+    gaEvento('tutorial_play', {});
+  },
   'reta-filtro': el => {
     const f = retaFiltro(); f[el.dataset.tipo] = el.dataset.val;
     try { localStorage.setItem('cdc_reta_filtro', JSON.stringify(f)); } catch (e) { }
@@ -2031,6 +2068,7 @@ function telaLogin(aba = 'entrar') {
         <li><span class="selo-check">✓</span><span><b>Cadernos para imprimir</b> ou salvar em PDF, para responder ou já comentados.</span></li>
         <li><span class="selo-check">✓</span><span><b>Raio-X e ranking</b> para ver onde revisar e acompanhar a turma.</span></li>
       </ul>
+      <button type="button" class="btn-tutorial-login" data-acao="tutorial">▶ Veja como o site funciona <small>(5 min)</small></button>
       <span class="dica">estude comigo: aula no canal, questão aqui!</span>
       <div class="rodape-login">${esc(SITE.aviso)} · <a href="${SITE.canal}" target="_blank" rel="noopener">${esc(SITE.canalNome)}</a></div>
     </div>
@@ -2083,7 +2121,9 @@ async function enviarLogin(e, aba) {
       if (f.elements.senha.value.length < 6) throw { code: 'auth/weak-password' };
       if (f.elements.senha.value !== f.elements.senha2.value) throw { code: 'x', msg: 'As senhas não são iguais.' };
       if (!await S.backend.nomeDisponivel(username)) throw { code: 'nome-em-uso' };
-      await S.backend.cadastrar({ username, email: v('email'), senha: f.elements.senha.value });
+      try { localStorage.setItem('cdc_tutorial_novo', '1'); } catch (e2) { }   // conta nova: mostra o tutorial uma vez
+      try { await S.backend.cadastrar({ username, email: v('email'), senha: f.elements.senha.value }); }
+      catch (e2) { try { localStorage.removeItem('cdc_tutorial_novo'); } catch (e3) { } throw e2; }
       gaEvento('sign_up', { method: 'email' });
     } else if (aba === 'esqueci') {
       if (!v('email')) throw { code: 'auth/missing-email' };
@@ -2597,6 +2637,20 @@ async function entrarNoApp() {
   sincronizarNuvem();
   S.backend.registrarAcesso(S.doc.username, hojeISO()).catch(e => console.warn('acesso', e));
   atualizarSelos();
+  boasVindasTutorial();
+}
+function boasVindasTutorial() {          // só na primeira entrada de uma conta criada neste navegador
+  let novo = false; try { novo = localStorage.getItem('cdc_tutorial_novo') === '1'; localStorage.removeItem('cdc_tutorial_novo'); } catch (e) { }
+  if (!novo) return;
+  setTimeout(async () => {
+    if ($('.modal-fundo')) return;
+    const r = await modal({ titulo: 'Bem-vindo(a) ao Coisa de Concurseiro! 👋',
+      corpo: '<p>Quer ver em 5 minutos como o site funciona? O tutorial mostra as questões comentadas, as videoaulas, o cronograma, os simulados e tudo mais.</p>',
+      botoes: [{ rot: 'Depois', cls: 'btn-texto', valor: false }, { rot: '▶ Assistir agora', cls: 'btn-ouro', valor: true }] });
+    gaEvento('tutorial_boas_vindas', { escolha: r ? 'assistir' : 'depois' });
+    if (r) abrirTutorial('boas_vindas');
+    else toast('Tudo bem! O tutorial fica no menu, em "Como usar o site".', 'ok');
+  }, 900);
 }
 /* ---------------------------------------------------------------- aviso de descanso (12/12/2026)
    Conta o tempo de estudo seguido (aba visível e o aluno mexendo no site nos últimos 10 min,
