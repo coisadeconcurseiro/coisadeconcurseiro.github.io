@@ -243,4 +243,16 @@ window.AULAS = {
   'NLEG:15': [['CotaXFT03vM', "Aula 7: Corregedoria Regional e correição parcial"]],
   'NLEG:16': [['d3YJ5rHqEck', "Aula 8: Presidente de Turma, Foros e Central de Mandados"]],
   'NLEG:17': [['k0TIGWTsmuI', "Aula 9: Convocações e substituições"]],
+  'NLEG:18': [['g-vm18ExssQ', "Aula 10: Férias, licenças e aposentadoria", '', '2026-12-13']],   // programada: sai às 0h de 13/12
+  'NLEG:19': [['OwB5H_jA3cg', "Aula 11: Distribuição dos processos e relator", '', '2026-12-14']],   // programada: sai às 0h de 14/12
+  'NLEG:20': [['tQtHnOnVh4Y', "Aula 12: Pautas, sessões e sustentação oral", '', '2026-12-15']],   // programada: sai às 0h de 15/12
+  'NLEG:21': [['clW835Nt8W8', "Aula 13: Votação, empate e acórdãos", '', '2026-12-16']],   // programada: sai às 0h de 16/12
+  'NLEG:22': [['0yoBgm90PXQ', "Aula 14: Uniformização de jurisprudência e súmulas", '', '2026-12-17']],   // programada: sai às 0h de 17/12
+  'NLEG:23': [['YZ6q182UVGQ', "Aula 15: IAC, IRDR, reclamação e reexame", '', '2026-12-18']],   // programada: sai às 0h de 18/12
+  'NLEG:24': [['cFMcXtPk4eU', "Aula 16: Inconstitucionalidade, impedimento, suspeição e conflitos", '', '2026-12-19']],   // programada: sai às 0h de 19/12
+  'NLEG:25': [['EWPsuQgUYmU', "Aula 17: Ações originárias do Tribunal", '', '2026-12-20']],   // programada: sai às 0h de 20/12
+  'NLEG:26': [['8lzGY6SQ-Vg', "Aula 18: Processo disciplinar da magistratura", '', '2026-12-21']],   // programada: sai às 0h de 21/12
+  'NLEG:27': [['s81KWc9Vz-8', "Aula 19: Servidores, providências, desconsideração e tutela", '', '2026-12-22']],   // programada: sai às 0h de 22/12
+  'NLEG:28': [['tMMsjjsRAyQ', "Aula 20: Recursos no Tribunal", '', '2026-12-23']],   // programada: sai às 0h de 23/12
+  'NLEG:29': [['pRjRSb2k6s8', "Aula 21: Estrutura administrativa e disposições finais", '', '2026-12-24']],   // programada: sai às 0h de 24/12
 };

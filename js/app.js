@@ -48,8 +48,14 @@ function seloCargo(m, curto = false) {
 const LETRAS = 'ABCDE';
 const VIDEOS = window.VIDEOS || {};
 const AULAS = window.AULAS || {};
-function aulasDe(q) {              // aulas completas do tópico da questão
-  return (AULAS[q.m + ':' + q.tp] || []).filter(a => /^[A-Za-z0-9_-]{11}$/.test(a[0] || ''));
+/* aula programada no YouTube: 4º campo 'AAAA-MM-DD' = dia em que sai (às 0h de Brasília); antes disso fica "Em breve" */
+function diaLiberado(d) { return !d || Date.now() >= Date.parse(d + 'T00:00:00-03:00'); }
+function dataAula(id) {
+  if (!dataAula.m) { dataAula.m = {}; for (const l of Object.values(AULAS)) for (const a of l) if (a[3]) dataAula.m[a[0]] = a[3]; }
+  return dataAula.m[id] || '';
+}
+function aulasDe(q) {              // aulas completas do tópico da questão (só as já publicadas)
+  return (AULAS[q.m + ':' + q.tp] || []).filter(a => /^[A-Za-z0-9_-]{11}$/.test(a[0] || '') && diaLiberado(a[3]));
 }
 function videoDe(id) {             // só aceita códigos válidos do YouTube
   const v = VIDEOS[id];
@@ -1145,14 +1151,14 @@ function telaConta(c) {
 
 /* ------------------------------------------------------------------ videoaulas (todas as aulas do canal, por matéria e em sequência) */
 const ORDEM_AULAS = ['DTRAB', 'PTRAB', 'DCIV', 'PCIV', 'DADM', 'DCONST', 'NLEG', 'ADMPUB', 'DHUM', 'DPCD'];
-const SUB_AULAS = { NLEG: 'Regimento Interno do TRT-8 · novas aulas toda semana' };
+const SUB_AULAS = { NLEG: 'Regimento Interno do TRT-8 · curso completo em 21 aulas' };
 function listaAulas(m) {
   const mapa = new Map();
   for (const [k, lista] of Object.entries(AULAS)) {
     const [mm, tp] = k.split(':'); if (mm !== m) continue;
-    for (const [id, titulo, pdf] of lista) {
+    for (const [id, titulo, pdf, data] of lista) {
       if (!/^[A-Za-z0-9_-]{11}$/.test(id || '')) continue;
-      if (!mapa.has(id)) mapa.set(id, { id, titulo: titulo || '', pdf: pdf || '', tops: new Set() });
+      if (!mapa.has(id)) mapa.set(id, { id, titulo: titulo || '', pdf: pdf || '', data: data || '', lib: diaLiberado(data), tops: new Set() });
       mapa.get(id).tops.add(+tp);
     }
   }
@@ -1176,14 +1182,20 @@ function barraProg(feitas, total) {
 }
 async function telaAulas(c, partes) {
   const m = partes[0];
+  if (m === 'reta') return telaReta(c, partes.slice(1));
   if (m && MAT[m]) return telaAulasMateria(c, m);
   const vistas = assistidas();
   const mats = ORDEM_AULAS.filter(x => MAT[x] && listaAulas(x).length);
   const total = mats.reduce((t, x) => t + listaAulas(x).length, 0);
+  const reta = retaMats().flatMap(mt => retaItens(mt.k)); const retaLib = reta.filter(a => a.lib).length;
   c.innerHTML = `${faixaDemo()}
     <div class="cabecalho-pagina"><div><h1>Video<span class="marca">aulas</span></h1>
       <p>Todas as aulas completas do canal, organizadas por matéria e na sequência certa. Assista aqui mesmo e treine as questões de cada assunto.</p></div>
       <span class="dica">${num(total)} aulas grátis :)</span></div>
+    ${reta.length ? `<a class="cartao faixa-reta" href="#/aulas/reta">
+      <span class="faixa-reta-ic">🏁</span>
+      <span class="faixa-reta-txt"><b>Reta Final TRT-8 e TRT-4</b><small>${num(reta.length)} vídeos curtos, um por tema, com questão da FCC comentada · ${retaLib ? `${num(retaLib)} já liberados` : 'os primeiros saem em breve'}</small></span>
+      <span class="btn btn-peq btn-ouro">Abrir ▶</span></a>` : ''}
     <div class="grade-aulas">${mats.map(x => {
       const l = listaAulas(x); const f = l.filter(a => vistas[a.id]).length;
       return `<a class="cartao cartao-mat-aulas" href="#/aulas/${x}">
@@ -1200,7 +1212,7 @@ async function telaAulas(c, partes) {
 function telaAulasMateria(c, m) {
   const l = listaAulas(m); const vistas = assistidas();
   const f = l.filter(a => vistas[a.id]).length;
-  const prox = l.find(a => !vistas[a.id]);
+  const prox = l.find(a => a.lib && !vistas[a.id]);
   c.innerHTML = `${faixaDemo()}
     <p class="voltar-aulas"><a href="#/aulas">← Todas as matérias</a></p>
     <div class="cabecalho-pagina"><div><h1>${esc(MAT[m].nome)}</h1>
@@ -1210,14 +1222,15 @@ function telaAulasMateria(c, m) {
     <div class="lista-aulas" data-mat="${m}">${l.map(a => {
       const t = partesTitulo(a.titulo); const nq = questoesDaAula(m, a).length; const v = !!vistas[a.id];
       const assuntos = [...a.tops].sort((x, y) => x - y).map(tp => TOP[m + ':' + tp]).filter(Boolean);
-      return `<article class="aula-item ${v ? 'vista' : ''}" data-aid="${a.id}">
+      return `<article class="aula-item ${v ? 'vista' : ''} ${a.lib ? '' : 'em-breve'}" data-aid="${a.id}">
         <div class="aula-cab">
           <span class="aula-num">${t.num}</span>
           <div class="aula-info"><b>${esc(t.nome)}</b>${assuntos.length ? `<small>${esc(assuntos.join(' · '))}</small>` : ''}</div>
-          <button type="button" class="aula-check ${v ? 'on' : ''}" data-acao="aula-assistida" data-aid="${a.id}" title="${v ? 'Desmarcar' : 'Marcar como assistida'}" aria-pressed="${v}">✓<span>${v ? 'Assistida' : 'Marcar assistida'}</span></button>
+          ${a.lib ? `<button type="button" class="aula-check ${v ? 'on' : ''}" data-acao="aula-assistida" data-aid="${a.id}" title="${v ? 'Desmarcar' : 'Marcar como assistida'}" aria-pressed="${v}">✓<span>${v ? 'Assistida' : 'Marcar assistida'}</span></button>`
+            : `<span class="selo-breve">🔒 Em breve · ${esc(retaDia(a.data))}</span>`}
         </div>
         <div class="aula-botoes">
-          <button type="button" class="btn btn-peq btn-ouro" data-acao="aula-ver" data-aid="${a.id}">▶ Assistir</button>
+          ${a.lib ? `<button type="button" class="btn btn-peq btn-ouro" data-acao="aula-ver" data-aid="${a.id}">▶ Assistir</button>` : ''}
           ${/^[A-Za-z0-9_-]{20,}$/.test(a.pdf) ? `<a class="btn btn-peq" href="https://drive.google.com/file/d/${a.pdf}/view" target="_blank" rel="noopener">📄 PDF da aula</a>` : ''}
           ${nq ? `<button type="button" class="btn btn-peq" data-acao="aula-treinar" data-aid="${a.id}">✏️ Treinar ${nq} questões</button>` : ''}
         </div>
@@ -1230,14 +1243,98 @@ function telaAulasMateria(c, m) {
 function aulaPorId(m, id) { return listaAulas(m).find(a => a.id === id); }
 function atualizarProgAulas() {
   const lista = $('.lista-aulas'); if (!lista) return;
-  const m = lista.dataset.mat; const l = listaAulas(m); const v = assistidas();
-  const el = $('#conteudo .cartao .prog-aulas'); if (el) el.outerHTML = barraProg(l.filter(a => v[a.id]).length, l.length);
+  const l = listaTela(); const v = assistidas();
+  const el =$('#conteudo .cartao .prog-aulas'); if (el) el.outerHTML = barraProg(l.filter(a => a.id && v[a.id]).length, l.length);
+}
+
+/* ------------------------------------------------------------------ Reta Final TRT-8 e TRT-4 (vídeos curtos por tema · dados/reta.js)
+   Cada tema: [nº, título, id do YouTube ('' = ainda não publicado), dia programado 'AAAA-MM-DD', matéria do banco, tópico].
+   O vídeo só aparece para assistir a partir das 0h (Brasília) do dia programado; antes disso, "Em breve". */
+const RETA_CARGOS = { a: 'Analista', t: 'Técnico' };
+function retaMats() { return Array.isArray(window.RETA) ? window.RETA : []; }
+function retaLiberado(v) { return !!v[2] && (!v[3] || Date.now() >= Date.parse(v[3] + 'T00:00:00-03:00')); }
+function retaItens(k) {
+  const mt = retaMats().find(x => x.k === k);
+  return mt ? mt.temas.map(v => ({ id: v[2] || '', tema: v[0], titulo: v[1], data: v[3] || '', m: v[4] || '', tp: v[5] || 0, lib: retaLiberado(v) })) : [];
+}
+function retaQuestoes(a) { return a.m ? B.questoes.filter(q => q.m === a.m && String(q.tp) === String(a.tp)).map(q => q.id) : []; }
+function retaFiltro() { try { return JSON.parse(localStorage.getItem('cdc_reta_filtro') || '{}') || {}; } catch (e) { return {}; } }
+function retaDia(d) { const x = /^(\d{4})-(\d{2})-(\d{2})$/.exec(d || ''); return x ? `${x[3]}/${x[2]}` : ''; }
+function retaProvas(mt) { return mt.provas === '48' ? 'TRT-8 e TRT-4' : mt.provas === '8' ? 'Só TRT-8' : 'Só TRT-4'; }
+function retaCargos(mt) { return mt.cargos === 'at' ? 'Analista e Técnico' : 'Só ' + RETA_CARGOS[mt.cargos]; }
+/* lista de aulas da tela aberta (videoaulas completas ou Reta Final) — usada pelos botões das aulas */
+function listaTela() {
+  const L = $('.lista-aulas'); if (!L) return [];
+  return L.dataset.reta ? retaItens(L.dataset.reta) : listaAulas(L.dataset.mat);
+}
+function telaReta(c, partes) {
+  const k = partes[0]; const vistas = assistidas();
+  if (k && retaMats().some(x => x.k === k)) return telaRetaMateria(c, k);
+  const f = retaFiltro();
+  const mats = retaMats().filter(mt => (!f.p || mt.provas.includes(f.p)) && (!f.c || mt.cargos.includes(f.c)));
+  const todos = mats.flatMap(mt => retaItens(mt.k));
+  const lib = todos.filter(a => a.lib).length;
+  const chip = (tipo, val, txt) => `<button type="button" class="chip-reta ${(f[tipo] || '') === val ? 'on' : ''}" data-acao="reta-filtro" data-tipo="${tipo}" data-val="${val}">${txt}</button>`;
+  c.innerHTML = `${faixaDemo()}
+    <p class="voltar-aulas"><a href="#/aulas">← Videoaulas completas</a></p>
+    <div class="cabecalho-pagina"><div><h1>Reta <span class="marca">Final</span></h1>
+      <p>TRT-8 e TRT-4 (FCC): vídeos curtos, de 3 a 5 minutos, um por tema. Em cada um, uma questão da FCC comentada alternativa por alternativa e, no quadro, tudo o que pode cair.</p></div>
+      <span class="dica">${num(lib)} de ${num(todos.length)} já liberados</span></div>
+    <section class="cartao filtros-reta">
+      <div><b>Prova</b>${chip('p', '', 'Todas')}${chip('p', '8', 'TRT-8')}${chip('p', '4', 'TRT-4')}</div>
+      <div><b>Cargo</b>${chip('c', '', 'Todos')}${chip('c', 'a', 'Analista')}${chip('c', 't', 'Técnico')}</div>
+      <p class="texto2 pequeno" style="margin:0">Os vídeos novos entram no canal um pouco por dia. Os que ainda não saíram aparecem com o aviso “Em breve” e o dia previsto.</p>
+    </section>
+    <div class="grade-aulas">${mats.map(mt => {
+      const l = retaItens(mt.k); const lb = l.filter(a => a.lib).length; const vis = l.filter(a => a.id && vistas[a.id]).length;
+      return `<a class="cartao cartao-mat-aulas cartao-reta" style="--cor-reta:${mt.cor}" href="#/aulas/reta/${mt.k}">
+        <span class="qtd-aulas">${l.length} tema${l.length === 1 ? '' : 's'} · ${esc(retaProvas(mt))}</span>
+        <h3>${esc(mt.nome)}</h3>
+        <p class="sub-aulas">${esc(retaCargos(mt))} · ${lb === l.length ? 'todos liberados' : lb ? `${lb} liberado${lb === 1 ? '' : 's'}, ${l.length - lb} em breve` : 'em breve'}</p>
+        ${barraProg(vis, l.length)}
+        <span class="btn btn-peq btn-ouro">${vis && vis < l.length ? 'Continuar ▶' : 'Ver temas ▶'}</span>
+      </a>`;
+    }).join('') || '<p class="texto2">Nenhuma matéria para esse filtro.</p>'}</div>
+    ${rodape()}`;
+  topo();
+}
+function telaRetaMateria(c, k) {
+  const mt = retaMats().find(x => x.k === k); const l = retaItens(k); const vistas = assistidas();
+  const f = l.filter(a => a.id && vistas[a.id]).length;
+  const prox = l.find(a => a.lib && !vistas[a.id]);
+  c.innerHTML = `${faixaDemo()}
+    <p class="voltar-aulas"><a href="#/aulas/reta">← Reta Final: todas as matérias</a></p>
+    <div class="cabecalho-pagina"><div><h1>${esc(mt.nome)}</h1>
+      <p>Reta Final · ${esc(retaProvas(mt))} · ${esc(retaCargos(mt))} · ${l.length} tema${l.length === 1 ? '' : 's'} na sequência do canal.</p></div>
+      ${prox && f ? `<button class="btn btn-ouro" data-acao="aula-ver" data-aid="${prox.id}">▶ Continuar: Tema ${prox.tema}</button>` : ''}</div>
+    <section class="cartao" style="margin-bottom:16px">${barraProg(f, l.length)}</section>
+    <div class="lista-aulas lista-reta" data-reta="${esc(k)}" style="--cor-reta:${mt.cor}">${l.map(a => {
+      const nq = retaQuestoes(a).length; const v = !!(a.id && vistas[a.id]);
+      const assunto = a.m ? TOP[a.m + ':' + a.tp] : '';
+      const quando = a.lib ? '' : (a.id && a.data ? `Em breve · ${retaDia(a.data)}` : 'Em breve');
+      return `<article class="aula-item ${v ? 'vista' : ''} ${a.lib ? '' : 'em-breve'}" data-aid="${a.id || 'x' + a.tema}">
+        <div class="aula-cab">
+          <span class="aula-num">${String(a.tema).padStart(2, '0')}</span>
+          <div class="aula-info"><b>${esc(a.titulo)}</b>${assunto ? `<small>${esc(assunto)}</small>` : ''}</div>
+          ${a.lib ? `<button type="button" class="aula-check ${v ? 'on' : ''}" data-acao="aula-assistida" data-aid="${a.id}" title="${v ? 'Desmarcar' : 'Marcar como assistida'}" aria-pressed="${v}">✓<span>${v ? 'Assistida' : 'Marcar assistida'}</span></button>`
+            : `<span class="selo-breve">🔒 ${esc(quando)}</span>`}
+        </div>
+        <div class="aula-botoes">
+          ${a.lib ? `<button type="button" class="btn btn-peq btn-ouro" data-acao="aula-ver" data-aid="${a.id}">▶ Assistir</button>` : ''}
+          ${nq ? `<button type="button" class="btn btn-peq" data-acao="aula-treinar" data-aid="${a.id || 'x' + a.tema}">✏️ Treinar ${nq} questões</button>` : ''}
+        </div>
+        <div class="aula-player" hidden></div>
+      </article>`;
+    }).join('')}</div>
+    ${rodape()}`;
+  topo();
 }
 
 /* ------------------------------------------------------------------ cronograma de estudo (teoria = videoaulas; questões = blocos por assunto)
    Fica na conta (sincronizarNuvem) e neste navegador, por usuário: { teoria: {cfg, itens, feitos, plano}, questoes: {...} } */
 const DUR_AULA = { Uhe3jVSDLkU: 24, U1xFNxv_tpE: 25, '2i8m7A0qDlw': 23, MMiQIIQ1Ias: 19, '8Pao-8ZJV5U': 18, 'nv-i-yVGtO4': 15, PNpjJ9Dfbzc: 20, RBZI4OF7jfE: 23, _zM4HNU5JYM: 20, x1rQa672KLc: 14, vTF1KK6LmbA: 19, zVig2WOqLh4: 21, '7hROUN14LcM': 21, ktVoQaIL6YE: 18, MmARdsxjF78: 11, 'I-T42u4F1yY': 19, 'j-1U2h9JVMs': 17, XjX28HaE3ZI: 20, HqBSUbLNhJY: 15, wht4XBr2McQ: 17, w0Qlx1I9pv8: 18, '6KF1NCypUqk': 18, zAtVVSvlKhw: 17, RsnpcHgQ0rY: 25, S3paIYnL5Go: 21, '4h9C6c5qSz4': 23, ywxF7shyoAQ: 20, IV1NAZUDupw: 19, '92zzNuSHrYc': 19, z666SEo31u4: 21, nBLY5Uscpn0: 22, '-5BcmjccCBw': 23, L22REnGZXEM: 15, s6jaIjqK9rI: 22, mf3ZrmDTtso: 22, AxljGHoSxws: 21, WL5meeMnM0A: 16,
-  cTxVr7aolrc: 21, oKX6_vJd90s: 21, '1lmEzTlbFec': 21, Jc5a1AaKx4o: 16, YJNjH7aIElU: 21, eujk6aLpFaM: 21, CotaXFT03vM: 20, d3YJ5rHqEck: 19, k0TIGWTsmuI: 16 };
+  cTxVr7aolrc: 21, oKX6_vJd90s: 21, '1lmEzTlbFec': 21, Jc5a1AaKx4o: 16, YJNjH7aIElU: 21, eujk6aLpFaM: 21, CotaXFT03vM: 20, d3YJ5rHqEck: 19, k0TIGWTsmuI: 16,
+  'g-vm18ExssQ': 13, OwB5H_jA3cg: 18, tQtHnOnVh4Y: 16, clW835Nt8W8: 17, '0yoBgm90PXQ': 16, YZ6q182UVGQ: 18, cFMcXtPk4eU: 17, EWPsuQgUYmU: 17, '8lzGY6SQ-Vg': 18, 's81KWc9Vz-8': 17, tMMsjjsRAyQ: 17, pRjRSb2k6s8: 14 };
 const DUR_PADRAO = 20;   // minutos, quando a duração exata não foi medida
 const PROVAS = { trt8: ['TRT-8', '2027-01-17'], trt4: ['TRT-4', '2027-01-31'] };
 const PESO_PROVA = { analista: { DTRAB: 10, PTRAB: 10, DCIV: 5, PCIV: 5, DADM: 5, DCONST: 5, NLEG: 3, DHUM: 2, DPCD: 2 }, tecnico: { DTRAB: 10, PTRAB: 10, ADMPUB: 10, DCONST: 5, DADM: 5, NLEG: 3, DHUM: 2, DPCD: 2 } };
@@ -1320,7 +1417,7 @@ function tarefasCrono(cfg) {
       for (const a of listaAulas(m)) {
         if (cfg.cargo === 'tecnico' && ![...a.tops].some(tp => doCargo({ m, tp }, 'tecnico'))) continue;
         const exata = DUR_AULA[a.id]; const dur = exata || DUR_PADRAO;
-        lista.push({ k: 'a:' + a.id, m, aid: a.id, titulo: a.titulo, dur, est: !exata, min: Math.ceil(dur / cfg.veloc) + 3 });
+        lista.push({ k: 'a:' + a.id, m, aid: a.id, titulo: a.titulo, dur, est: !exata, min: Math.ceil(dur / cfg.veloc) + 3, ...(a.data ? { desde: a.data } : {}) });
       }
     } else {
       for (const t of MAT[m].topicos) {
@@ -1356,14 +1453,16 @@ function gerarPlano(cfg, feitos) {
     if (sem && sem.min > 0) {
       let livre = sem.min; const itens = [];
       if (cfg.tipo === 'questoes' && ++revisaoCont % 6 === 0 && livre >= 60) { itens.push({ k: 'r:' + isoD(d), tipo: 'rev', titulo: 'Revisão dos assuntos fracos (Raio-X)', min: 30 }); livre -= 30; }
-      const ativas = () => Object.keys(fila).filter(m => fila[m].length).sort((x, y) => feito[x] / total[x] - feito[y] / total[y]);
+      const hojeD = isoD(d);
+      const pode = m => fila[m].length && (!fila[m][0].desde || fila[m][0].desde <= hojeD);   // aula programada só entra a partir do dia em que sai
+      const ativas = () => Object.keys(fila).filter(pode).sort((x, y) => feito[x] / total[x] - feito[y] / total[y]);
       const metaPrim = ativas().length > 1 ? livre / 2 : livre;
       const usadas = [];
       while (livre > 0) {
         const cand = ativas(); if (!cand.length) break;
         let m = usadas[usadas.length - 1];
         const gasto = m ? itens.filter(i => i.m === m).reduce((x, i) => x + i.min, 0) : 0;
-        if (!m || !fila[m].length || (usadas.length === 1 && gasto >= metaPrim)) {
+        if (!m || !pode(m) || (usadas.length === 1 && gasto >= metaPrim)) {
           m = cand.find(x => !usadas.includes(x)); if (!m) break; usadas.push(m);
         }
         const t = fila[m][0];
@@ -1489,7 +1588,7 @@ function rotItem(t) {
 }
 function itemCronoHTML(aba, t, feitos, hora) {
   const r = rotItem(t); const ok = !!feitos[t.k];
-  const acao = t.tipo === 'rev' ? `<a class="btn btn-peq" href="#/raio-x">Abrir Raio-X</a>` : t.aid ? `<button class="btn btn-peq btn-ouro" data-acao="crono-assistir" data-k="${t.k}">▶ Assistir</button>` : `<button class="btn btn-peq btn-ouro" data-acao="crono-resolver" data-k="${t.k}">Resolver agora</button>`;
+  const acao = t.tipo === 'rev' ? `<a class="btn btn-peq" href="#/raio-x">Abrir Raio-X</a>` : t.aid ? (diaLiberado(dataAula(t.aid)) ? `<button class="btn btn-peq btn-ouro" data-acao="crono-assistir" data-k="${t.k}">▶ Assistir</button>` : `<span class="selo-breve">🔒 Sai no YouTube em ${esc(retaDia(dataAula(t.aid)))}</span>`) : `<button class="btn btn-peq btn-ouro" data-acao="crono-resolver" data-k="${t.k}">Resolver agora</button>`;
   return `<div class="crono-item ${ok ? 'feito' : ''}" data-k="${t.k}">
     <button type="button" class="crono-ok" data-acao="crono-feito" data-k="${t.k}" aria-pressed="${ok}" title="${ok ? 'Desmarcar' : 'Marcar como feito'}">✓</button>
     <div class="crono-txt"><b>${esc(r.nome)}</b><small>${hora ? hora + ' · ' : ''}${esc(r.sub)} · ${fmtMin(t.min)}</small></div>
@@ -1609,11 +1708,12 @@ const ACOES = {
   'aula-ver': el => {
     const id = el.dataset.aid; const item = $(`.aula-item[data-aid="${id}"]`); if (!item) return;
     $$('.aula-player').forEach(p => { if (p !== item.querySelector('.aula-player')) { p.innerHTML = ''; p.hidden = true; } });
-    const m = $('.lista-aulas').dataset.mat; const l = listaAulas(m); const k = l.findIndex(a => a.id === id); const prox = l[k + 1];
+    const L = $('.lista-aulas'); const m = L.dataset.mat || 'reta:' + L.dataset.reta;
+    const l = listaTela().filter(a => a.lib !== false); const k = l.findIndex(a => a.id === id); const prox = l[k + 1];
     const p = item.querySelector('.aula-player'); p.hidden = false;
     p.innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0&playsinline=1" title="Aula completa" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>
       <div class="aula-player-botoes"><button type="button" class="btn btn-peq" data-acao="aula-fechar" data-aid="${id}">✕ Fechar vídeo</button>
-      ${prox ? `<button type="button" class="btn btn-peq btn-ouro" data-acao="aula-proxima" data-aid="${id}">✓ Concluí · próxima aula ▶</button>` : `<button type="button" class="btn btn-peq btn-ouro" data-acao="aula-proxima" data-aid="${id}">✓ Concluí a última aula</button>`}</div>`;
+      ${prox ? `<button type="button" class="btn btn-peq btn-ouro" data-acao="aula-proxima" data-aid="${id}">✓ Concluí · próxima aula ▶</button>` : `<button type="button" class="btn btn-peq btn-ouro" data-acao="aula-proxima" data-aid="${id}">✓ ${listaTela().slice(k + 1).length ? 'Concluí esta aula' : 'Concluí a última aula'}</button>`}</div>`;
     item.scrollIntoView({ behavior: 'smooth', block: 'start' });
     gaEvento('aula_aberta', { aula: id, materia: m });
   },
@@ -1631,13 +1731,26 @@ const ACOES = {
     const item = $(`.aula-item[data-aid="${id}"]`);
     if (item) { item.classList.add('vista'); const b = item.querySelector('.aula-check'); b.classList.add('on'); b.setAttribute('aria-pressed', true); b.querySelector('span').textContent = 'Assistida'; const p = item.querySelector('.aula-player'); p.innerHTML = ''; p.hidden = true; }
     atualizarProgAulas();
-    const m = $('.lista-aulas').dataset.mat; const l = listaAulas(m); const k = l.findIndex(a => a.id === id);
-    if (l[k + 1]) ACOES['aula-ver']({ dataset: { aid: l[k + 1].id } }); else toast('Parabéns! Você concluiu todas as aulas desta matéria. 🎉', 'ok');
+    const l = listaTela(); const k = l.findIndex(a => a.id === id); const prox = l.slice(k + 1).find(a => a.lib !== false);
+    if (prox) ACOES['aula-ver']({ dataset: { aid: prox.id } });
+    else if (l.slice(k + 1).length) toast('Você está em dia! Os próximos vídeos ainda vão sair no canal. 🎉', 'ok');
+    else toast('Parabéns! Você concluiu todas as aulas desta matéria. 🎉', 'ok');
   },
   'aula-treinar': el => {
-    const m = $('.lista-aulas').dataset.mat; const a = aulaPorId(m, el.dataset.aid); if (!a) return;
+    const L = $('.lista-aulas');
+    if (L.dataset.reta) {
+      const a = retaItens(L.dataset.reta).find(x => (x.id || 'x' + x.tema) === el.dataset.aid); if (!a) return;
+      const ids = retaQuestoes(a); if (!ids.length) return toast('Ainda não há questões deste assunto.');
+      return iniciarPratica(ids, `Reta Final · ${a.titulo}`);
+    }
+    const m = L.dataset.mat; const a = aulaPorId(m, el.dataset.aid); if (!a) return;
     const ids = questoesDaAula(m, a); if (!ids.length) return toast('Ainda não há questões deste assunto.');
     iniciarPratica(ids, `${MAT[m].nome} · ${partesTitulo(a.titulo).nome}`);
+  },
+  'reta-filtro': el => {
+    const f = retaFiltro(); f[el.dataset.tipo] = el.dataset.val;
+    try { localStorage.setItem('cdc_reta_filtro', JSON.stringify(f)); } catch (e) { }
+    render();
   },
   'video': el => {           // o YouTube só carrega quando o aluno pede
     const caixa = el.closest('.video-q'); if (!caixa) return;

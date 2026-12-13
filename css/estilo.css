@@ -622,3 +622,22 @@ details.bloco-materia > div { padding: 0 16px 14px; }
 @keyframes descanso-brilho { 50% { box-shadow: 0 0 0 12px rgba(245, 158, 11, .12), 0 24px 60px rgba(0, 0, 0, .55); } }
 @keyframes descanso-xicara { 50% { transform: translateX(-50%) rotate(-8deg) scale(1.06); } }
 @media (prefers-reduced-motion: reduce) { .modal-descanso .modal, .modal-descanso .descanso-ic { animation: none; } }
+
+/* Reta Final TRT-8 e TRT-4 (12/12/2026) */
+.faixa-reta { display: flex; align-items: center; gap: 14px; margin: 0 0 18px; text-decoration: none; color: var(--texto); border-color: var(--ouro); transition: transform .15s; }
+.faixa-reta:hover { transform: translateY(-2px); }
+.faixa-reta-ic { font-size: 2rem; line-height: 1; }
+.faixa-reta-txt { flex: 1; display: flex; flex-direction: column; gap: 2px; }
+.faixa-reta-txt b { color: var(--ouro); font-size: 1.15rem; }
+.faixa-reta-txt small { color: var(--texto2); }
+.filtros-reta { display: grid; gap: 10px; margin-bottom: 16px; }
+.filtros-reta > div { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.filtros-reta b { min-width: 56px; }
+.chip-reta { border: 2px solid var(--borda); background: var(--cartao2); color: var(--texto); border-radius: 999px; padding: 5px 14px; font: inherit; font-weight: 700; cursor: pointer; }
+.chip-reta.on { background: var(--ouro); border-color: var(--ouro); color: #0E2449; }
+.cartao-reta { border-left: 6px solid var(--cor-reta, var(--ouro)); }
+.lista-reta .aula-num { border-color: var(--cor-reta, var(--borda)); }
+.lista-reta .aula-item.vista .aula-num { background: var(--cor-reta, var(--ouro)); border-color: var(--cor-reta, var(--ouro)); color: #fff; }
+.aula-item.em-breve { opacity: .8; border-style: dashed; }
+.selo-breve { flex: none; font-size: .85rem; font-weight: 700; color: var(--texto2); background: var(--cartao2); border: 1px solid var(--borda); border-radius: 999px; padding: 4px 10px; white-space: nowrap; }
+@media (max-width: 600px) { .faixa-reta { flex-wrap: wrap; } .selo-breve { font-size: .78rem; } }
