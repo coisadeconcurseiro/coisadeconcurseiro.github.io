@@ -1410,9 +1410,14 @@ const dataDe = iso => { const [a, m, d] = iso.split('-').map(Number); return new
 const fmtDiaC = iso => { const d = dataDe(iso); return `${DIAS_CURTO[d.getDay()]}, ${pad(d.getDate())}/${pad(d.getMonth() + 1)}`; };
 const fmtMin = m => { m = Math.round(m); const h = Math.floor(m / 60), r = m % 60; return h ? `${h}h${r ? pad(r) : ''}` : `${r} min`; };
 const somaHora = (hhmm, min) => { const [h, m] = hhmm.split(':').map(Number); const t = h * 60 + m + Math.round(min); return `${pad(Math.floor(t / 60) % 24)}:${pad(t % 60)}`; };
+/* matérias do cargo no cronograma: Analista = todas menos as só do Técnico; Técnico = as do programa do Técnico.
+   Na aba Teoria, só as matérias que têm aula. */
+function matsDoCargo(cargo, tipo) {
+  return B.materias.filter(m => (tipo === 'questoes' || listaAulas(m.id).length) && (cargo === 'tecnico' ? m.id in TECNICO_TOPICOS : !SO_TECNICO.includes(m.id))).map(m => m.id);
+}
 function cfgPadrao(tipo) {
   const dias = {}; [1, 2, 3, 4, 5, 6].forEach(d => dias[d] = { ini: '19:00', min: 120 });
-  return { tipo, prova: 'trt8', data: PROVAS.trt8[1], cargo: 'analista', dias, mats: ['DTRAB', 'PTRAB', 'DCIV', 'PCIV', 'DADM', 'DCONST'], veloc: 1, minQ: 3, pausa: true };
+  return { tipo, prova: 'trt8', data: PROVAS.trt8[1], cargo: 'analista', dias, mats: matsDoCargo('analista', tipo), veloc: 1, minQ: 3, pausa: true };
 }
 /* lista de tarefas, na ordem em que cada matéria deve ser estudada */
 function tarefasCrono(cfg) {
@@ -1973,6 +1978,10 @@ document.addEventListener('click', e => {
 document.addEventListener('change', aoMudarFiltro);
 document.addEventListener('change', e => {
   const f = e.target.closest('.crono-form'); if (!f) return;
+  if (e.target.id === 'cr-cargo') {                                                   // trocou o cargo: marca as matérias desse cargo
+    const ok = matsDoCargo(e.target.value, f.dataset.tipo);
+    $$('.crono-mats input', f).forEach(i => { i.checked = ok.includes(i.value); });
+  }
   if (e.target.closest('.crono-dia')) f.dataset.manual = '1';                       // mexeu à mão: o site respeita
   else if (e.target.id === 'cr-prova' || e.target.id === 'cr-data') { atualizarResumoCrono(); return autoPreencherCrono(); }   // nova data: refaz a conta
   else if (!f.dataset.manual) { atualizarResumoCrono(); return autoPreencherCrono(); } // matérias, cargo, velocidade, descanso
