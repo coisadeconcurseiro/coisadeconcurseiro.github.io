@@ -1183,6 +1183,7 @@ function barraProg(feitas, total) {
 async function telaAulas(c, partes) {
   const m = partes[0];
   if (m === 'reta') return telaReta(c, partes.slice(1));
+  if (m === 'discursiva' && window.DISCURSIVA) return telaRetaMateria(c, 'DISC');
   if (m && MAT[m]) return telaAulasMateria(c, m);
   const vistas = assistidas();
   const mats = ORDEM_AULAS.filter(x => MAT[x] && listaAulas(x).length);
@@ -1196,6 +1197,10 @@ async function telaAulas(c, partes) {
       <span class="faixa-reta-ic">🏁</span>
       <span class="faixa-reta-txt"><b>Reta Final TRT-8 e TRT-4</b><small>${num(reta.length)} vídeos curtos, um por tema, com questão da FCC comentada · ${retaLib ? `${num(retaLib)} já liberados` : 'os primeiros saem em breve'}</small></span>
       <span class="btn btn-peq btn-ouro">Abrir ▶</span></a>` : ''}
+    ${window.DISCURSIVA ? (() => { const l = retaItens('DISC'); const lb = l.filter(a => a.lib).length; return `<a class="cartao faixa-reta faixa-disc" href="#/aulas/discursiva">
+      <span class="faixa-reta-ic">✍️</span>
+      <span class="faixa-reta-txt"><b>Curso de Discursiva FCC: Estudo de Caso</b><small>${l.length - 1} estudos de caso resolvidos passo a passo, para Analista Judiciário – Área Judiciária · ${lb ? `${num(lb)} já liberado${lb === 1 ? '' : 's'}` : 'as primeiras aulas saem em breve'}</small></span>
+      <span class="btn btn-peq btn-ouro">Abrir ▶</span></a>`; })() : ''}
     <div class="grade-aulas">${mats.map(x => {
       const l = listaAulas(x); const f = l.filter(a => vistas[a.id]).length;
       return `<a class="cartao cartao-mat-aulas" href="#/aulas/${x}">
@@ -1253,8 +1258,9 @@ function atualizarProgAulas() {
 const RETA_CARGOS = { a: 'Analista', t: 'Técnico' };
 function retaMats() { return Array.isArray(window.RETA) ? window.RETA : []; }
 function retaLiberado(v) { return !!v[2] && (!v[3] || Date.now() >= Date.parse(v[3] + 'T00:00:00-03:00')); }
+function cursoPor(k) { return retaMats().find(x => x.k === k) || (window.DISCURSIVA && window.DISCURSIVA.k === k ? window.DISCURSIVA : null); }
 function retaItens(k) {
-  const mt = retaMats().find(x => x.k === k);
+  const mt = cursoPor(k);
   return mt ? mt.temas.map(v => ({ id: v[2] || '', tema: v[0], titulo: v[1], data: v[3] || '', m: v[4] || '', tp: v[5] || 0, lib: retaLiberado(v) })) : [];
 }
 function retaQuestoes(a) { return a.m ? B.questoes.filter(q => q.m === a.m && String(q.tp) === String(a.tp)).map(q => q.id) : []; }
@@ -1299,14 +1305,15 @@ function telaReta(c, partes) {
   topo();
 }
 function telaRetaMateria(c, k) {
-  const mt = retaMats().find(x => x.k === k); const l = retaItens(k); const vistas = assistidas();
+  const mt = cursoPor(k); const l = retaItens(k); const vistas = assistidas(); const disc = k === 'DISC';
   const f = l.filter(a => a.id && vistas[a.id]).length;
   const prox = l.find(a => a.lib && !vistas[a.id]);
   c.innerHTML = `${faixaDemo()}
-    <p class="voltar-aulas"><a href="#/aulas/reta">← Reta Final: todas as matérias</a></p>
+    <p class="voltar-aulas">${disc ? '<a href="#/aulas">← Videoaulas</a>' : '<a href="#/aulas/reta">← Reta Final: todas as matérias</a>'}</p>
     <div class="cabecalho-pagina"><div><h1>${esc(mt.nome)}</h1>
-      <p>Reta Final · ${esc(retaProvas(mt))} · ${esc(retaCargos(mt))} · ${l.length} tema${l.length === 1 ? '' : 's'} na sequência do canal.</p></div>
-      ${prox && f ? `<button class="btn btn-ouro" data-acao="aula-ver" data-aid="${prox.id}">▶ Continuar: Tema ${prox.tema}</button>` : ''}</div>
+      <p>${disc ? `Para Analista Judiciário – Área Judiciária em TRT com banca FCC. Em cada aula, um estudo de caso resolvido do enunciado à resposta final, com o método de 5 passos. ${l.length - 1} aulas e a apresentação.`
+        : `Reta Final · ${esc(retaProvas(mt))} · ${esc(retaCargos(mt))} · ${l.length} tema${l.length === 1 ? '' : 's'} na sequência do canal.`}</p></div>
+      ${prox && f ? `<button class="btn btn-ouro" data-acao="aula-ver" data-aid="${prox.id}">▶ Continuar: ${prox.tema ? (disc ? 'Aula ' : 'Tema ') + prox.tema : 'Apresentação'}</button>` : ''}</div>
     <section class="cartao" style="margin-bottom:16px">${barraProg(f, l.length)}</section>
     <div class="lista-aulas lista-reta" data-reta="${esc(k)}" style="--cor-reta:${mt.cor}">${l.map(a => {
       const nq = retaQuestoes(a).length; const v = !!(a.id && vistas[a.id]);
@@ -1314,7 +1321,7 @@ function telaRetaMateria(c, k) {
       const quando = a.lib ? '' : (a.id && a.data ? `Em breve · ${retaDia(a.data)}` : 'Em breve');
       return `<article class="aula-item ${v ? 'vista' : ''} ${a.lib ? '' : 'em-breve'}" data-aid="${a.id || 'x' + a.tema}">
         <div class="aula-cab">
-          <span class="aula-num">${String(a.tema).padStart(2, '0')}</span>
+          <span class="aula-num">${a.tema ? String(a.tema).padStart(2, '0') : '▶'}</span>
           <div class="aula-info"><b>${esc(a.titulo)}</b>${assunto ? `<small>${esc(assunto)}</small>` : ''}</div>
           ${a.lib ? `<button type="button" class="aula-check ${v ? 'on' : ''}" data-acao="aula-assistida" data-aid="${a.id}" title="${v ? 'Desmarcar' : 'Marcar como assistida'}" aria-pressed="${v}">✓<span>${v ? 'Assistida' : 'Marcar assistida'}</span></button>`
             : `<span class="selo-breve">🔒 ${esc(quando)}</span>`}

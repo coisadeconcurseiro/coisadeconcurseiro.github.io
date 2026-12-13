@@ -641,3 +641,5 @@ details.bloco-materia > div { padding: 0 16px 14px; }
 .aula-item.em-breve { opacity: .8; border-style: dashed; }
 .selo-breve { flex: none; font-size: .85rem; font-weight: 700; color: var(--texto2); background: var(--cartao2); border: 1px solid var(--borda); border-radius: 999px; padding: 4px 10px; white-space: nowrap; }
 @media (max-width: 600px) { .faixa-reta { flex-wrap: wrap; } .selo-breve { font-size: .78rem; } }
+.faixa-disc { border-color: #b8862b; }
+.faixa-reta + .faixa-reta { margin-top: -6px; }
