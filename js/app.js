@@ -1190,15 +1190,12 @@ async function telaAulas(c, partes) {
   const vistas = assistidas();
   const mats = ORDEM_AULAS.filter(x => MAT[x] && listaAulas(x).length);
   const total = mats.reduce((t, x) => t + listaAulas(x).length, 0);
-  const reta = retaMats().flatMap(mt => retaItens(mt.k)); const retaLib = reta.filter(a => a.lib).length;
+  const reta = retaMats().flatMap(mt => retaItens(mt.k));
   c.innerHTML = `${faixaDemo()}
     <div class="cabecalho-pagina"><div><h1>Video<span class="marca">aulas</span></h1>
       <p>Todas as aulas completas do canal, organizadas por matéria e na sequência certa. Assista aqui mesmo e treine as questões de cada assunto.</p></div>
       <span class="dica">${num(total)} aulas grátis :)</span></div>
-    ${reta.length ? `<a class="cartao faixa-reta" href="#/aulas/reta">
-      <span class="faixa-reta-ic">🏁</span>
-      <span class="faixa-reta-txt"><b>Reta Final TRT-8 e TRT-4</b><small>${num(reta.length)} vídeos curtos, um por tema, com questão da FCC comentada · ${retaLib ? `${num(retaLib)} já liberados` : 'os primeiros saem em breve'}</small></span>
-      <span class="btn btn-peq btn-ouro">Abrir ▶</span></a>` : ''}
+    ${reta.length ? RETA_PROVAS.map(pv => cartaoRetaProva(pv)).join('') : ''}
     ${window.DISCURSIVA ? (() => { const l = retaItens('DISC'); const lb = l.filter(a => a.lib).length; return `<a class="cartao faixa-reta faixa-disc" href="#/aulas/discursiva">
       <span class="faixa-reta-ic">✍️</span>
       <span class="faixa-reta-txt"><b>Curso de Discursiva FCC: Estudo de Caso</b><small>${l.length - 1} estudos de caso resolvidos passo a passo, para Analista Judiciário – Área Judiciária · ${lb ? `${num(lb)} já liberado${lb === 1 ? '' : 's'}` : 'as primeiras aulas saem em breve'}</small></span>
@@ -1295,7 +1292,6 @@ function retaItens(k) {
   return mt ? mt.temas.map(v => ({ id: v[2] || '', tema: v[0], titulo: v[1], data: v[3] || '', m: v[4] || '', tp: v[5] || 0, lib: retaLiberado(v) })) : [];
 }
 function retaQuestoes(a) { return a.m ? B.questoes.filter(q => q.m === a.m && String(q.tp) === String(a.tp)).map(q => q.id) : []; }
-function retaFiltro() { try { return JSON.parse(localStorage.getItem('cdc_reta_filtro') || '{}') || {}; } catch (e) { return {}; } }
 function retaDia(d) { const x = /^(\d{4})-(\d{2})-(\d{2})$/.exec(d || ''); return x ? `${x[3]}/${x[2]}` : ''; }
 function retaProvas(mt) { return mt.provas === '48' ? 'TRT-8 e TRT-4' : mt.provas === '8' ? 'Só TRT-8' : 'Só TRT-4'; }
 function retaCargos(mt) { return mt.cargos === 'at' ? 'Analista e Técnico' : 'Só ' + RETA_CARGOS[mt.cargos]; }
@@ -1304,46 +1300,79 @@ function listaTela() {
   const L = $('.lista-aulas'); if (!L) return [];
   return L.dataset.reta ? retaItens(L.dataset.reta) : listaAulas(L.dataset.mat);
 }
+/* Reta Final separada por prova (TRT-8 / TRT-4) e por cargo (Analista / Técnico).
+   Rotas: #/aulas/reta (escolher a prova) · #/aulas/reta/8 (escolher o cargo) · #/aulas/reta/8/a (matérias) · #/aulas/reta/8/a/DT (temas) */
+const RETA_PROVAS = [
+  { p: '8', nome: 'TRT-8', data: '17/01/2027', reg: '8ª Região · Pará e Amapá' },
+  { p: '4', nome: 'TRT-4', data: '31/01/2027', reg: '4ª Região · Rio Grande do Sul' },
+];
+const RETA_CARGO_NOME = { a: 'Analista Judiciário – Área Judiciária', t: 'Técnico Judiciário' };
+function retaProva(p) { return RETA_PROVAS.find(x => x.p === p) || null; }
+function retaMatsDe(p, cg) { return retaMats().filter(mt => mt.provas.includes(p) && (!cg || mt.cargos.includes(cg))); }
+function retaCargoSalvo() { try { const v = localStorage.getItem('cdc_reta_cargo'); return v === 'a' || v === 't' ? v : ''; } catch (e) { return ''; } }
+function cartaoRetaProva(pv) {
+  const l = retaMatsDe(pv.p).flatMap(mt => retaItens(mt.k)); const lb = l.filter(a => a.lib).length;
+  return `<a class="cartao faixa-reta" href="#/aulas/reta/${pv.p}">
+      <span class="faixa-reta-ic">🏁</span>
+      <span class="faixa-reta-txt"><b>Reta Final ${pv.nome} <span class="data-prova">Prova: ${pv.data}</span></b><small>Analista e Técnico · ${num(l.length)} vídeos curtos, um por tema, com questão da FCC comentada · ${lb ? `${num(lb)} já liberado${lb === 1 ? '' : 's'}` : 'os primeiros saem em breve'}</small></span>
+      <span class="btn btn-peq btn-ouro">Abrir ▶</span></a>`;
+}
 function telaReta(c, partes) {
-  const k = partes[0]; const vistas = assistidas();
-  if (k && retaMats().some(x => x.k === k)) return telaRetaMateria(c, k);
-  const f = retaFiltro();
-  const mats = retaMats().filter(mt => (!f.p || mt.provas.includes(f.p)) && (!f.c || mt.cargos.includes(f.c)));
-  const todos = mats.flatMap(mt => retaItens(mt.k));
-  const lib = todos.filter(a => a.lib).length;
-  const chip = (tipo, val, txt) => `<button type="button" class="chip-reta ${(f[tipo] || '') === val ? 'on' : ''}" data-acao="reta-filtro" data-tipo="${tipo}" data-val="${val}">${txt}</button>`;
+  const [p, cg, k] = partes;
+  // links antigos (#/aulas/reta/DT) continuam abrindo a matéria
+  if (p && !retaProva(p) && retaMats().some(x => x.k === p)) return telaRetaMateria(c, p);
+  const pv = retaProva(p);
+  if (!pv) {   // escolher a prova
+    c.innerHTML = `${faixaDemo()}
+      <p class="voltar-aulas"><a href="#/aulas">← Videoaulas</a></p>
+      <div class="cabecalho-pagina"><div><h1>Reta <span class="marca">Final</span></h1>
+        <p>Escolha a sua prova. Vídeos curtos, de 3 a 5 minutos, um por tema, com uma questão da FCC comentada e, no quadro, tudo o que pode cair.</p></div></div>
+      ${RETA_PROVAS.map(cartaoRetaProva).join('')}
+      ${rodape()}`;
+    return topo();
+  }
+  if (cg && !RETA_CARGO_NOME[cg]) { location.hash = '#/aulas/reta/' + pv.p; return; }
+  if (cg && k && retaMatsDe(pv.p, cg).some(x => x.k === k)) return telaRetaMateria(c, k, pv.p, cg);
+  if (cg) { try { localStorage.setItem('cdc_reta_cargo', cg); } catch (e) { } }
+  const salvo = cg || retaCargoSalvo();
+  const botao = x => `<a class="cargo-reta ${cg === x ? 'on' : ''}" href="#/aulas/reta/${pv.p}/${x}">
+      <span class="cargo-reta-ic">${x === 'a' ? '⚖️' : '📋'}</span>
+      <span><b>${x === 'a' ? 'Analista' : 'Técnico'}</b><small>${RETA_CARGO_NOME[x]}</small></span>
+      ${!cg && salvo === x ? '<em>sua última escolha</em>' : ''}</a>`;
+  const mats = cg ? retaMatsDe(pv.p, cg) : [];
+  const todos = mats.flatMap(mt => retaItens(mt.k)); const lib = todos.filter(a => a.lib).length; const vistas = assistidas();
   c.innerHTML = `${faixaDemo()}
-    <p class="voltar-aulas"><a href="#/aulas">← Videoaulas completas</a></p>
-    <div class="cabecalho-pagina"><div><h1>Reta <span class="marca">Final</span></h1>
-      <p>TRT-8 e TRT-4 (FCC): vídeos curtos, de 3 a 5 minutos, um por tema. Em cada um, uma questão da FCC comentada alternativa por alternativa e, no quadro, tudo o que pode cair.</p></div>
-      <span class="dica">${num(lib)} de ${num(todos.length)} já liberados</span></div>
-    <section class="cartao filtros-reta">
-      <div><b>Prova</b>${chip('p', '', 'Todas')}${chip('p', '8', 'TRT-8')}${chip('p', '4', 'TRT-4')}</div>
-      <div><b>Cargo</b>${chip('c', '', 'Todos')}${chip('c', 'a', 'Analista')}${chip('c', 't', 'Técnico')}</div>
-      <p class="texto2 pequeno" style="margin:0">Os vídeos novos entram no canal um pouco por dia. Os que ainda não saíram aparecem com o aviso “Em breve” e o dia previsto.</p>
+    <p class="voltar-aulas"><a href="#/aulas">← Videoaulas</a></p>
+    <div class="cabecalho-pagina"><div><h1>Reta Final <span class="marca">${pv.nome}</span></h1>
+      <p>${pv.reg} · banca FCC · <b class="data-prova">Prova: ${pv.data}</b></p></div>
+      ${cg ? `<span class="dica">${num(lib)} de ${num(todos.length)} já liberados</span>` : ''}</div>
+    <section class="cartao escolha-cargo">
+      <h3>${cg ? 'Seu cargo' : 'Escolha o seu cargo'}</h3>
+      <div class="cargos-reta">${botao('a')}${botao('t')}</div>
+      <p class="texto2 pequeno" style="margin:0">${cg ? 'Aparecem só as matérias da Reta Final do seu cargo nesta prova.' : 'Ao escolher, aparecem só as matérias da Reta Final do seu cargo nesta prova.'} Os vídeos novos entram no canal um pouco por dia; os que ainda não saíram aparecem com o aviso “Em breve” e o dia previsto.</p>
     </section>
-    <div class="grade-aulas">${mats.map(mt => {
+    ${cg ? `<div class="grade-aulas">${mats.map(mt => {
       const l = retaItens(mt.k); const lb = l.filter(a => a.lib).length; const vis = l.filter(a => a.id && vistas[a.id]).length;
-      return `<a class="cartao cartao-mat-aulas cartao-reta" style="--cor-reta:${mt.cor}" href="#/aulas/reta/${mt.k}">
-        <span class="qtd-aulas">${l.length} tema${l.length === 1 ? '' : 's'} · ${esc(retaProvas(mt))}</span>
+      return `<a class="cartao cartao-mat-aulas cartao-reta" style="--cor-reta:${mt.cor}" href="#/aulas/reta/${pv.p}/${cg}/${mt.k}">
+        <span class="qtd-aulas">${l.length} tema${l.length === 1 ? '' : 's'}</span>
         <h3>${esc(mt.nome)}</h3>
-        <p class="sub-aulas">${esc(retaCargos(mt))} · ${lb === l.length ? 'todos liberados' : lb ? `${lb} liberado${lb === 1 ? '' : 's'}, ${l.length - lb} em breve` : 'em breve'}</p>
+        <p class="sub-aulas">${lb === l.length ? 'todos liberados' : lb ? `${lb} liberado${lb === 1 ? '' : 's'}, ${l.length - lb} em breve` : 'em breve'}</p>
         ${barraProg(vis, l.length)}
         <span class="btn btn-peq btn-ouro">${vis && vis < l.length ? 'Continuar ▶' : 'Ver temas ▶'}</span>
       </a>`;
-    }).join('') || '<p class="texto2">Nenhuma matéria para esse filtro.</p>'}</div>
+    }).join('')}</div>` : ''}
     ${rodape()}`;
   topo();
 }
-function telaRetaMateria(c, k) {
+function telaRetaMateria(c, k, p, cg) {
   const mt = cursoPor(k); const l = retaItens(k); const vistas = assistidas(); const disc = k === 'DISC';
   const f = l.filter(a => a.id && vistas[a.id]).length;
   const prox = l.find(a => a.lib && !vistas[a.id]);
   c.innerHTML = `${faixaDemo()}
-    <p class="voltar-aulas">${disc ? '<a href="#/aulas">← Videoaulas</a>' : '<a href="#/aulas/reta">← Reta Final: todas as matérias</a>'}</p>
+    <p class="voltar-aulas">${disc ? '<a href="#/aulas">← Videoaulas</a>' : p && cg ? `<a href="#/aulas/reta/${p}/${cg}">← Reta Final ${retaProva(p).nome} · ${cg === 'a' ? 'Analista' : 'Técnico'}</a>` : '<a href="#/aulas/reta">← Reta Final</a>'}</p>
     <div class="cabecalho-pagina"><div><h1>${esc(mt.nome)}</h1>
       <p>${disc ? `Para Analista Judiciário – Área Judiciária em TRT com banca FCC. Em cada aula, um estudo de caso resolvido do enunciado à resposta final, com o método de 5 passos. ${l.length - 1} aulas e a apresentação.`
-        : `Reta Final · ${esc(retaProvas(mt))} · ${esc(retaCargos(mt))} · ${l.length} tema${l.length === 1 ? '' : 's'} na sequência do canal.`}</p></div>
+        : `Reta Final${p ? ' ' + retaProva(p).nome + ' · Prova: ' + retaProva(p).data : ''} · ${p && cg ? (cg === 'a' ? 'Analista' : 'Técnico') : esc(retaCargos(mt))} · ${l.length} tema${l.length === 1 ? '' : 's'} na sequência do canal.`}</p></div>
       ${prox && f ? `<button class="btn btn-ouro" data-acao="aula-ver" data-aid="${prox.id}">▶ Continuar: ${prox.tema ? (disc ? 'Aula ' : 'Tema ') + prox.tema : 'Apresentação'}</button>` : ''}</div>
     <section class="cartao" style="margin-bottom:16px">${barraProg(f, l.length)}</section>
     <div class="lista-aulas lista-reta" data-reta="${esc(k)}" style="--cor-reta:${mt.cor}">${l.map(a => {
@@ -1795,11 +1824,6 @@ const ACOES = {
     const caixa = el.closest('.tutorial-video'); if (!caixa) return;
     caixa.innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${TUTORIAL_YT}?autoplay=1&rel=0&playsinline=1" title="Tutorial do site" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>`;
     gaEvento('tutorial_play', {});
-  },
-  'reta-filtro': el => {
-    const f = retaFiltro(); f[el.dataset.tipo] = el.dataset.val;
-    try { localStorage.setItem('cdc_reta_filtro', JSON.stringify(f)); } catch (e) { }
-    render();
   },
   'video': el => {           // o YouTube só carrega quando o aluno pede
     const caixa = el.closest('.video-q'); if (!caixa) return;

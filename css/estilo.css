@@ -630,9 +630,6 @@ details.bloco-materia > div { padding: 0 16px 14px; }
 .faixa-reta-txt { flex: 1; display: flex; flex-direction: column; gap: 2px; }
 .faixa-reta-txt b { color: var(--ouro); font-size: 1.15rem; }
 .faixa-reta-txt small { color: var(--texto2); }
-.filtros-reta { display: grid; gap: 10px; margin-bottom: 16px; }
-.filtros-reta > div { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.filtros-reta b { min-width: 56px; }
 .chip-reta { border: 2px solid var(--borda); background: var(--cartao2); color: var(--texto); border-radius: 999px; padding: 5px 14px; font: inherit; font-weight: 700; cursor: pointer; }
 .chip-reta.on { background: var(--ouro); border-color: var(--ouro); color: #0E2449; }
 .cartao-reta { border-left: 6px solid var(--cor-reta, var(--ouro)); }
@@ -658,3 +655,17 @@ details.bloco-materia > div { padding: 0 16px 14px; }
 .btn-tutorial-login:hover { background: rgba(233, 205, 130, .25); }
 .btn-tutorial-login small { font-weight: 600; opacity: .85; }
 @media (max-width: 600px) { .modal .tutorial-video { min-width: 0; } }
+/* Reta Final por prova e cargo (13/12/2026) */
+.data-prova { display: inline-block; margin-left: 8px; padding: 2px 10px; border-radius: 999px; background: rgba(212,170,78,.16); color: var(--ouro); font-size: .85rem; font-weight: 700; vertical-align: middle; }
+.cabecalho-pagina .data-prova { margin-left: 0; font-size: .95rem; }
+.escolha-cargo { margin-bottom: 18px; display: grid; gap: 12px; }
+.escolha-cargo h3 { margin: 0; }
+.cargos-reta { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+.cargo-reta { position: relative; display: flex; align-items: center; gap: 14px; padding: 16px 18px; border-radius: 14px; border: 2px solid rgba(255,255,255,.14); background: rgba(255,255,255,.04); color: var(--texto); text-decoration: none; transition: transform .15s, border-color .15s; }
+.cargo-reta:hover { transform: translateY(-2px); border-color: var(--ouro); }
+.cargo-reta.on { border-color: var(--ouro); background: rgba(212,170,78,.14); }
+.cargo-reta-ic { font-size: 1.9rem; line-height: 1; }
+.cargo-reta b { display: block; font-size: 1.2rem; color: var(--ouro); }
+.cargo-reta small { color: var(--texto2); }
+.cargo-reta em { position: absolute; top: -10px; right: 12px; font-style: normal; font-size: .72rem; font-weight: 700; background: var(--ouro); color: #1b2433; padding: 2px 8px; border-radius: 999px; }
+@media (max-width: 600px) { .data-prova { margin: 4px 0 0; } }
