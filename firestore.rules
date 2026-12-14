@@ -22,6 +22,8 @@ rules_version = '2';
 //    as mensagens e os acessos, e pode bloquear/excluir usuários.
 //  • "Online agora", registro de acessos e mensagens (Fale comigo / Avisar erro).
 //  • Questões anuladas/desatualizadas (avisos/questoes): todos leem, só o ADMIN grava.
+//  • Vídeos assistidos no site (videos/{uid}, 14/12/2026): cada aluno grava só o próprio documento
+//    (vezes que deu play e segundos assistidos por dia e por vídeo); só o ADMIN lê (painel).
 //  • 7ª matéria (ADMPUB, Técnico – Área Administrativa, 02/11/2026) e 8ª a 10ª
 //    (NLEG, DHUM e DPCD, Conhecimentos Gerais, 15/11/2026): são opcionais nos documentos,
 //    para que as contas criadas antes delas continuem funcionando.
@@ -269,6 +271,18 @@ service cloud.firestore {
         && request.resource.data.q.size() <= 2000
         && request.resource.data.em == request.time;
       allow delete: if isAdmin();
+    }
+
+    // ---------------------------------------------------------------- vídeos assistidos no site (14/12/2026)
+    // Um documento por aluno: { u, d: { 'AAAA-MM-DD': { idDoVideo: { a, s } } }, em }. Só o dono grava; só o ADMIN lê.
+    match /videos/{uid} {
+      allow read: if isAdmin();
+      allow delete: if dono(uid) || isAdmin();
+      allow create, update: if dono(uid) && !bloqueado()
+        && request.resource.data.keys().hasOnly(['u', 'd', 'em'])
+        && request.resource.data.u is string && request.resource.data.u.size() <= 20
+        && request.resource.data.d is map && request.resource.data.d.size() <= 400
+        && request.resource.data.em == request.time;
     }
 
     // qualquer outro caminho: bloqueado
