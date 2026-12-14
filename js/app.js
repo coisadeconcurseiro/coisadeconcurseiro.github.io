@@ -1,7 +1,7 @@
 /* =====================================================================
    Coisa de Concurseiro · Questões — aplicativo
    ===================================================================== */
-import { criarBackendLocal } from './backend-local.js?v=20261212c';
+import { criarBackendLocal } from './backend-local.js?v=20261214a';
 
 const B = window.BANCO;
 const SITE = window.SITE;
@@ -1252,6 +1252,121 @@ function atualizarProgAulas() {
 }
 
 /* ------------------------------------------------------------------ tutorial do site (vídeo do canal; só carrega o player quando a pessoa clica) */
+/* ------------------------------------------------------------------ vídeos assistidos no site (14/12/2026)
+   Todo vídeo do site abre PARADO (o aluno aperta o play do próprio YouTube; vídeo incorporado que começa sozinho
+   não conta visualização no YouTube). Com a API do player do YouTube, o site soma o tempo em que o vídeo
+   está tocando e grava em videos/{uid} = { u, d: { 'AAAA-MM-DD': { idDoVideo: { a: vezes que deu play, s: segundos } } }, em }.
+   Grava a cada 2 minutos de vídeo, ao pausar, ao terminar e ao sair da aba. Só o administrador lê (painel).
+   A conta do administrador não é contada. */
+const VID = { trk: [], pend: {}, ultEnvio: 0, timer: null, api: null, agendado: null };
+const VID_TIQUE = 5000, VID_ENVIO = 120000, VID_MIN = 15000, VID_MAXPASSO = 90;
+function iframeYT(id, titulo) {
+  return `<iframe class="yt-site" data-vid="${esc(id)}" src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(id)}?rel=0&playsinline=1&enablejsapi=1&origin=${encodeURIComponent(location.origin)}" title="${esc(titulo)}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>`;
+}
+function carregarApiYT() {
+  if (VID.api) return VID.api;
+  VID.api = new Promise(res => {
+    if (window.YT && window.YT.Player) return res(window.YT);
+    const antes = window.onYouTubeIframeAPIReady;
+    window.onYouTubeIframeAPIReady = () => { try { if (antes) antes(); } catch (e) { } res(window.YT); };
+    const sc = document.createElement('script'); sc.src = 'https://www.youtube.com/iframe_api'; sc.async = true;
+    sc.onerror = () => { VID.api = null; res(null); };
+    document.head.appendChild(sc);
+    setTimeout(() => res(window.YT && window.YT.Player ? window.YT : null), 15000);
+  });
+  return VID.api;
+}
+function contaVideos() { return !!(S.user && S.doc && !ehAdmin() && S.backend && typeof S.backend.registrarVideos === 'function'); }
+async function vigiarVideos() {
+  const novos = $$('iframe.yt-site').filter(f => !f._vig); if (!novos.length) return;
+  novos.forEach(f => { f._vig = true; });
+  if (!contaVideos()) return;
+  let YT = null; try { YT = await carregarApiYT(); } catch (e) { }
+  if (!YT || !YT.Player) return;
+  for (const f of novos) {
+    if (!f.isConnected) continue;
+    const t = { f, vid: f.dataset.vid, tocando: false, t0: 0, contou: false };
+    try { t.p = new YT.Player(f, { events: { onStateChange: e => estadoVideo(t, e.data) } }); VID.trk.push(t); }
+    catch (e) { console.warn('player', e); }
+  }
+  ligarTiqueVideos();
+}
+function pendVideo(vid, a, s) {
+  if (!vid) return;
+  const dia = hojeISO(); const d = VID.pend[dia] = VID.pend[dia] || {};
+  const p = d[vid] = d[vid] || { a: 0, s: 0 }; p.a += a; p.s += s;
+}
+function somarVideo(t, agora) {
+  if (!t.tocando) return;
+  const s = Math.min((agora - t.t0) / 1000, VID_MAXPASSO);
+  if (s > 0) pendVideo(t.vid, 0, s);
+  t.t0 = agora;
+}
+function estadoVideo(t, st) {      // 1 = tocando; 0 = terminou; 2 = pausado; 3 = carregando; -1 = parado
+  const agora = Date.now();
+  if (st === 1) {
+    if (!t.tocando) { t.tocando = true; t.t0 = agora; }
+    if (!t.contou) { t.contou = true; pendVideo(t.vid, 1, 0); }
+    ligarTiqueVideos();
+  } else {
+    somarVideo(t, agora); t.tocando = false;
+    if (st === 0 || st === 2) enviarVideos();
+  }
+}
+function ligarTiqueVideos() { if (!VID.timer) VID.timer = setInterval(tiqueVideos, VID_TIQUE); }
+function tiqueVideos() {
+  const agora = Date.now();
+  VID.trk = VID.trk.filter(t => {
+    somarVideo(t, agora);
+    if (t.f.isConnected) return true;
+    t.tocando = false; try { t.p && t.p.destroy && t.p.destroy(); } catch (e) { }
+    return false;
+  });
+  const temPend = Object.keys(VID.pend).length > 0;
+  if (temPend && (agora - VID.ultEnvio >= VID_ENVIO || !VID.trk.some(t => t.tocando))) enviarVideos();
+  if (!VID.trk.length && !temPend) { clearInterval(VID.timer); VID.timer = null; }
+}
+async function enviarVideos(agora) {
+  if (!contaVideos() || !Object.keys(VID.pend).length) return;
+  const falta = VID_MIN - (Date.now() - VID.ultEnvio);
+  if (!agora && falta > 0) { if (!VID.agendado) VID.agendado = setTimeout(() => { VID.agendado = null; enviarVideos(); }, falta); return; }
+  const lote = {};
+  for (const [dia, vs] of Object.entries(VID.pend)) for (const [vid, p] of Object.entries(vs)) {
+    const s = Math.round(p.s); if (!p.a && s < 1) continue;
+    (lote[dia] = lote[dia] || {})[vid] = { a: p.a, s };
+  }
+  VID.pend = {}; if (!Object.keys(lote).length) return;
+  VID.ultEnvio = Date.now();
+  try { await S.backend.registrarVideos(S.doc.username || '', lote); }
+  catch (e) {
+    console.warn('videos', e);
+    for (const [dia, vs] of Object.entries(lote)) for (const [vid, p] of Object.entries(vs)) pendVideo2(dia, vid, p.a, p.s);
+  }
+}
+function pendVideo2(dia, vid, a, s) { const d = VID.pend[dia] = VID.pend[dia] || {}; const p = d[vid] = d[vid] || { a: 0, s: 0 }; p.a += a; p.s += s; }
+function fecharVideosAgora() { const agora = Date.now(); VID.trk.forEach(t => somarVideo(t, agora)); return enviarVideos(true); }
+window.addEventListener('pagehide', () => { fecharVideosAgora(); });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') fecharVideosAgora(); });
+/* catálogo para o painel: código do vídeo → título e de onde ele é */
+function catalogoVideos() {
+  const c = {};
+  for (const [k, lista] of Object.entries(AULAS)) {
+    const m = k.split(':')[0];
+    for (const [id, titulo] of lista) if (id && !c[id]) c[id] = { titulo: titulo || id, curso: m === 'NLEG' ? 'Regimento TRT-8' : 'Aulas · ' + (MAT[m]?.curto || m) };
+  }
+  for (const mt of retaMats()) for (const v of mt.temas) if (v[2] && !c[v[2]]) c[v[2]] = { titulo: v[1], curso: 'Reta Final · ' + mt.nome };
+  if (window.DISCURSIVA) for (const v of window.DISCURSIVA.temas) if (v[2] && !c[v[2]]) c[v[2]] = { titulo: v[1], curso: 'Discursiva' };
+  for (const [qid, v] of Object.entries(window.VIDEOS || {})) if (v && v.yt && !c[v.yt]) c[v.yt] = { titulo: v.titulo || qid, curso: 'Resolução · ' + qid };
+  if (!c[TUTORIAL_YT]) c[TUTORIAL_YT] = { titulo: 'Tutorial do site', curso: 'Como usar o site' };
+  return c;
+}
+function fmtTempoVideo(s) {
+  s = Math.round(s || 0);
+  if (s < 60) return s ? s + ' s' : '0';
+  if (s < 3600) return Math.round(s / 60) + ' min';
+  return (s / 3600).toFixed(1).replace('.', ',') + ' h';
+}
+
 function playerTutorial() {
   return `<button type="button" class="tutorial-capa" data-acao="tutorial-play" aria-label="Assistir ao tutorial do site">
     <img src="https://i.ytimg.com/vi/${TUTORIAL_YT}/hqdefault.jpg" alt="" loading="lazy" onerror="this.remove()"><span class="tutorial-play">▶</span></button>`;
@@ -1765,8 +1880,9 @@ const ACOES = {
     const box = el.closest('.crono-item'); const t = itemPorK('teoria', el.dataset.k); if (!box || !t) return;
     $$('.crono-item .aula-player').forEach(p => { if (!box.contains(p)) { p.innerHTML = ''; p.hidden = true; } });
     const p = box.querySelector('.aula-player'); p.hidden = false;
-    p.innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${t.aid}?autoplay=1&rel=0&playsinline=1" title="Aula completa" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>
+    p.innerHTML = `${iframeYT(t.aid, 'Aula completa')}
       <div class="aula-player-botoes"><button type="button" class="btn btn-peq" data-acao="aula-fechar">✕ Fechar vídeo</button>${!lerCrono().teoria.feitos?.[t.k] ? `<button type="button" class="btn btn-peq btn-ouro" data-acao="crono-feito" data-k="${t.k}">✓ Concluí esta aula</button>` : ''}</div>`;
+    vigiarVideos();
     box.scrollIntoView({ behavior: 'smooth', block: 'start' });
   },
   'crono-resolver': el => { const t = itemPorK('questoes', el.dataset.k); if (!t) return; S.cronoVolta = true; iniciarPratica(t.ids, `Cronograma · ${MAT[t.m].nome} · ${t.titulo}`); },
@@ -1783,9 +1899,10 @@ const ACOES = {
     const L = $('.lista-aulas'); const m = L.dataset.mat || 'reta:' + L.dataset.reta;
     const l = listaTela().filter(a => a.lib !== false); const k = l.findIndex(a => a.id === id); const prox = l[k + 1];
     const p = item.querySelector('.aula-player'); p.hidden = false;
-    p.innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0&playsinline=1" title="Aula completa" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>
+    p.innerHTML = `${iframeYT(id, 'Aula completa')}
       <div class="aula-player-botoes"><button type="button" class="btn btn-peq" data-acao="aula-fechar" data-aid="${id}">✕ Fechar vídeo</button>
       ${prox ? `<button type="button" class="btn btn-peq btn-ouro" data-acao="aula-proxima" data-aid="${id}">✓ Concluí · próxima aula ▶</button>` : `<button type="button" class="btn btn-peq btn-ouro" data-acao="aula-proxima" data-aid="${id}">✓ ${listaTela().slice(k + 1).length ? 'Concluí esta aula' : 'Concluí a última aula'}</button>`}</div>`;
+    vigiarVideos();
     item.scrollIntoView({ behavior: 'smooth', block: 'start' });
     gaEvento('aula_aberta', { aula: id, materia: m });
   },
@@ -1822,7 +1939,8 @@ const ACOES = {
   'tutorial': () => abrirTutorial('login'),
   'tutorial-play': el => {
     const caixa = el.closest('.tutorial-video'); if (!caixa) return;
-    caixa.innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${TUTORIAL_YT}?autoplay=1&rel=0&playsinline=1" title="Tutorial do site" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>`;
+    caixa.innerHTML = iframeYT(TUTORIAL_YT, 'Tutorial do site');
+    vigiarVideos();
     gaEvento('tutorial_play', {});
   },
   'video': el => {           // o YouTube só carrega quando o aluno pede
@@ -1830,7 +1948,8 @@ const ACOES = {
     const id = caixa.dataset.video;
     caixa._original = caixa.innerHTML;          // para o botão "Fechar vídeo" voltar ao estado inicial
     caixa.classList.add('aberto');
-    caixa.innerHTML = `<button type="button" class="fechar-video" data-acao="fechar-video" aria-label="Fechar o vídeo">✕ Fechar vídeo</button><iframe src="https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0&playsinline=1" title="Resolução em vídeo" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen loading="lazy"></iframe>`;
+    caixa.innerHTML = `<button type="button" class="fechar-video" data-acao="fechar-video" aria-label="Fechar o vídeo">✕ Fechar vídeo</button>${iframeYT(id, 'Resolução em vídeo')}`;
+    vigiarVideos();
     gaEvento('video_aberto', { questao: el.closest('[data-qid]')?.dataset.qid || '' });
   },
   'fechar-video': el => {    // remove o player (o vídeo para) e volta ao botão
@@ -1995,7 +2114,7 @@ const ACOES = {
   'rank-aba': (el) => { S.rankAba = el.dataset.v; render(); },
   'rank-atualizar': () => { S.rank = null; render(); },
   // conta
-  'sair': async () => { pararPresenca(); await gravarFila(); S.doc = null; S.pratica = null; S.cadernos = null; S.simulados = null; S.rank = null; await S.backend.sair(); location.hash = ''; },
+  'sair': async () => { pararPresenca(); await gravarFila(); try { await fecharVideosAgora(); } catch (e) { } S.doc = null; S.pratica = null; S.cadernos = null; S.simulados = null; S.rank = null; await S.backend.sair(); location.hash = ''; },
   'trocar-senha': async () => {
     try { await S.backend.redefinirSenha(S.user.email); toast('Enviamos um e-mail para você criar uma nova senha.'); }
     catch (e) { toast(msgErro(e), 'erro'); }
@@ -2102,7 +2221,7 @@ function telaLogin(aba = 'entrar') {
         <button class="${aba === 'entrar' ? 'ativa' : ''}" data-aba="entrar" role="tab">Entrar</button>
         <button class="${aba === 'criar' ? 'ativa' : ''}" data-aba="criar" role="tab">Criar conta</button></div>
       <form id="form-login" novalidate>${formLogin(aba)}</form>
-      <div class="privacidade"><span>🔒</span><span>Seus dados são usados só para o login e para as suas estatísticas. No ranking aparece apenas o seu nome de usuário; o e-mail nunca é mostrado.${gaId() ? ' Com a sua permissão, o site conta visitas de forma anônima pelo Google Analytics.' : ''}</span></div>
+      <div class="privacidade"><span>🔒</span><span>Seus dados são usados só para o login e para estatísticas de uso do site. No ranking aparece apenas o seu nome de usuário; o e-mail nunca é mostrado.${gaId() ? ' Com a sua permissão, o site conta visitas de forma anônima pelo Google Analytics.' : ''}</span></div>
     </div></div>`;
   t.querySelectorAll('[data-aba]').forEach(b => b.onclick = () => telaLogin(b.dataset.aba));
   t.querySelector('[data-esqueci]')?.addEventListener('click', e => { e.preventDefault(); telaLogin('esqueci'); });
@@ -2330,6 +2449,55 @@ function graficoColunas(dias, valores, { cls = 'ouro', acao = '', sel = null, ro
       ${valores[i] ? `<i class="${cls}" style="height:${valores[i] / max * 100}%"></i>` : ''}<span class="dica-col">${fmtDia(d)}: ${valores[i]} ${rotulo}</span></div>`).join('')}</div>
     <div class="eixo-x"><span>${fmtDia(dias[0])}</span><span>${fmtDia(dias[Math.floor(dias.length / 2)])}</span><span>hoje</span></div>`;
 }
+/* ------------------------------------------------------------------ painel: vídeos assistidos no site (14/12/2026) */
+function secaoVideosAdm(vids, nomes) {
+  const A = S.adm; const per = A.vper || '7';
+  const titulo = `<div class="q-barra"><h2 style="margin:0">Vídeos assistidos no site</h2>
+    <div class="seg">${[['hoje', 'Hoje'], ['7', '7 dias'], ['30', '30 dias'], ['tudo', 'Tudo']].map(([v, r]) => `<button class="${per === v ? 'ativa' : ''}" data-acao="adm-vper" data-v="${v}">${r}</button>`).join('')}</div></div>`;
+  if (vids == null) return `<section class="cartao" style="margin-top:16px" id="adm-videos">${titulo}<p class="apagado" style="margin-bottom:0">Não foi possível carregar os vídeos assistidos. Confira se as regras novas do Firestore já foram publicadas.</p></section>`;
+  const dias = per === 'tudo' ? null : new Set(diasAtras(per === 'hoje' ? 1 : +per));
+  const cat = catalogoVideos(); const porVid = {}; const porAl = [];
+  for (const x of vids) {
+    if (x.uid === window.ADMIN_UID) continue;
+    const al = { uid: x.uid, nome: nomes[x.uid] || x.u || '(usuário removido)', s: 0, a: 0, vids: {}, ult: '' };
+    for (const [dia, vs] of Object.entries(x.d || {})) {
+      if (dias && !dias.has(dia)) continue;
+      for (const [vid, p] of Object.entries(vs || {})) {
+        const a = +(p && p.a) || 0, sg = +(p && p.s) || 0; if (!a && !sg) continue;
+        al.a += a; al.s += sg; const av = al.vids[vid] = al.vids[vid] || { a: 0, s: 0 }; av.a += a; av.s += sg;
+        if (dia > al.ult) al.ult = dia;
+        const pv = porVid[vid] = porVid[vid] || { vid, a: 0, s: 0, al: new Set() }; pv.a += a; pv.s += sg; pv.al.add(x.uid);
+      }
+    }
+    if (al.a || al.s) porAl.push(al);
+  }
+  const vl = Object.values(porVid).sort((a, b) => b.s - a.s || b.a - a.a);
+  porAl.sort((a, b) => b.s - a.s || b.a - a.a);
+  const totS = porAl.reduce((t, x) => t + x.s, 0), totA = porAl.reduce((t, x) => t + x.a, 0);
+  const nomeV = vid => cat[vid] || { titulo: vid, curso: 'Outro vídeo' };
+  const linhaV = v => { const c = nomeV(v.vid); return `<tr><td><b>${esc(c.titulo)}</b><div class="pequeno apagado">${esc(c.curso)}</div></td><td class="num">${num(v.al.size)}</td><td class="num some-cel">${num(v.a)}</td><td class="num">${fmtTempoVideo(v.s)}</td></tr>`; };
+  const verV = A.vtodos ? vl : vl.slice(0, 10), verA = A.atodos ? porAl : porAl.slice(0, 20);
+  return `<section class="cartao" style="margin-top:16px" id="adm-videos">${titulo}
+    <p class="texto2 pequeno" style="margin-top:6px">Tempo em que o vídeo ficou tocando dentro do site, contado a partir de 14/12/2026, só de alunos logados (a sua conta não entra). É uma conta aproximada: o número oficial para as metas é o do YouTube Studio.</p>
+    <div class="grade" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">
+      <div class="stat ouro"><div class="rot">Alunos que assistiram</div><div class="val">${num(porAl.length)}</div></div>
+      <div class="stat"><div class="rot">Vezes que deram play</div><div class="val">${num(totA)}</div></div>
+      <div class="stat ok"><div class="rot">Tempo assistido</div><div class="val">${fmtTempoVideo(totS)}</div></div>
+      <div class="stat"><div class="rot">Média por aluno</div><div class="val">${porAl.length ? fmtTempoVideo(totS / porAl.length) : '—'}</div></div>
+    </div>
+    ${vl.length ? `<h3 style="margin-top:16px">Vídeos mais assistidos <span class="apagado pequeno">(${vl.length})</span></h3>
+      <div class="rolagem"><table class="tabela"><thead><tr><th>Vídeo</th><th class="num">Alunos</th><th class="num some-cel">Plays</th><th class="num">Tempo</th></tr></thead><tbody>${verV.map(linhaV).join('')}</tbody></table></div>
+      ${vl.length > 10 ? `<button class="btn btn-texto btn-peq" data-acao="adm-vtodos">${A.vtodos ? 'Mostrar só os 10 primeiros' : `Ver todos os ${vl.length} vídeos`}</button>` : ''}
+      <h3 style="margin-top:16px">Por aluno <span class="apagado pequeno">(${porAl.length}) · clique no nome para ver os vídeos</span></h3>
+      ${verA.map(al => `<details class="bloco-materia" style="margin-top:8px"><summary><span><b>${esc(al.nome)}</b> <span class="apagado pequeno">· ${num(Object.keys(al.vids).length)} vídeo(s) · ${fmtTempoVideo(al.s)} · último dia ${retaDia(al.ult)}</span></span><span>▾</span></summary><div>
+        <div class="rolagem"><table class="tabela"><thead><tr><th>Vídeo</th><th class="num some-cel">Plays</th><th class="num">Tempo</th></tr></thead><tbody>
+        ${Object.entries(al.vids).sort((a, b) => b[1].s - a[1].s).map(([vid, p]) => { const c = nomeV(vid); return `<tr><td>${esc(c.titulo)}<div class="pequeno apagado">${esc(c.curso)}</div></td><td class="num some-cel">${num(p.a)}</td><td class="num">${fmtTempoVideo(p.s)}</td></tr>`; }).join('')}
+        </tbody></table></div></div></details>`).join('')}
+      ${porAl.length > 20 ? `<button class="btn btn-texto btn-peq" style="margin-top:8px" data-acao="adm-atodos">${A.atodos ? 'Mostrar só os 20 primeiros' : `Ver todos os ${porAl.length} alunos`}</button>` : ''}`
+    : `<p class="apagado" style="margin-bottom:0">${per === 'tudo' ? 'Nenhum vídeo assistido no site ainda.' : 'Nenhum vídeo assistido no site neste período.'}</p>`}
+  </section>`;
+}
+
 async function telaAdmin(c, sub) {
   if (!ehAdmin()) { c.innerHTML = '<div class="cartao vazio">Área restrita ao administrador.</div>'; return; }
   c.innerHTML = '<div class="vazio">Carregando o painel…</div>';
@@ -2337,9 +2505,10 @@ async function telaAdmin(c, sub) {
   const A = S.adm = S.adm || {};
   A.dia = A.dia || DIAS[DIAS.length - 1];
   A.filtroMsg = A.filtroMsg || 'naolidas';
-  const [dados, acessos, quem, msgs, sims, online] = await Promise.all([
+  const [dados, acessos, quem, msgs, sims, online, vids] = await Promise.all([
     S.backend.admUsuarios(), S.backend.admAcessosPorDia(DIAS), S.backend.admAcessosDoDia(A.dia),
     S.backend.admMensagens(), S.backend.admContarSimulados().catch(() => null), S.backend.contarOnline().catch(() => null),
+    S.backend.admVideos ? S.backend.admVideos().catch(e => { console.warn('videos', e); return null; }) : null,
     carregarAvisos()
   ]);
   const marcadas = Object.entries(S.avisos || {}).filter(([id]) => Q[id] && avisoDe(id)).sort((a, b) => (b[1].em || 0) - (a[1].em || 0));
@@ -2413,6 +2582,8 @@ async function telaAdmin(c, sub) {
         ${onlineLista.length ? `<div class="chips-nomes">${onlineLista.map(n => `<span class="pilula p-certa">🟢 ${esc(n)}</span>`).join('')}</div>` : '<p class="apagado">Ninguém online neste momento.</p>'}
       </section>
     </div>
+
+    ${secaoVideosAdm(vids, nomes)}
 
     <section class="cartao" style="margin-top:16px"><div class="q-barra"><h2 style="margin:0">Usuários <span class="apagado pequeno">(${us.length})</span></h2>
       <input type="text" id="adm-busca" placeholder="Buscar pelo nome de usuário…" value="${esc(A.busca || '')}" style="max-width:320px"></div>
@@ -2503,6 +2674,9 @@ Object.assign(ACOES, {
   'adm-atualizar': () => { render(); },
   'adm-dia': (el) => { S.adm.dia = el.dataset.dia; render(); },
   'adm-filtro-msg': (el) => { S.adm.filtroMsg = el.dataset.v; render(); },
+  'adm-vper': (el) => { S.adm.vper = el.dataset.v; render(); },
+  'adm-vtodos': () => { S.adm.vtodos = !S.adm.vtodos; render(); },
+  'adm-atodos': () => { S.adm.atodos = !S.adm.atodos; render(); },
   'adm-responder': async (el) => {
     const art = el.closest('[data-mid]'); const txt = $('.adm-resp', art).value.trim();
     if (!txt) { toast('Escreva a resposta antes de enviar.', 'erro'); $('.adm-resp', art).focus(); return; }
@@ -2718,7 +2892,7 @@ async function avisoDescanso() {
 }
 setInterval(tiqueDescanso, DESC_PASSO * 1000);
 async function aoMudarUsuario(u) {
-  S.user = u; S.riscos = null; S.crono = null; S.assistidas = null; S.sim = null; S.nuvemPend = {}; S.nuvemPronta = false;
+  S.user = u; S.riscos = null; S.crono = null; S.assistidas = null; S.sim = null; S.nuvemPend = {}; S.nuvemPronta = false; VID.pend = {};
   $('#carregando').hidden = true;
   if (!u) { S.doc = null; pararPresenca(); return telaLogin(); }
   try { await entrarNoApp(); }
@@ -2728,7 +2902,7 @@ async function iniciar() {
   const cfg = window.FIREBASE_CONFIG || {};
   if (cfg.apiKey && cfg.projectId) {
     try {
-      const { criarBackendFirebase } = await import('./backend-firebase.js?v=20261212c');
+      const { criarBackendFirebase } = await import('./backend-firebase.js?v=20261214a');
       S.backend = criarBackendFirebase(cfg);
     } catch (e) {
       console.error('Falha ao iniciar o Firebase', e);

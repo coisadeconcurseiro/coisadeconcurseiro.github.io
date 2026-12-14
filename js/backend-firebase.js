@@ -10,7 +10,7 @@ import {
 import {
   getFirestore, doc, getDoc, getDocs, collection, writeBatch, serverTimestamp,
   FieldPath, addDoc, setDoc, deleteDoc, updateDoc, query, where, Timestamp,
-  getCountFromServer, collectionGroup
+  getCountFromServer, collectionGroup, increment
 } from './vendor/firebase-firestore.js';
 
 const MATS = ['DTRAB', 'PTRAB', 'DCIV', 'PCIV', 'DADM', 'DCONST', 'ADMPUB', 'NLEG', 'DHUM', 'DPCD'];   // igual a mats() do firestore.rules
@@ -175,6 +175,15 @@ export function criarBackendFirebase(config) {
     async registrarAcesso(u, dia) {
       await setDoc(doc(db, 'acessos', dia + '_' + atual.uid), { dia, uid: atual.uid, u, em: serverTimestamp() });
     },
+    /* ---------------- vídeos assistidos no site: videos/{uid} = { u, d: { dia: { video: { a, s } } }, em } ---------------- */
+    async registrarVideos(u, lote) {
+      const d = {};
+      for (const [dia, vs] of Object.entries(lote)) {
+        d[dia] = {};
+        for (const [vid, p] of Object.entries(vs)) d[dia][vid] = { a: increment(p.a || 0), s: increment(p.s || 0) };
+      }
+      await setDoc(doc(db, 'videos', atual.uid), { u, d, em: serverTimestamp() }, { merge: true });
+    },
     /* ---------------- mensagens (Fale comigo) ---------------- */
     async enviarMensagem({ u, tipo, texto, qid }) {
       await addDoc(collection(db, 'mensagens'), { uid: atual.uid, u, tipo, texto, qid: qid || null, criadoEm: serverTimestamp(), lida: false, resposta: null, respondidaEm: null, vista: false });
@@ -201,6 +210,10 @@ export function criarBackendFirebase(config) {
     },
     async admContarSimulados() { return (await getCountFromServer(collectionGroup(db, 'simulados'))).data().count; },
     async admContarNaoLidas() { return (await getCountFromServer(query(collection(db, 'mensagens'), where('lida', '==', false)))).data().count; },
+    async admVideos() {
+      const s = await getDocs(collection(db, 'videos'));
+      return s.docs.map(x => { const v = x.data(); return { uid: x.id, u: v.u || '', d: v.d || {}, em: ms(v.em) }; });
+    },
     async admMensagens() {
       const s = await getDocs(collection(db, 'mensagens'));
       return s.docs.map(d => { const v = d.data(); return { id: d.id, ...v, criadoEm: ms(v.criadoEm), respondidaEm: ms(v.respondidaEm) }; });
@@ -212,6 +225,7 @@ export function criarBackendFirebase(config) {
       await setDoc(doc(db, 'bloqueios', uid), { u: username || '', em: serverTimestamp() });
       const [cads, sims, dads] = await Promise.all([getDocs(collection(db, 'users', uid, 'cadernos')), getDocs(collection(db, 'users', uid, 'simulados')), getDocs(collection(db, 'users', uid, 'dados')).catch(() => ({ docs: [] }))]);
       await Promise.all([...cads.docs, ...sims.docs, ...dads.docs].map(d => deleteDoc(d.ref)));
+      try { await deleteDoc(doc(db, 'videos', uid)); } catch (e) { }
       const b = writeBatch(db);
       b.delete(doc(db, 'ranking', uid)); b.delete(doc(db, 'presenca', uid)); b.delete(doc(db, 'users', uid));
       if (username) b.delete(doc(db, 'usernames', username.toLowerCase()));
@@ -233,6 +247,7 @@ export function criarBackendFirebase(config) {
       await Promise.all([...cads.docs, ...sims.docs].map(d => deleteDoc(d.ref)));
       await deleteDoc(ref.rank());
       try { await deleteDoc(doc(db, 'presenca', atual.uid)); } catch (e) { }
+      try { await deleteDoc(doc(db, 'videos', atual.uid)); } catch (e) { }
       if (perfil.exists()) await deleteDoc(ref.nome(perfil.data().username));
       await deleteDoc(ref.user());
       await deleteUser(u);

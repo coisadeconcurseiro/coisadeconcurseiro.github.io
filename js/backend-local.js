@@ -11,7 +11,7 @@ const MATS = ['DTRAB', 'PTRAB', 'DCIV', 'PCIV', 'DADM', 'DCONST', 'ADMPUB', 'NLE
 function ler() {
   const vazio = () => ({ contas: {}, docs: {}, nomes: {}, ranking: {}, cadernos: {}, simulados: {}, sessao: null });
   let db; try { db = JSON.parse(localStorage.getItem(CHAVE)) || vazio(); } catch (e) { db = vazio(); }
-  db.presenca = db.presenca || {}; db.acessos = db.acessos || {}; db.mensagens = db.mensagens || {}; db.bloqueios = db.bloqueios || {};
+  db.presenca = db.presenca || {}; db.acessos = db.acessos || {}; db.mensagens = db.mensagens || {}; db.bloqueios = db.bloqueios || {}; db.videos = db.videos || {};
   return db;
 }
 function gravar(db) { try { localStorage.setItem(CHAVE, JSON.stringify(db)); } catch (e) { console.warn('localStorage indisponível', e); } }
@@ -163,6 +163,14 @@ export function criarBackendLocal() {
     async sairPresenca() { const db = ler(); delete db.presenca[atual.uid]; gravar(db); },
     async contarOnline() { const lim = Date.now() - 180000; return Object.values(ler().presenca).filter(p => p.em >= lim).length; },
     async registrarAcesso(u, dia) { const db = ler(); db.acessos[dia + '_' + atual.uid] = { dia, uid: atual.uid, u, em: Date.now() }; gravar(db); },
+    async registrarVideos(u, lote) {
+      const db = ler(); const v = db.videos[atual.uid] = db.videos[atual.uid] || { u, d: {} }; v.u = u; v.em = Date.now();
+      for (const [dia, vs] of Object.entries(lote)) for (const [vid, p] of Object.entries(vs)) {
+        const x = ((v.d[dia] = v.d[dia] || {})[vid] = v.d[dia][vid] || { a: 0, s: 0 }); x.a += p.a || 0; x.s += p.s || 0;
+      }
+      gravar(db);
+    },
+    async admVideos() { return Object.entries(ler().videos).map(([uid, v]) => ({ uid, u: v.u || '', d: v.d || {}, em: v.em || null })); },
     async enviarMensagem({ u, tipo, texto, qid }) {
       const db = ler(); db.mensagens[id()] = { uid: atual.uid, u, tipo, texto, qid: qid || null, criadoEm: Date.now(), lida: false, resposta: null, respondidaEm: null, vista: false }; gravar(db);
     },
@@ -184,7 +192,7 @@ export function criarBackendLocal() {
     async admExcluirMensagem(mid) { const db = ler(); delete db.mensagens[mid]; gravar(db); },
     async admExcluirUsuario(uid, username) {
       const db = ler(); db.bloqueios[uid] = { u: username || '', em: Date.now() };
-      delete db.docs[uid]; delete db.ranking[uid]; delete db.cadernos[uid]; delete db.simulados[uid]; delete db.presenca[uid];
+      delete db.docs[uid]; delete db.ranking[uid]; delete db.cadernos[uid]; delete db.simulados[uid]; delete db.presenca[uid]; delete db.videos[uid];
       if (username) delete db.nomes[username.toLowerCase()];
       gravar(db);
     },
@@ -198,7 +206,7 @@ export function criarBackendLocal() {
       const u = db.docs[atual.uid]?.username;
       if (u) delete db.nomes[u.toLowerCase()];
       delete db.contas[atual.uid]; delete db.docs[atual.uid]; delete db.ranking[atual.uid];
-      delete db.cadernos[atual.uid]; delete db.simulados[atual.uid];
+      delete db.cadernos[atual.uid]; delete db.simulados[atual.uid]; delete db.videos[atual.uid];
       db.sessao = null; gravar(db);
       atual = null; avisar();
     }
