@@ -163,7 +163,7 @@ input:focus, select:focus { border-color: var(--ouro2); outline: none; }
 .menu .logo img { width: 54px; height: 54px; }
 .menu .logo .coisa { display: block; font-size: .66rem; letter-spacing: .28em; color: #C9A55A; font-weight: 800; }
 .menu .logo .concurseiro { display: block; font-family: 'Playfair Display', Georgia, serif; font-weight: 700; font-size: 1.32rem; line-height: 1.05; color: #F4F1E9; }
-.menu .logo .sub { display: block; font-size: .72rem; color: #9FB0CB; margin-top: 3px; }
+.menu .logo .sub { display: block; font-size: .68rem; color: #9FB0CB; margin-top: 3px; white-space: nowrap; }
 .menu nav { display: grid; gap: 4px; }
 .menu nav a {
   display: flex; align-items: center; gap: 12px; padding: 11px 14px; border-radius: 14px; text-decoration: none;
@@ -669,3 +669,60 @@ details.bloco-materia > div { padding: 0 16px 14px; }
 .cargo-reta small { color: var(--texto2); }
 .cargo-reta em { position: absolute; top: -10px; right: 12px; font-style: normal; font-size: .72rem; font-weight: 700; background: var(--ouro); color: #1b2433; padding: 2px 8px; border-radius: 999px; }
 @media (max-width: 600px) { .data-prova { margin: 4px 0 0; } }
+
+/* ---------------------------------------------------------------- tesoura nos itens (I, II, III…) */
+.item.com-tesoura { grid-template-columns: 30px 2.6em 1fr; gap: 6px; align-items: start; }
+.tesoura.tesoura-item { width: 28px; height: 28px; margin-top: -2px; }
+.tesoura.tesoura-item svg { width: 14px; height: 14px; }
+.item.com-tesoura:hover .tesoura { opacity: 1; color: var(--texto2); border-color: var(--texto2); }
+.item.riscado > span { text-decoration: line-through; opacity: .55; }
+.item.riscado > b { opacity: .5; }
+@media (max-width: 560px) {
+  .item.com-tesoura { grid-template-columns: 26px 2.2em 1fr; gap: 5px; }
+  .tesoura.tesoura-item { width: 26px; height: 26px; }
+}
+
+/* ---------------------------------------------------------------- Reta Final com cor por tribunal (16/12/2026) */
+.reta-prova { border: 1.5px solid var(--borda); border-left: 8px solid var(--cor-prova); background: var(--cartao); }
+.reta-prova:hover { border-color: var(--cor-prova); }
+.reta-prova .faixa-reta-txt b { color: var(--texto); }
+.reta-prova .data-prova { background: var(--cartao2); color: var(--texto2); }
+.reta-prova-sigla { flex: none; min-width: 74px; padding: 10px 8px; border-radius: 12px; background: var(--cor-prova); color: #fff;
+  font-family: 'Fredoka', sans-serif; font-weight: 700; font-size: 1.15rem; text-align: center; letter-spacing: .02em; }
+.reta-prova-reg { color: var(--texto); font-weight: 700; font-size: .92rem; }
+.faltam-prova { display: inline-block; padding: 2px 10px; border-radius: 999px; background: var(--cor-prova, var(--ouro)); color: #fff;
+  font-size: .8rem; font-weight: 800; vertical-align: middle; white-space: nowrap; font-family: 'Nunito', sans-serif; }
+.faltam-prova.passou { background: var(--cartao2); color: var(--texto2); }
+.reta-prova + .reta-prova { margin-top: 0; }
+.cab-prova { border-bottom: 4px solid var(--cor-prova); padding-bottom: 12px; }
+.cab-prova .marca-prova { color: var(--cor-prova); }
+.cab-prova .data-prova { background: color-mix(in srgb, var(--cor-prova) 18%, transparent); color: var(--cor-prova); }
+.escolha-cargo .cargo-reta:hover, .escolha-cargo .cargo-reta.on { border-color: var(--cor-prova, var(--ouro)); }
+.escolha-cargo .cargo-reta.on { background: color-mix(in srgb, var(--cor-prova, var(--ouro)) 16%, transparent); }
+.escolha-cargo .cargo-reta b { color: var(--cor-prova, var(--ouro)); }
+.escolha-cargo .cargo-reta em { background: var(--cor-prova, var(--ouro)); color: #fff; }
+.faixa-prova-topo { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 0 0 14px; padding: 10px 16px; border-radius: 12px;
+  background: var(--cor-prova); color: #fff; }
+.faixa-prova-topo b { font-family: 'Fredoka', sans-serif; font-size: 1.1rem; }
+.faixa-prova-topo .faltam-prova { background: rgba(255,255,255,.22); }
+:root[data-tema="claro"] .cargo-reta { border-color: var(--borda); background: #fff; }
+@media (max-width: 600px) {
+  .reta-prova { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 10px 12px; }
+  .reta-prova .btn { justify-self: end; }
+  .reta-prova .faixa-reta-txt { grid-column: 1 / -1; order: 3; }
+  .reta-prova-sigla { min-width: 0; font-size: 1rem; padding: 8px 12px; }
+  .reta-prova .faixa-reta-txt b { font-size: 1.05rem; }
+  .reta-prova .data-prova, .cab-prova .data-prova { white-space: nowrap; margin: 4px 6px 0 0; }
+}
+
+/* ---------------------------------------------------------------- atalhos no topo da tela de Questões (16/12/2026) */
+.atalhos { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin: 0 0 18px; }
+.atalho { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 14px; border: 1.5px solid var(--borda);
+  background: var(--cartao); color: var(--texto); text-decoration: none; transition: transform .15s, border-color .15s; }
+.atalho:hover { transform: translateY(-2px); border-color: var(--ouro); }
+.atalho-ic { flex: none; width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center;
+  background: color-mix(in srgb, var(--ouro) 18%, transparent); color: var(--ouro); }
+.atalho b { display: block; font-family: 'Fredoka', sans-serif; font-weight: 600; color: var(--ouro); font-size: 1.02rem; }
+.atalho small { color: var(--texto2); font-size: .82rem; }
+:root[data-tema="claro"] .atalho b, :root[data-tema="claro"] .atalho-ic { color: #9A7414; }
+@media (max-width: 600px) { .atalhos { grid-template-columns: 1fr 1fr; gap: 8px; } .atalho { padding: 10px; gap: 8px; } .atalho-ic { width: 34px; height: 34px; } .atalho small { display: none; } }
