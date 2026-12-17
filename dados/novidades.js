@@ -4,6 +4,15 @@
    A tarja aparece para quem ainda não viu a novidade mais recente (marcação guardada no aparelho). */
 window.NOVIDADES = [
   {
+    id: "2026-12-17-0730", data: "2026-12-17", hora: "7h30",
+    t: "Reta Final de Português, Matemática e Informática",
+    p: [
+      "A Reta Final do TRT-8 e do TRT-4 ganhou as matérias de Conhecimentos Gerais, para Analista e Técnico: Língua Portuguesa (8 temas), Matemática e Raciocínio Lógico (5 temas) e Noções de Informática (5 temas).",
+      "Cada vídeo comenta uma questão inédita no padrão da FCC, que também está no site, e mostra no quadro o que pode cair sobre o tema.",
+      "Sai um vídeo por dia em cada matéria, às 8h de Brasília, de 17/12 a 24/12. Antes disso, o tema aparece com o aviso \"Em breve\" e o dia."
+    ]
+  },
+  {
     id: "2026-12-16-2135", data: "2026-12-16", hora: "21h35",
     t: "Português, Matemática e Informática no site, e TRT-23 em breve",
     p: [
