@@ -1,7 +1,7 @@
 /* =====================================================================
    Coisa de Concurseiro · Questões — aplicativo
    ===================================================================== */
-import { criarBackendLocal } from './backend-local.js?v=20261214a';
+import { criarBackendLocal } from './backend-local.js?v=20261216a';
 
 const B = window.BANCO;
 const SITE = window.SITE;
@@ -9,12 +9,16 @@ const MATS = B.materias.map(m => m.id);
 const MAT = Object.fromEntries(B.materias.map(m => [m.id, m]));
 const Q = {};
 B.questoes.forEach((q, i) => { q.i = i; Q[q.id] = q; });
+const TEXTOS = B.textos || {};   // textos de apoio (Português): { id: { t: título, p: [parágrafos], f: fonte } }; a questão aponta com q.tx
 const TOP = {};
 B.materias.forEach(m => m.topicos.forEach(t => { TOP[m.id + ':' + t.n] = t.t; }));
 const ORGAOS = [...new Set(B.questoes.filter(q => q.org).map(q => q.org))].sort((a, b) => a.localeCompare(b, 'pt-BR', { numeric: true }));
 const ANOS = [...new Set(B.questoes.filter(q => q.ano).map(q => q.ano))].sort((a, b) => b - a);
-const SIM_TOTAL = 40;
-/* Simulados por cargo (40 questões cada) */
+/* Simulados por cargo: 40 questões de Conhecimentos Específicos (comp) e, se o aluno quiser,
+   mais 20 de Conhecimentos Gerais (SIM_GERAIS, iguais para os dois cargos, no modelo do TRT-8).
+   Divisão dos Gerais aprovada pelo José em 16/12/2026, a partir das provas de TRT da FCC de 2024 e 2025. */
+const SIM_GERAIS = { LPORT: 8, MATRL: 3, INFO: 3, NLEG: 2, DHUM: 2, DPCD: 2 };
+const PESO_GERAIS = 1, PESO_ESPEC = 2;   // pesos da prova objetiva do TRT-8
 const SIMULADOS = {
   analista: { nome: 'Analista Judiciário – Área Judiciária', curto: 'Analista', comp: { DTRAB: 10, PTRAB: 10, DCIV: 5, PCIV: 5, DADM: 5, DCONST: 5 } },
   tecnico: { nome: 'Técnico Judiciário – Área Administrativa', curto: 'Técnico', comp: { DTRAB: 10, PTRAB: 10, ADMPUB: 10, DCONST: 5, DADM: 5 } }
@@ -32,7 +36,11 @@ const TECNICO_TOPICOS = {
      Noções sobre direitos das pessoas com deficiência é o mesmo para o Analista (cargo 01) e o Técnico (cargo 21). */
   NLEG: null,
   DHUM: null,
-  DPCD: null
+  DPCD: null,
+  /* Língua Portuguesa, Matemática e Raciocínio Lógico e Noções de Informática (16/12/2026): Conhecimentos Gerais dos dois cargos. */
+  LPORT: null,
+  MATRL: null,
+  INFO: null
 };
 const SO_TECNICO = ['ADMPUB'];   // matérias só do Técnico
 /* a questão faz parte do programa do cargo? ('analista' | 'tecnico') */
@@ -442,9 +450,27 @@ const RE_JURIS = /S[úu]m(ula)?\.?\s|S[úu]mula|\bOJ\b|\bOJs\b|STF|STJ|TST|\bTem
 function pilulaOrigem(q) {
   return q.r ? `<span class="pilula p-fcc">${esc(q.o)}</span>` : `<span class="pilula p-inedita">${esc(q.o)}</span>`;
 }
+/* ------------------------------------------------------------------ texto de apoio recolhível
+   Aberto na primeira questão em que o texto aparece nesta visita; recolhido nas seguintes do mesmo texto.
+   O que o aluno abrir ou fechar numa questão fica valendo para ela enquanto a página estiver aberta. */
+const TX_ESTADO = {}, TX_PRIMEIRA = {};
+function textoAberto(q) {
+  if (q.id in TX_ESTADO) return TX_ESTADO[q.id];
+  if (!(q.tx in TX_PRIMEIRA)) TX_PRIMEIRA[q.tx] = q.id;
+  return TX_PRIMEIRA[q.tx] === q.id;
+}
+function textoApoioHTML(q) {
+  const t = q.tx && TEXTOS[q.tx]; if (!t) return '';
+  const aberto = textoAberto(q);
+  return `<div class="texto-apoio ${aberto ? 'aberto' : ''}">
+    <button type="button" class="texto-apoio-cab" data-acao="texto-apoio" aria-expanded="${aberto}">
+      <span class="ic-doc" aria-hidden="true">📄</span><span class="tit">Texto: ${esc(t.t || 'texto de apoio')}</span>
+      <span class="acao">${aberto ? 'Recolher texto' : 'Mostrar texto'}</span><span class="seta" aria-hidden="true">▾</span></button>
+    <div class="texto-apoio-corpo">${(t.p || []).map(x => `<p>${esc(x)}</p>`).join('')}${t.f ? `<p class="fonte">${esc(t.f)}</p>` : ''}</div></div>`;
+}
 function enunciadoHTML(q, riscos = null) {
   // riscos = lista de riscos da questão quando a tesoura está ligada (itens guardados como 'i0', 'i1'…); null = sem tesoura
-  let h = '<div class="enunciado">', itens = [], n = 0;
+  let h = '<div class="enunciado">' + textoApoioHTML(q), itens = [], n = 0;
   const descarregar = () => { if (itens.length) { h += `<div class="itens">${itens.join('')}</div>`; itens = []; } };
   for (const b of q.e) {
     if (Array.isArray(b)) {
@@ -690,9 +716,10 @@ function apagarSimLocal() { try { localStorage.removeItem(chaveSim()); } catch (
 
 /* Sorteio do simulado. O ciclo (sem repetição) é por matéria e vale para os dois cargos.
    tipo: 'analista' | 'tecnico'; soReais: só questões reais da FCC. */
-function sortearSimulado(tipo = 'analista', soReais = false) {
+function compSimulado(tipo, gerais) { return gerais ? { ...SIM_GERAIS, ...SIMULADOS[tipo].comp } : SIMULADOS[tipo].comp; }
+function sortearSimulado(tipo = 'analista', soReais = false, gerais = false) {
   const ciclo = {}, qids = [];
-  for (const [m, n] of Object.entries(SIMULADOS[tipo].comp)) {
+  for (const [m, n] of Object.entries(compSimulado(tipo, gerais && !soReais))) {
     const todos = B.questoes.filter(q => q.m === m && !avisoDe(q.id)).map(q => q.id);   // anuladas e desatualizadas não entram
     let pool = B.questoes.filter(q => q.m === m && !avisoDe(q.id) && doCargo(q, tipo) && (!soReais || q.r)).map(q => q.id);
     if (pool.length < n) pool = todos;   // segurança: nunca acontece com o banco atual
@@ -717,8 +744,21 @@ function sortearSimulado(tipo = 'analista', soReais = false) {
 }
 function pilulasSimulado(s) {
   const t = SIMULADOS[s.tipo || 'analista'];
-  return `<span class="pilula ${s.tipo === 'tecnico' ? 'p-caso' : 'p-juris'}" title="${esc(t.nome)}">${t.curto}</span>${s.reais ? ' <span class="pilula p-fcc" title="Só questões reais da FCC">Só reais</span>' : ''}`;
+  return `<span class="pilula ${s.tipo === 'tecnico' ? 'p-caso' : 'p-juris'}" title="${esc(t.nome)}">${t.curto}</span>${s.gerais ? ' <span class="pilula p-neutra" title="Com 20 questões de Conhecimentos Gerais">+ Gerais</span>' : ''}${s.reais ? ' <span class="pilula p-fcc" title="Só questões reais da FCC">Só reais</span>' : ''}`;
 }
+/* nota do simulado: sem os Gerais, acertos/total; com os Gerais, média ponderada (Gerais peso 1, Específicos peso 2) */
+function partesSim(s) {
+  let ga = 0, gt = 0;
+  if (s.gerais) Object.keys(SIM_GERAIS).forEach(m => { const p = s.porMateria?.[m]; if (p) { ga += p.a; gt += p.t; } });
+  return { ga, gt, ea: s.acertos - ga, et: s.total - gt };
+}
+function notaSim(s) {
+  const { ga, gt, ea, et } = partesSim(s);
+  if (!s.gerais || !gt || !et) return s.acertos / s.total * 10;
+  return ((ga / gt * 10) * PESO_GERAIS + (ea / et * 10) * PESO_ESPEC) / (PESO_GERAIS + PESO_ESPEC);
+}
+const fmtNota = n => n.toFixed(1).replace('.', ',');
+function lerSimGerais() { try { return localStorage.getItem('cdc_sim_gerais') !== '0'; } catch (e) { return true; } }
 async function telaSimulados(c, sub) {
   if (sub[0] === 'fazer') return telaFazerSimulado(c);
   if (sub[0] === 'ver' && sub[1]) return telaVerSimulado(c, sub[1]);
@@ -726,17 +766,19 @@ async function telaSimulados(c, sub) {
   const andamento = lerSimLocal();
   const hist = [...S.simulados].sort((a, b) => (b.criadoEm || b.data) - (a.criadoEm || a.data));
   c.innerHTML = `${faixaDemo()}
-    <div class="cabecalho-pagina"><div><h1>Simulados <span class="marca">de 40 questões</span></h1>
-      <p>Sorteio fechado, no peso da prova do seu cargo. Você só vê a nota e a correção no final.</p></div></div>
+    <div class="cabecalho-pagina"><div><h1>Simulados <span class="marca">no modelo da prova</span></h1>
+      <p>Sorteio fechado, no modelo da prova: 40 questões de Conhecimentos Específicos e, se você quiser, mais 20 de Conhecimentos Gerais. Você só vê a nota e a correção no final.</p></div></div>
     ${andamento ? `<section class="cartao cartao-ouro" style="margin-bottom:16px;display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:center">
-        <div><b>Simulado em andamento</b> ${pilulasSimulado(andamento)}<div class="texto2 pequeno">${Object.keys(andamento.resp || {}).length} de ${SIM_TOTAL} respondidas · começou em ${fmtData(andamento.inicio, true)}</div></div>
+        <div><b>Simulado em andamento</b> ${pilulasSimulado(andamento)}<div class="texto2 pequeno">${Object.keys(andamento.resp || {}).length} de ${andamento.qids.length} respondidas · começou em ${fmtData(andamento.inicio, true)}</div></div>
         <div class="botoes"><button class="btn btn-ouro" data-acao="continuar-sim">Continuar</button><button class="btn btn-texto" data-acao="descartar-sim">Descartar</button></div></section>` : ''}
     <section class="cartao" style="margin-bottom:16px"><h2>Gerar novo simulado</h2>
-      <label class="chk chk-grande"><input type="checkbox" id="sim-reais" ${S.simReais ? 'checked' : ''}><span><b>Só questões reais da FCC</b> <small>(sem as inéditas)</small></span></label>
+      <label class="chk chk-grande"><input type="checkbox" id="sim-gerais" ${S.simGerais ?? lerSimGerais() ? 'checked' : ''}><span><b>Incluir Conhecimentos Gerais</b> <small>(mais 20 questões: Português, Matemática e Raciocínio Lógico, Informática, Legislação, Direitos Humanos e Pessoas com Deficiência)</small></span></label>
+      <label class="chk chk-grande" style="margin-top:6px"><input type="checkbox" id="sim-reais" ${S.simReais ? 'checked' : ''}><span><b>Só questões reais da FCC</b> <small>(sem as inéditas; neste caso, o simulado fica só com os Conhecimentos Específicos, porque as questões de Conhecimentos Gerais do site são inéditas)</small></span></label>
       <div class="grade g2" style="margin-top:14px">
         ${Object.entries(SIMULADOS).map(([k, t]) => `<div class="cartao-sim ${k}">
           <h3>${esc(t.nome)}</h3>
-          <div class="composicao">${Object.entries(t.comp).map(([m, n]) => `<div><span>${esc(MAT[m].nome)}${SO_TECNICO.includes(m) ? ' ' + seloCargo(m, true) : ''}</span><b>${n}</b></div>`).join('')}</div>
+          <div class="composicao comp-gerais"><div class="comp-tit">Conhecimentos Gerais · 20 · peso ${PESO_GERAIS}</div>${Object.entries(SIM_GERAIS).map(([m, n]) => `<div><span>${esc(MAT[m].nome)}</span><b>${n}</b></div>`).join('')}</div>
+          <div class="composicao"><div class="comp-tit">Conhecimentos Específicos · 40 · peso ${PESO_ESPEC}</div>${Object.entries(t.comp).map(([m, n]) => `<div><span>${esc(MAT[m].nome)}${SO_TECNICO.includes(m) ? ' ' + seloCargo(m, true) : ''}</span><b>${n}</b></div>`).join('')}</div>
           ${k === 'tecnico' ? '<p class="texto2 pequeno" style="margin:8px 0 0">Só entram os assuntos do programa do Técnico no edital.</p>' : ''}
           <button class="btn btn-ouro" style="width:100%;margin-top:12px" data-acao="iniciar-sim" data-tipo="${k}" ${andamento ? 'disabled title="Termine ou descarte o simulado em andamento"' : ''}>Gerar simulado de ${t.curto}</button></div>`).join('')}
       </div>
@@ -744,7 +786,7 @@ async function telaSimulados(c, sub) {
     </section>
     <div class="grade g2">
       <section class="cartao" style="grid-column:1/-1"><h2>Ciclo de sorteio</h2>
-        <div class="barras">${MATS.filter(m => Object.values(SIMULADOS).some(t => m in t.comp)).map(m => {   // só as matérias que entram em algum simulado
+        <div class="barras">${MATS.filter(m => m in SIM_GERAIS || Object.values(SIMULADOS).some(t => m in t.comp)).map(m => {   // só as matérias que entram em algum simulado
           const tot = B.questoes.filter(q => q.m === m).length;
           const us = (S.doc.ciclo?.[m] || []).length;
           return `<div class="barra-linha"><span class="nome">${esc(MAT[m].curto)}</span><div class="barra" title="${us} de ${tot} já sorteadas no ciclo atual"><i class="ok" style="width:${pct(us, tot)}%;background:var(--ouro);border-radius:4px"></i></div><span class="num">${us}/${tot}<small>já saíram</small></span></div>`;
@@ -752,17 +794,18 @@ async function telaSimulados(c, sub) {
     </div>
     <section class="cartao" style="margin-top:16px"><h2>Histórico de simulados</h2>
       ${hist.length ? `<div class="rolagem"><table class="tabela"><thead><tr><th>Data</th><th>Simulado</th><th class="num">Nota</th><th class="num">Acertos</th><th class="num some-cel">Tempo</th><th class="some-cel">Por matéria</th><th></th></tr></thead><tbody>
-      ${hist.map(s => `<tr><td>${fmtData(s.data, true)}</td><td>${pilulasSimulado(s)}</td><td class="num"><b>${(s.acertos / s.total * 10).toFixed(1).replace('.', ',')}</b></td><td class="num">${s.acertos}/${s.total}</td><td class="num some-cel">${fmtTempo(s.tempo)}</td>
+      ${hist.map(s => `<tr><td>${fmtData(s.data, true)}</td><td>${pilulasSimulado(s)}</td><td class="num"><b>${fmtNota(notaSim(s))}</b></td><td class="num">${s.acertos}/${s.total}</td><td class="num some-cel">${fmtTempo(s.tempo)}</td>
         <td class="some-cel">${MATS.map(m => s.porMateria?.[m] ? `<span class="pilula p-neutra" style="margin:2px" title="${esc(MAT[m].nome)}">${esc(MAT[m].curto)} ${s.porMateria[m].a}/${s.porMateria[m].t}</span>` : '').join('')}</td>
         <td><button class="btn btn-peq" data-acao="ver-sim" data-id="${s.id}">Correção</button></td></tr>`).join('')}
       </tbody></table></div>` : '<div class="vazio">Você ainda não fez nenhum simulado.<span class="dica">que tal o primeiro hoje?</span></div>'}
     </section>${rodape()}`;
 }
-async function iniciarSimulado(tipo, soReais) {
-  const { qids, ciclo } = sortearSimulado(tipo, soReais);
+async function iniciarSimulado(tipo, soReais, gerais) {
+  const comGerais = !!gerais && !soReais;
+  const { qids, ciclo } = sortearSimulado(tipo, soReais, comGerais);
   Object.keys(ciclo).forEach(m => { S.doc.ciclo[m] = ciclo[m]; });
   enfileirar({ r: {}, dias: {}, pcAdd: {}, peAdd: {}, ciclo });
-  S.sim = { qids, resp: {}, i: 0, inicio: Date.now(), tipo, reais: !!soReais };
+  S.sim = { qids, resp: {}, i: 0, inicio: Date.now(), tipo, reais: !!soReais, gerais: comGerais };
   salvarSimLocal();
   ir('#/simulados/fazer');
 }
@@ -774,10 +817,10 @@ function telaFazerSimulado(c) {
   const nResp = Object.keys(s.resp).length;
   c.innerHTML = `<div class="sim-layout">
     <div>
-      <div class="q-barra"><h2 style="margin:0">Simulado ${SIMULADOS[s.tipo || 'analista'].curto} · ${esc(MAT[q.m].nome)}</h2><span class="texto2">${nResp} de ${SIM_TOTAL} respondidas</span></div>
-      ${questaoHTML(q, { num: s.i + 1, total: SIM_TOTAL, marcada: s.resp[q.id] ?? null, respondida: false, modo: 'simulado' })}
+      <div class="q-barra"><h2 style="margin:0">Simulado ${SIMULADOS[s.tipo || 'analista'].curto} · ${esc(MAT[q.m].nome)}</h2><span class="texto2">${nResp} de ${s.qids.length} respondidas</span></div>
+      ${questaoHTML(q, { num: s.i + 1, total: s.qids.length, marcada: s.resp[q.id] ?? null, respondida: false, modo: 'simulado' })}
       <div class="q-acoes"><div class="navq"><button class="btn" data-acao="sim-nav" data-d="-1" ${s.i === 0 ? 'disabled' : ''}>← Anterior</button>
-        <button class="btn" data-acao="sim-nav" data-d="1" ${s.i === SIM_TOTAL - 1 ? 'disabled' : ''}>Próxima →</button></div>
+        <button class="btn" data-acao="sim-nav" data-d="1" ${s.i === s.qids.length - 1 ? 'disabled' : ''}>Próxima →</button></div>
         <button class="btn btn-ouro" data-acao="sim-finalizar">Finalizar simulado</button></div>
     </div>
     <aside class="sim-lado">
@@ -790,7 +833,7 @@ function telaFazerSimulado(c) {
 }
 async function finalizarSimulado() {
   const s = S.sim;
-  const faltam = SIM_TOTAL - Object.keys(s.resp).length;
+  const faltam = s.qids.length - Object.keys(s.resp).length;
   const ok = await confirmar('Finalizar o simulado?', faltam ? `Ainda há <b>${faltam}</b> ${faltam === 1 ? 'questão' : 'questões'} sem resposta, que contarão como erro.` : 'Todas as questões foram respondidas. Depois de finalizar, não dá para mudar as respostas.', 'Finalizar e ver a nota');
   if (!ok) return;
   clearInterval(S.simTimer); S.simTimer = null;
@@ -805,7 +848,8 @@ async function finalizarSimulado() {
   });
   registrarRespostas(s.qids.filter(id => s.resp[id] != null).map(id => ({ id, alt: s.resp[id] })));
   limparRiscos(s.qids);
-  const dados = { data: Date.now(), acertos, total: SIM_TOTAL, tempo, porMateria, qids: s.qids, resp: s.qids.map(id => s.resp[id] ?? -1), tipo: s.tipo || 'analista', reais: !!s.reais };
+  const dados = { data: Date.now(), acertos, total: s.qids.length, tempo, porMateria, qids: s.qids, resp: s.qids.map(id => s.resp[id] ?? -1), tipo: s.tipo || 'analista', reais: !!s.reais };
+  if (s.gerais) dados.gerais = true;
   gaEvento('simulado_concluido', { acertos });
   try {
     const sid = await S.backend.salvarSimulado(dados);
@@ -828,10 +872,12 @@ async function telaVerSimulado(c, sid) {
   const lista = soErr ? itens.filter(x => x.alt !== Q[x.id].g) : itens;
   c.innerHTML = `<div class="cabecalho-pagina"><div><h1>Simulado de <span class="marca">${fmtData(s.data, true)}</span></h1><p>${pilulasSimulado(s)} · Tempo: ${fmtTempo(s.tempo)}</p></div>
       <div class="botoes"><button class="btn" data-acao="voltar-sims">← Simulados</button></div></div>
-    <div class="grade g4"><div class="stat ouro"><div class="rot">Nota</div><div class="val">${(s.acertos / s.total * 10).toFixed(1).replace('.', ',')}<small> / 10</small></div></div>
+    <div class="grade g4"><div class="stat ouro"><div class="rot">${s.gerais ? 'Nota (pesos do TRT-8)' : 'Nota'}</div><div class="val">${fmtNota(notaSim(s))}<small> / 10</small></div></div>
       <div class="stat ok"><div class="rot">Acertos</div><div class="val">${s.acertos}<small> / ${s.total}</small></div></div>
       <div class="stat err"><div class="rot">Erros</div><div class="val">${s.total - s.acertos}</div></div>
       <div class="stat"><div class="rot">Tempo</div><div class="val">${fmtTempo(s.tempo)}</div></div></div>
+    ${s.gerais ? (() => { const p = partesSim(s); return `<div class="grade g2" style="margin-top:16px"><div class="stat"><div class="rot">Conhecimentos Gerais · peso ${PESO_GERAIS}</div><div class="val">${fmtNota(p.ga / p.gt * 10)}<small> · ${p.ga}/${p.gt} acertos</small></div></div><div class="stat"><div class="rot">Conhecimentos Específicos · peso ${PESO_ESPEC}</div><div class="val">${fmtNota(p.ea / p.et * 10)}<small> · ${p.ea}/${p.et} acertos</small></div></div></div>
+      <p class="texto2 pequeno" style="margin:8px 0 0">Nota final = (Gerais × ${PESO_GERAIS} + Específicos × ${PESO_ESPEC}) ÷ ${PESO_GERAIS + PESO_ESPEC}, como na prova objetiva do TRT-8. Português, Matemática e Informática são questões inéditas no padrão FCC.</p>`; })() : ''}
     <section class="cartao" style="margin-top:16px"><h2>Acertos por matéria</h2>
       <div class="legenda"><span style="--c:var(--verde)">Acertos</span><span style="--c:var(--verm)">Erros</span></div>
       <div class="barras">${MATS.filter(m => s.porMateria?.[m]).map(m => { const p = s.porMateria[m]; return barraLinha(MAT[m].nome, p.a, p.t); }).join('')}</div></section>
@@ -973,7 +1019,7 @@ async function imprimirCaderno(cad, formato) {
     if (g && g.ch === ch) g.fim = k + 1; else grupos.push({ ch, m: q.m, tp: q.tp, ini: k + 1, fim: k + 1 });
   });
   let sum = '<table>';
-  let matAnt = null;
+  let matAnt = null, txAnt = null;
   grupos.forEach(g => {
     if (g.m !== matAnt) { sum += `<tr class="mat"><td colspan="3">${esc(MAT[g.m].nome)}</td></tr>`; matAnt = g.m; }
     sum += `<tr><td class="n">${g.tp}.</td><td>${esc(TOP[g.ch])}</td><td class="q">${g.ini === g.fim ? `Questão ${g.ini}` : `Questões ${g.ini} a ${g.fim}`}</td></tr>`;
@@ -990,6 +1036,8 @@ async function imprimirCaderno(cad, formato) {
       let h = `<div class="pr-q"><div class="pr-q-cab"><b>Questão ${n}</b><span class="pr-tag ${q.r ? '' : 'ined'}">${esc(q.o)}</span></div>`;
       const av = avisoDe(q.id);
       if (av) h += `<div class="pr-aviso" style="border:1.5pt solid #B9302A;border-radius:6px;padding:4px 8px;margin:4px 0 6px;font-size:9pt;color:#7A1F1A"><b>Questão ${av.t === 'anulada' ? 'anulada' : 'desatualizada'}:</b> ${esc(av.n || TEXTO_AVISO[av.t])}</div>`;
+      if (q.tx && TEXTOS[q.tx] && q.tx !== txAnt) { const t = TEXTOS[q.tx]; h += `<div class="pr-texto">${t.t ? `<div class="pr-texto-tit">${esc(t.t)}</div>` : ''}${(t.p || []).map(x => `<p>${esc(x)}</p>`).join('')}${t.f ? `<p class="pr-texto-fonte">${esc(t.f)}</p>` : ''}</div>`; }
+      txAnt = q.tx || null;
       let itens = '';
       const desc = () => { if (itens) { h += `<div class="pr-itens">${itens}</div>`; itens = ''; } };
       q.e.forEach(b => { if (Array.isArray(b)) itens += `<div class="pr-item"><b>${esc(b[0])}</b><span>${esc(b[1])}</span></div>`; else { desc(); h += `<p>${esc(b)}</p>`; } });
@@ -2034,6 +2082,12 @@ const ACOES = {
     telaResolver($('#conteudo'));
     $('.resultado')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
   },
+  'texto-apoio': (el) => {
+    const art = el.closest('[data-qid]'); const caixa = el.closest('.texto-apoio'); if (!art || !caixa) return;
+    const aberto = !caixa.classList.contains('aberto');
+    caixa.classList.toggle('aberto', aberto); TX_ESTADO[art.dataset.qid] = aberto;
+    el.setAttribute('aria-expanded', aberto); $('.acao', el).textContent = aberto ? 'Recolher texto' : 'Mostrar texto';
+  },
   'riscar-item': (el) => {
     // riscar um item (I, II, III…) só tacha o texto; não mexe na alternativa marcada
     const art = el.closest('[data-qid]'); const id = art.dataset.qid; const k = el.dataset.item;
@@ -2075,10 +2129,14 @@ const ACOES = {
   },
   'add-caderno': (el) => escolherCaderno(el.dataset.id),
   // simulados
-  'iniciar-sim': (el) => { S.simReais = !!$('#sim-reais')?.checked; iniciarSimulado(el.dataset.tipo || 'analista', S.simReais); },
+  'iniciar-sim': (el) => {
+    S.simReais = !!$('#sim-reais')?.checked; S.simGerais = !!$('#sim-gerais')?.checked;
+    try { localStorage.setItem('cdc_sim_gerais', S.simGerais ? '1' : '0'); } catch (e) { }
+    iniciarSimulado(el.dataset.tipo || 'analista', S.simReais, S.simGerais);
+  },
   'continuar-sim': () => { S.sim = lerSimLocal(); ir('#/simulados/fazer'); },
   'descartar-sim': async () => { if (await confirmar('Descartar o simulado?', 'As respostas deste simulado em andamento serão perdidas.', 'Descartar', true)) { if (S.sim || lerSimLocal()) limparRiscos((S.sim || lerSimLocal()).qids || []); S.sim = null; apagarSimLocal(); render(); } },
-  'sim-nav': (el) => { S.sim.i = Math.min(SIM_TOTAL - 1, Math.max(0, S.sim.i + +el.dataset.d)); salvarSimLocal(); telaFazerSimulado($('#conteudo')); topo(); },
+  'sim-nav': (el) => { S.sim.i = Math.min(S.sim.qids.length - 1, Math.max(0, S.sim.i + +el.dataset.d)); salvarSimLocal(); telaFazerSimulado($('#conteudo')); topo(); },
   'sim-ir': (el) => { S.sim.i = +el.dataset.k; salvarSimLocal(); telaFazerSimulado($('#conteudo')); topo(); },
   'sim-finalizar': () => finalizarSimulado(),
   'ver-sim': (el) => { S.simSoErradas = false; ir('#/simulados/ver/' + el.dataset.id); },
@@ -2952,7 +3010,7 @@ async function iniciar() {
   const cfg = window.FIREBASE_CONFIG || {};
   if (cfg.apiKey && cfg.projectId) {
     try {
-      const { criarBackendFirebase } = await import('./backend-firebase.js?v=20261214a');
+      const { criarBackendFirebase } = await import('./backend-firebase.js?v=20261216a');
       S.backend = criarBackendFirebase(cfg);
     } catch (e) {
       console.error('Falha ao iniciar o Firebase', e);

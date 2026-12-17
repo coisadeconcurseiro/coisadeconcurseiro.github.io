@@ -6,7 +6,7 @@
    com sal, apenas para simular o login.
    ===================================================================== */
 const CHAVE = 'cdc_demo_v1';
-const MATS = ['DTRAB', 'PTRAB', 'DCIV', 'PCIV', 'DADM', 'DCONST', 'ADMPUB', 'NLEG', 'DHUM', 'DPCD'];   // igual a mats() do firestore.rules
+const MATS = ['DTRAB', 'PTRAB', 'DCIV', 'PCIV', 'DADM', 'DCONST', 'ADMPUB', 'NLEG', 'DHUM', 'DPCD', 'LPORT', 'MATRL', 'INFO'];   // igual a mats() do firestore.rules
 
 function ler() {
   const vazio = () => ({ contas: {}, docs: {}, nomes: {}, ranking: {}, cadernos: {}, simulados: {}, sessao: null });
