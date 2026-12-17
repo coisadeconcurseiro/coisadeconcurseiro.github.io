@@ -163,6 +163,7 @@ const IC = {
   ranking: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M8 21V11H3v10zM15 21V5h-6v16zM21 21v-7h-6v7z"/></svg>',
   conta: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>',
   contato: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/></svg>',
+  novidades: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.4 5.2 5.6.6-4.2 3.8 1.2 5.6L12 15.4 7 18.2l1.2-5.6L4 8.8l5.6-.6z"/></svg>',
   admin: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 2l8 3v6c0 5-3.5 9-8 11-4.5-2-8-6-8-11V5z"/><path d="M9 12l2 2 4-4"/></svg>',
   yt: '<svg viewBox="0 0 24 24" width="20" height="20"><rect x="2" y="5" width="20" height="14" rx="4" fill="currentColor"/><path d="M10 9v6l5-3z" fill="#0E2449"/></svg>',
   sol: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5 19 19M5 19l1.5-1.5M17.5 6.5 19 5"/></svg>',
@@ -553,12 +554,13 @@ function questaoHTML(q, { num, total, marcada = null, respondida = false, modo =
 const TUTORIAL_YT = 'gZjjQioF_qQ';   // vídeo "tutorial completo do site" no canal (troque aqui se gravar outro)
 const ROTAS = [
   ['questoes', 'Questões', IC.questoes], ['reta', 'Reta Final', IC.reta, '#/aulas/reta'], ['aulas', 'Videoaulas', IC.aulas], ['discursiva', 'Curso de Discursiva', IC.disc, '#/aulas/discursiva'], ['cronograma', 'Cronograma', IC.crono], ['simulados', 'Simulados', IC.simulados], ['cadernos', 'Meus cadernos', IC.cadernos],
-  ['raio-x', 'Raio-X', IC.raiox], ['ranking', 'Ranking', IC.ranking], ['contato', 'Fale comigo', IC.contato], ['tutorial', 'Como usar o site', IC.tutorial], ['conta', 'Minha conta', IC.conta]
+  ['raio-x', 'Raio-X', IC.raiox], ['ranking', 'Ranking', IC.ranking], ['contato', 'Fale comigo', IC.contato], ['tutorial', 'Como usar o site', IC.tutorial], ['novidades', 'Novidades', IC.novidades], ['conta', 'Minha conta', IC.conta]
 ];
 const ehAdmin = () => !!(S.user && window.ADMIN_UID && S.user.uid === window.ADMIN_UID);
 function rotas() { return ehAdmin() ? [...ROTAS, ['admin', 'Administrador', IC.admin]] : ROTAS; }
 function seloMenu(r) {
   if (r === 'contato' && S.respostasNovas) return `<span class="selo-menu">${S.respostasNovas}</span>`;
+  if (r === 'novidades' && novidadeNaoVista()) return `<span class="selo-menu selo-novo">novo</span>`;
   if (r === 'admin' && S.naoLidas) return `<span class="selo-menu">${S.naoLidas}</span>`;
   return '';
 }
@@ -592,6 +594,33 @@ function desenharMenu() {
 }
 function fecharMenuMobile() { $('#menu').classList.remove('aberto'); $('#veu').classList.remove('aberto'); }
 
+/* ------------------------------------------------------------------ novidades
+   Lista em dados/novidades.js (a mais nova primeiro). "Já vi" fica no aparelho (localStorage cdc_novidade_vista). */
+const NOVIDADES = window.NOVIDADES || [];
+function novidadeVista() { try { return localStorage.getItem('cdc_novidade_vista') || ''; } catch (e) { return ''; } }
+function novidadeNaoVista() { return NOVIDADES.length && novidadeVista() !== NOVIDADES[0].id ? NOVIDADES[0] : null; }
+function marcarNovidadeVista() { if (!NOVIDADES.length) return; try { localStorage.setItem('cdc_novidade_vista', NOVIDADES[0].id); } catch (e) { } }
+function dataNovidade(n) { const [a, m, d] = n.data.split('-'); return `${d}/${m}/${a}${n.hora ? ', ' + n.hora : ''}`; }
+function faixaNovidade() {
+  const n = novidadeNaoVista(); if (!n) return '';
+  return `<div class="faixa-novidade" role="status"><span class="fn-ic">${IC.novidades}</span>
+    <span class="fn-txt"><b>Novidade de ${dataNovidade(n)}:</b> ${esc(n.t)}. <a href="#/novidades">Ver as novidades</a></span>
+    <button class="fn-fechar" data-acao="fechar-novidade" aria-label="Fechar aviso de novidade" title="Fechar">✕</button></div>`;
+}
+function telaNovidades(c) {
+  const antes = novidadeVista();
+  marcarNovidadeVista(); desenharMenu();
+  c.innerHTML = `<div class="cabecalho-pagina"><div><h1><span class="marca">Novidades</span> do site</h1>
+      <p>O que foi acrescentado ou melhorado, da atualização mais recente para a mais antiga.</p></div></div>
+    <div class="lista-novidades">${NOVIDADES.length ? NOVIDADES.map((n, i) => {
+      const nova = i === 0 && antes !== n.id;
+      return `<article class="cartao novidade${nova ? ' novidade-nova' : ''}">
+        <div class="nov-data">${dataNovidade(n)}${nova ? ' <span class="selo-novo">novo</span>' : ''}</div>
+        <h2>${esc(n.t)}</h2><ul>${n.p.map(x => `<li>${esc(x)}</li>`).join('')}</ul></article>`;
+    }).join('') : '<div class="cartao"><p>Nenhuma novidade por enquanto.</p></div>'}</div>`;
+  topo();
+}
+
 /* ------------------------------------------------------------------ roteador */
 function rodape() {
   return `<footer class="rodape-site"><span>© ${new Date().getFullYear()} ${esc(SITE.nome)} · ${esc(SITE.projeto)}</span><span>${esc(SITE.aviso)}</span><a href="${SITE.canal}" target="_blank" rel="noopener">${esc(SITE.canalNome)}</a></footer>`;
@@ -608,11 +637,16 @@ async function render() {
   fecharMenuMobile();
   const c = $('#conteudo');
   gaPagina('/' + rota);
-  const telas = { questoes: telaQuestoes, aulas: telaAulas, cronograma: telaCronograma, simulados: telaSimulados, cadernos: telaCadernos, 'raio-x': telaRaioX, ranking: telaRanking, conta: telaConta, contato: telaContato, tutorial: telaTutorial, admin: telaAdmin };
+  const telas = { questoes: telaQuestoes, aulas: telaAulas, cronograma: telaCronograma, simulados: telaSimulados, cadernos: telaCadernos, 'raio-x': telaRaioX, ranking: telaRanking, conta: telaConta, contato: telaContato, tutorial: telaTutorial, novidades: telaNovidades, admin: telaAdmin };
   const mob = $('.topo-mobile > span:last-child'); if (mob) { mob.setAttribute('data-online', ''); mob.innerHTML = pilulaOnline(); }
   const f = telas[rota] || telaQuestoes;
-  try { await f(c, partes.slice(1)); }
+  if (S.deAtalho && !location.hash.startsWith(S.deAtalho)) S.deAtalho = null;
+  try { await f(c, partes.slice(1)); botaoVoltarQuestoes(c); }
   catch (e) { console.error(e); c.innerHTML = `<div class="cartao"><h2>Algo deu errado</h2><p>${esc(e.message || e)}</p><button class="btn" onclick="location.reload()">Recarregar</button></div>`; }
+}
+function botaoVoltarQuestoes(c) {
+  if (!S.deAtalho || location.hash.startsWith('#/simulados/fazer') || c.querySelector('.voltar-questoes')) return;
+  c.insertAdjacentHTML('afterbegin', `<a class="voltar-questoes" href="#/questoes">← Voltar para Questões</a>`);
 }
 function ir(h) { if (location.hash === h) render(); else location.hash = h; }
 function topo() { window.scrollTo({ top: 0, behavior: 'instant' in window ? 'instant' : 'auto' }); $('#conteudo').focus({ preventScroll: true }); }
@@ -622,12 +656,12 @@ function topo() { window.scrollTo({ top: 0, behavior: 'instant' in window ? 'ins
 function atalhosSite() {
   const nAulas = ORDEM_AULAS.reduce((t, x) => t + (MAT[x] ? listaAulas(x).length : 0), 0);
   const nDisc = window.DISCURSIVA ? retaItens('DISC').length - 1 : 0;
-  const a = (href, ic, t, sub) => `<a class="atalho" href="${href}"><span class="atalho-ic">${ic}</span><span><b>${t}</b><small>${sub}</small></span></a>`;
+  const a = (href, ic, t, sub) => `<a class="atalho" href="${href}" data-atalho="${href}"><span class="atalho-ic">${ic}</span><span><b>${t}</b><small>${sub}</small></span></a>`;
   return `<nav class="atalhos" aria-label="Atalhos do site">
     ${a('#/aulas', IC.aulas, 'Videoaulas', `${num(nAulas)} aulas das matérias`)}
     ${a('#/aulas/reta', IC.reta, 'Reta Final', RETA_PROVAS.map(pv => pv.nome).join(' · '))}
     ${nDisc ? a('#/aulas/discursiva', IC.disc, 'Curso de Discursiva', `${nDisc} estudos de caso`) : ''}
-    ${a('#/simulados', IC.simulados, 'Simulados', '40 questões no peso da prova')}
+    ${a('#/simulados', IC.simulados, 'Simulados', '40 ou 60 questões, no peso da prova')}
   </nav>`;
 }
 async function telaQuestoes(c, sub) {
@@ -638,6 +672,7 @@ async function telaQuestoes(c, sub) {
     <div class="cabecalho-pagina"><div><h1>Resolver <span class="marca">questões</span></h1>
       <p>${num(B.questoes.length)} questões comentadas, alternativa por alternativa, nos ${TOTAL_TOPICOS} tópicos do edital.</p></div>
       <span class="dica">${totalResp ? `você já resolveu ${num(totalResp)} questões diferentes!` : 'comece por um tópico que caiu na aula de hoje :)'}</span></div>
+    ${faixaNovidade()}
     ${atalhosSite()}
     ${S.pratica ? `<div class="cartao cartao-ouro" style="margin-bottom:16px;display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:center">
         <div><b>${esc(S.pratica.titulo)}</b><div class="texto2 pequeno">Questão ${S.pratica.i + 1} de ${S.pratica.ids.length} · ${Object.keys(S.pratica.resp).length} respondidas</div></div>
@@ -1495,6 +1530,8 @@ function listaTela() {
 const RETA_PROVAS = [
   { p: '8', nome: 'TRT-8', data: '17/01/2027', iso: '2027-01-17', reg: '8ª Região · Pará e Amapá', cor: '#2FA36B' },
   { p: '4', nome: 'TRT-4', data: '31/01/2027', iso: '2027-01-31', reg: '4ª Região · Rio Grande do Sul', cor: '#C2456A' },
+  /* emBreve: aparece o cartão com o aviso, sem abrir (ainda não há vídeos). Para liberar, apague emBreve e acrescente as matérias com "23" em provas no dados/reta.js. */
+  { p: '23', nome: 'TRT-23', data: '16/05/2027', iso: '2027-05-16', reg: '23ª Região · Mato Grosso', cor: '#3F86C9', emBreve: 'Edital publicado. Inscrições de 11/01 a 12/02/2027; prova em Cuiabá (Técnico de manhã, Analista à tarde). A Reta Final do TRT-23 chega em breve aqui no site.' },
 ];
 /* dias que faltam até a prova (pelo dia de Brasília) */
 function diasAteProva(iso) {
@@ -1511,6 +1548,10 @@ function retaProva(p) { return RETA_PROVAS.find(x => x.p === p) || null; }
 function retaMatsDe(p, cg) { return retaMats().filter(mt => mt.provas.includes(p) && (!cg || mt.cargos.includes(cg))); }
 function retaCargoSalvo() { try { const v = localStorage.getItem('cdc_reta_cargo'); return v === 'a' || v === 't' ? v : ''; } catch (e) { return ''; } }
 function cartaoRetaProva(pv) {
+  if (pv.emBreve) return `<div class="cartao faixa-reta reta-prova reta-embreve" style="--cor-prova:${pv.cor}">
+      <span class="reta-prova-sigla">${esc(pv.nome)}</span>
+      <span class="faixa-reta-txt"><b>Reta Final ${pv.nome} <span class="data-prova">Prova: ${pv.data}</span> ${seloFaltam(pv)}</b><span class="reta-prova-reg">${esc(pv.reg)} · banca FCC</span><small>${esc(pv.emBreve)}</small></span>
+      <span class="selo-embreve">Em breve</span></div>`;
   const l = retaMatsDe(pv.p).flatMap(mt => retaItens(mt.k)); const lb = l.filter(a => a.lib).length;
   return `<a class="cartao faixa-reta reta-prova" style="--cor-prova:${pv.cor}" href="#/aulas/reta/${pv.p}">
       <span class="reta-prova-sigla">${esc(pv.nome)}</span>
@@ -1522,6 +1563,7 @@ function telaReta(c, partes) {
   // links antigos (#/aulas/reta/DT) continuam abrindo a matéria
   if (p && !retaProva(p) && retaMats().some(x => x.k === p)) return telaRetaMateria(c, p);
   const pv = retaProva(p);
+  if (pv && pv.emBreve) { location.hash = '#/aulas/reta'; return; }
   if (!pv) {   // escolher a prova
     c.innerHTML = `${faixaDemo()}
       <div class="cabecalho-pagina"><div><h1>Reta <span class="marca">Final</span></h1>
@@ -2044,6 +2086,7 @@ const ACOES = {
     caixa.innerHTML = caixa._original || '';
   },
   'tema': () => alternarTema(),
+  'fechar-novidade': () => { marcarNovidadeVista(); $$('.faixa-novidade').forEach(el => el.remove()); desenharMenu(); },
   'ms-limpar': (el) => { const ms = el.closest('[data-ms]'); $$('input', ms).forEach(i => { i.checked = false; }); ms.querySelector('input')?.dispatchEvent(new Event('change', { bubbles: true })); },
   'ms-ok': (el) => { el.closest('details').open = false; },
   'limpar-filtros': (el) => { S.filtros[el.dataset.chave] = filtrosPadrao(); render(); },
@@ -2262,6 +2305,8 @@ document.addEventListener('click', e => {
   const f = ACOES[el.dataset.acao];
   if (f) { e.preventDefault(); Promise.resolve(f(el, e)).catch(err => { console.error(err); toast(msgErro(err), 'erro'); }); }
 });
+/* atalhos do topo de Questões: lembra de onde o aluno veio, para mostrar "Voltar para Questões" */
+document.addEventListener('click', e => { const a = e.target.closest('[data-atalho]'); if (a) S.deAtalho = a.dataset.atalho; else if (e.target.closest('#menu a')) S.deAtalho = null; }, true);
 document.addEventListener('change', aoMudarFiltro);
 document.addEventListener('change', e => {
   const f = e.target.closest('.crono-form'); if (!f) return;
@@ -2315,7 +2360,7 @@ function telaLogin(aba = 'entrar') {
       <ul>
         <li><span class="selo-check">✓</span><span><b>Videoaulas das matérias</b>, com a Reta Final, o Curso de Discursiva e um cronograma de estudo.</span></li>
         <li><span class="selo-check">✓</span><span><b>${num(B.questoes.length)} questões</b> comentadas alternativa por alternativa, nos ${TOTAL_TOPICOS} tópicos do edital.</span></li>
-        <li><span class="selo-check">✓</span><span><b>Simulados de 40 questões</b> no peso da prova, sem repetir até acabar o banco.</span></li>
+        <li><span class="selo-check">✓</span><span><b>Simulados no modelo da prova</b>: 40 questões de Específicos e, se quiser, mais 20 de Conhecimentos Gerais, sem repetir até acabar o banco.</span></li>
         <li><span class="selo-check">✓</span><span><b>Cadernos para imprimir</b> ou salvar em PDF, para responder ou já comentados.</span></li>
         <li><span class="selo-check">✓</span><span><b>Raio-X e ranking</b> para ver onde revisar e acompanhar a turma.</span></li>
       </ul>
