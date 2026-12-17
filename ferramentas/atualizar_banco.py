@@ -146,10 +146,12 @@ def parse(code, name, f):
 NOMES = {'Direito do Trabalho': 'DTRAB', 'Direito Processual do Trabalho': 'PTRAB', 'Direito Civil': 'DCIV',
          'Direito Processual Civil': 'PCIV', 'Direito Administrativo': 'DADM', 'Direito Constitucional': 'DCONST',
          'Noções de Administração Pública': 'ADMPUB', 'Noções de Legislação': 'NLEG',
-         'Noções de Direitos Humanos': 'DHUM', 'Noções sobre Direitos das Pessoas com Deficiência': 'DPCD'}
+         'Noções de Direitos Humanos': 'DHUM', 'Noções sobre Direitos das Pessoas com Deficiência': 'DPCD',
+         'Língua Portuguesa': 'LPORT', 'Matemática e Raciocínio Lógico': 'MATRL', 'Noções de Informática': 'INFO'}
 CURTO = {'DTRAB': 'D. Trabalho', 'PTRAB': 'Proc. Trabalho', 'DCIV': 'D. Civil', 'PCIV': 'Proc. Civil', 'DADM': 'D. Administrativo', 'DCONST': 'D. Constitucional', 'ADMPUB': 'Adm. Pública',
-         'NLEG': 'Legislação', 'DHUM': 'D. Humanos', 'DPCD': 'Pessoas c/ Deficiência'}
-ORDEM = ['DTRAB', 'PTRAB', 'DCIV', 'PCIV', 'DADM', 'DCONST', 'ADMPUB', 'NLEG', 'DHUM', 'DPCD']
+         'NLEG': 'Legislação', 'DHUM': 'D. Humanos', 'DPCD': 'Pessoas c/ Deficiência',
+         'LPORT': 'Português', 'MATRL': 'Matemática e RL', 'INFO': 'Informática'}
+ORDEM = ['DTRAB', 'PTRAB', 'DCIV', 'PCIV', 'DADM', 'DCONST', 'ADMPUB', 'NLEG', 'DHUM', 'DPCD', 'LPORT', 'MATRL', 'INFO']
 
 def norm_orgao(o):
     o = o.replace('‑', '-')
@@ -242,6 +244,7 @@ def main():
     # ordem do banco: matéria › tópico do edital › código (as questões novas ficam junto das antigas do mesmo tópico)
     qs = sorted(por_id.values(), key=lambda r: (ORDEM.index(r['m']), int(r['tp']), int(r['id'].rsplit('-', 1)[1])))
     out = dict(versao=datetime.date.today().isoformat(), materias=[mats[m] for m in ORDEM if m in mats], questoes=qs)
+    if banco.get('textos'): out['textos'] = banco['textos']   # textos de apoio de Português (16/12/2026): mantidos como estão
     js = '/* Banco de questões – gerado a partir dos cadernos comentados. Não edite à mão; veja ATUALIZAR_BANCO.md */\nwindow.BANCO = ' + json.dumps(out, ensure_ascii=False, separators=(',', ':')) + ';\n'
     open(a.banco, 'w', encoding='utf-8').write(js)
     print('\n'.join(relatorio)); print(f'Total no banco: {len(qs)} questões. Arquivo salvo: {a.banco}')
