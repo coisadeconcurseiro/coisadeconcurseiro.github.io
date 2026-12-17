@@ -653,13 +653,19 @@ function topo() { window.scrollTo({ top: 0, behavior: 'instant' in window ? 'ins
 
 /* ================================================================== QUESTÕES */
 /* faixa de atalhos no topo da tela de Questões: mostra logo tudo o que o site tem */
+/* texto curto do atalho da Reta Final: conta os tribunais sozinho (ex.: "3 tribunais · 1 em breve") */
+function textoRetaAtalho() {
+  const n = RETA_PROVAS.length, breve = RETA_PROVAS.filter(pv => pv.emBreve).length;
+  const trib = `${n} ${n === 1 ? 'tribunal' : 'tribunais'}`;
+  return breve ? `${trib} · ${breve} em breve` : `${trib} ${n === 1 ? 'disponível' : 'disponíveis'}`;
+}
 function atalhosSite() {
   const nAulas = ORDEM_AULAS.reduce((t, x) => t + (MAT[x] ? listaAulas(x).length : 0), 0);
   const nDisc = window.DISCURSIVA ? retaItens('DISC').length - 1 : 0;
   const a = (href, ic, t, sub) => `<a class="atalho" href="${href}" data-atalho="${href}"><span class="atalho-ic">${ic}</span><span><b>${t}</b><small>${sub}</small></span></a>`;
   return `<nav class="atalhos" aria-label="Atalhos do site">
     ${a('#/aulas', IC.aulas, 'Videoaulas', `${num(nAulas)} aulas das matérias`)}
-    ${a('#/aulas/reta', IC.reta, 'Reta Final', RETA_PROVAS.map(pv => pv.nome).join(' · '))}
+    ${a('#/aulas/reta', IC.reta, 'Reta Final', textoRetaAtalho())}
     ${nDisc ? a('#/aulas/discursiva', IC.disc, 'Curso de Discursiva', `${nDisc} estudos de caso`) : ''}
     ${a('#/simulados', IC.simulados, 'Simulados', '40 ou 60 questões, no peso da prova')}
   </nav>`;
