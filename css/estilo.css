@@ -726,3 +726,25 @@ details.bloco-materia > div { padding: 0 16px 14px; }
 .atalho small { color: var(--texto2); font-size: .82rem; }
 :root[data-tema="claro"] .atalho b, :root[data-tema="claro"] .atalho-ic { color: #9A7414; }
 @media (max-width: 600px) { .atalhos { grid-template-columns: 1fr 1fr; gap: 8px; } .atalho { padding: 10px; gap: 8px; } .atalho-ic { width: 34px; height: 34px; } .atalho small { display: none; } }
+
+/* ---------------------------------------------------------------- texto de apoio recolhível (16/12/2026) */
+.texto-apoio { border: 1.5px solid var(--borda); border-radius: 14px; background: var(--cartao2); margin: 0 0 14px; overflow: hidden; }
+.texto-apoio-cab { width: 100%; display: flex; align-items: center; gap: 10px; padding: 10px 14px; background: transparent; border: 0;
+  color: var(--texto); font: inherit; text-align: left; cursor: pointer; }
+.texto-apoio-cab:hover { background: color-mix(in srgb, var(--ouro) 8%, transparent); }
+.texto-apoio-cab .tit { flex: 1; font-weight: 800; }
+.texto-apoio-cab .acao { font-size: .85rem; font-weight: 700; color: var(--ouro); white-space: nowrap; }
+.texto-apoio-cab .seta { color: var(--ouro); transition: transform .15s; }
+.texto-apoio.aberto .texto-apoio-cab .seta { transform: rotate(180deg); }
+.texto-apoio-corpo { display: none; padding: 4px 16px 12px; border-top: 1px solid var(--borda); }
+.texto-apoio.aberto .texto-apoio-corpo { display: block; }
+.texto-apoio-corpo p { margin: 8px 0; text-indent: 1.5em; }
+.texto-apoio-corpo p.fonte { text-indent: 0; font-size: .85rem; color: var(--texto2); text-align: right; }
+:root[data-tema="claro"] .texto-apoio-cab .acao, :root[data-tema="claro"] .texto-apoio-cab .seta { color: #9A7414; }
+@media (max-width: 560px) { .texto-apoio-cab .acao { display: none; } }
+
+/* ---------------------------------------------------------------- simulado com Conhecimentos Gerais (16/12/2026) */
+.cartao-sim .comp-tit { font-weight: 800; font-size: .8rem; letter-spacing: .03em; text-transform: uppercase; color: var(--texto2); margin: 0 0 4px; }
+.cartao-sim .comp-gerais { margin-bottom: 10px; }
+section:has(#sim-gerais:not(:checked)) .cartao-sim .comp-gerais,
+section:has(#sim-reais:checked) .cartao-sim .comp-gerais { opacity: .4; }
