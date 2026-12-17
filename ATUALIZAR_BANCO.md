@@ -16,10 +16,13 @@ Todo o progresso dos usuários fica preso ao **código fixo** de cada questão, 
 | Noções de Legislação (volumes 1 a 3) | NLEG | NLEG-001 a NLEG-305 |
 | Noções de Direitos Humanos | DHUM | DHUM-001 a DHUM-080 |
 | Noções sobre Direitos das Pessoas com Deficiência | DPCD | DPCD-001 a DPCD-110 |
+| Língua Portuguesa (inéditas, padrão FCC) | LPORT | LPORT-001 a LPORT-100 |
+| Matemática e Raciocínio Lógico (inéditas, padrão FCC) | MATRL | MATRL-001 a MATRL-060 |
+| Noções de Informática (inéditas, padrão FCC) | INFO | INFO-001 a INFO-060 |
 
 **Regra de ouro:** um código, depois de publicado, **nunca muda de questão e nunca é reaproveitado**. Questões novas recebem sempre o próximo número livre da matéria. Por exemplo, a próxima questão de Direito Civil será a `DCIV-121`, mesmo que no caderno em PDF ela apareça no meio do tópico 3.
 
-Todas as questões ficam num único arquivo: **`dados/questoes.js`**. As regras do Firestore e os dados dos usuários **não precisam mudar** quando você acrescenta questões.
+Todas as questões ficam num único arquivo: **`dados/questoes.js`**. Os textos de apoio de Português ficam no mesmo arquivo, em `textos` (cada questão aponta o seu texto pelo campo `tx`); a ferramenta os mantém como estão. As regras do Firestore e os dados dos usuários **não precisam mudar** quando você acrescenta questões.
 
 ## Opção 1 (mais simples): pedir ao Claude
 

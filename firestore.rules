@@ -24,9 +24,11 @@ rules_version = '2';
 //  • Questões anuladas/desatualizadas (avisos/questoes): todos leem, só o ADMIN grava.
 //  • Vídeos assistidos no site (videos/{uid}, 14/12/2026): cada aluno grava só o próprio documento
 //    (vezes que deu play e segundos assistidos por dia e por vídeo); só o ADMIN lê (painel).
-//  • 7ª matéria (ADMPUB, Técnico – Área Administrativa, 02/11/2026) e 8ª a 10ª
-//    (NLEG, DHUM e DPCD, Conhecimentos Gerais, 15/11/2026): são opcionais nos documentos,
-//    para que as contas criadas antes delas continuem funcionando.
+//  • 7ª matéria (ADMPUB, Técnico – Área Administrativa, 02/11/2026), 8ª a 10ª
+//    (NLEG, DHUM e DPCD, Conhecimentos Gerais, 15/11/2026) e 11ª a 13ª (LPORT, MATRL e INFO,
+//    Conhecimentos Gerais, 16/12/2026): são opcionais nos documentos, para que as contas
+//    criadas antes delas continuem funcionando.
+//  • Simulado com 40 questões (só Específicos) ou 60 (com os 20 de Conhecimentos Gerais).
 // Limite (explicado no guia): o gabarito está no próprio site, então quem souber
 // programar pode registrar "acertei" de propósito. O teto é 1 ponto por questão.
 // =====================================================================
@@ -40,7 +42,7 @@ service cloud.firestore {
     function isAdmin() { return logado() && request.auth.uid == adminUid(); }
     function bloqueado() { return exists(/databases/$(database)/documents/bloqueios/$(request.auth.uid)); }
     function dono(uid) { return logado() && request.auth.uid == uid; }
-    function mats() { return ['DTRAB', 'PTRAB', 'DCIV', 'PCIV', 'DADM', 'DCONST', 'ADMPUB', 'NLEG', 'DHUM', 'DPCD']; }
+    function mats() { return ['DTRAB', 'PTRAB', 'DCIV', 'PCIV', 'DADM', 'DCONST', 'ADMPUB', 'NLEG', 'DHUM', 'DPCD', 'LPORT', 'MATRL', 'INFO']; }
     function matsBase() { return ['DTRAB', 'PTRAB', 'DCIV', 'PCIV', 'DADM', 'DCONST']; }   // obrigatórias
     function caminhoUser(uid) { return /databases/$(database)/documents/users/$(uid); }
     function mapasVazios() { return {'DTRAB': {}, 'PTRAB': {}, 'DCIV': {}, 'PCIV': {}, 'DADM': {}, 'DCONST': {}}; }
@@ -49,6 +51,8 @@ service cloud.firestore {
     function listasVazias7() { return {'DTRAB': [], 'PTRAB': [], 'DCIV': [], 'PCIV': [], 'DADM': [], 'DCONST': [], 'ADMPUB': []}; }
     function mapasVazios10() { return {'DTRAB': {}, 'PTRAB': {}, 'DCIV': {}, 'PCIV': {}, 'DADM': {}, 'DCONST': {}, 'ADMPUB': {}, 'NLEG': {}, 'DHUM': {}, 'DPCD': {}}; }
     function listasVazias10() { return {'DTRAB': [], 'PTRAB': [], 'DCIV': [], 'PCIV': [], 'DADM': [], 'DCONST': [], 'ADMPUB': [], 'NLEG': [], 'DHUM': [], 'DPCD': []}; }
+    function mapasVazios13() { return {'DTRAB': {}, 'PTRAB': {}, 'DCIV': {}, 'PCIV': {}, 'DADM': {}, 'DCONST': {}, 'ADMPUB': {}, 'NLEG': {}, 'DHUM': {}, 'DPCD': {}, 'LPORT': {}, 'MATRL': {}, 'INFO': {}}; }
+    function listasVazias13() { return {'DTRAB': [], 'PTRAB': [], 'DCIV': [], 'PCIV': [], 'DADM': [], 'DCONST': [], 'ADMPUB': [], 'NLEG': [], 'DHUM': [], 'DPCD': [], 'LPORT': [], 'MATRL': [], 'INFO': []}; }
     function camposUser() { return ['username', 'criadoEm', 'r', 'dias', 'pc', 'pe', 'ciclo', 'em', 'zeradoEm']; }
 
     // ---------------------------------------------------------------- nomes de usuário
@@ -72,8 +76,8 @@ service cloud.firestore {
         && d.criadoEm == request.time
         && d.em == request.time
         && d.r == {} && d.dias == {}
-        && ((d.pc == mapasVazios10() && d.pe == mapasVazios10()) || (d.pc == mapasVazios7() && d.pe == mapasVazios7()) || (d.pc == mapasVazios() && d.pe == mapasVazios()))
-        && (d.ciclo == listasVazias10() || d.ciclo == listasVazias7() || d.ciclo == listasVazias())
+        && ((d.pc == mapasVazios13() && d.pe == mapasVazios13()) || (d.pc == mapasVazios10() && d.pe == mapasVazios10()) || (d.pc == mapasVazios7() && d.pe == mapasVazios7()) || (d.pc == mapasVazios() && d.pe == mapasVazios()))
+        && (d.ciclo == listasVazias13() || d.ciclo == listasVazias10() || d.ciclo == listasVazias7() || d.ciclo == listasVazias())
         && d.zeradoEm == null
         && !bloqueado()
         && getAfter(/databases/$(database)/documents/usernames/$(d.username.lower())).data.uid == request.auth.uid;
@@ -116,7 +120,10 @@ service cloud.firestore {
         && (!('ADMPUB' in mud) || materiaOk(a, d, 'ADMPUB'))
         && (!('NLEG' in mud) || materiaOk(a, d, 'NLEG'))
         && (!('DHUM' in mud) || materiaOk(a, d, 'DHUM'))
-        && (!('DPCD' in mud) || materiaOk(a, d, 'DPCD'));
+        && (!('DPCD' in mud) || materiaOk(a, d, 'DPCD'))
+        && (!('LPORT' in mud) || materiaOk(a, d, 'LPORT'))
+        && (!('MATRL' in mud) || materiaOk(a, d, 'MATRL'))
+        && (!('INFO' in mud) || materiaOk(a, d, 'INFO'));
     }
 
     match /users/{uid} {
@@ -152,13 +159,14 @@ service cloud.firestore {
 
       // ------------------------------------------------------------ simulados
       function simuladoOk(d) {
-        return d.keys().hasOnly(['data', 'acertos', 'total', 'tempo', 'porMateria', 'qids', 'resp', 'criadoEm', 'tipo', 'reais'])
+        return d.keys().hasOnly(['data', 'acertos', 'total', 'tempo', 'porMateria', 'qids', 'resp', 'criadoEm', 'tipo', 'reais', 'gerais'])
           && d.get('tipo', 'analista') in ['analista', 'tecnico']
           && d.get('reais', false) is bool
-          && d.total == 40
-          && d.qids is list && d.qids.size() == 40
-          && d.resp is list && d.resp.size() == 40
-          && d.acertos is int && d.acertos >= 0 && d.acertos <= 40
+          && d.get('gerais', false) is bool
+          && d.total in [40, 60]
+          && d.qids is list && d.qids.size() == d.total
+          && d.resp is list && d.resp.size() == d.total
+          && d.acertos is int && d.acertos >= 0 && d.acertos <= d.total
           && d.tempo is number && d.data is number && d.porMateria is map
           && d.criadoEm == request.time;
       }
@@ -184,10 +192,13 @@ service cloud.firestore {
         && contaOk(d, u, 'DTRAB') && contaOk(d, u, 'PTRAB') && contaOk(d, u, 'DCIV')
         && contaOk(d, u, 'PCIV') && contaOk(d, u, 'DADM') && contaOk(d, u, 'DCONST')
         && contaOk(d, u, 'ADMPUB') && contaOk(d, u, 'NLEG') && contaOk(d, u, 'DHUM') && contaOk(d, u, 'DPCD')
+        && contaOk(d, u, 'LPORT') && contaOk(d, u, 'MATRL') && contaOk(d, u, 'INFO')
         && d.total == d.pts.DTRAB + d.pts.PTRAB + d.pts.DCIV + d.pts.PCIV + d.pts.DADM + d.pts.DCONST + d.pts.get('ADMPUB', 0)
                       + d.pts.get('NLEG', 0) + d.pts.get('DHUM', 0) + d.pts.get('DPCD', 0)
+                      + d.pts.get('LPORT', 0) + d.pts.get('MATRL', 0) + d.pts.get('INFO', 0)
         && d.totalResp == d.resp.DTRAB + d.resp.PTRAB + d.resp.DCIV + d.resp.PCIV + d.resp.DADM + d.resp.DCONST + d.resp.get('ADMPUB', 0)
-                      + d.resp.get('NLEG', 0) + d.resp.get('DHUM', 0) + d.resp.get('DPCD', 0);
+                      + d.resp.get('NLEG', 0) + d.resp.get('DHUM', 0) + d.resp.get('DPCD', 0)
+                      + d.resp.get('LPORT', 0) + d.resp.get('MATRL', 0) + d.resp.get('INFO', 0);
     }
     match /ranking/{uid} {
       allow read: if logado();
