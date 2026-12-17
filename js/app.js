@@ -1514,11 +1514,11 @@ function telaTutorial(c) {
    O vídeo só aparece para assistir a partir das 0h (Brasília) do dia programado; antes disso, "Em breve". */
 const RETA_CARGOS = { a: 'Analista', t: 'Técnico' };
 function retaMats() { return Array.isArray(window.RETA) ? window.RETA : []; }
-function retaLiberado(v) { return !!v[2] && (!v[3] || Date.now() >= Date.parse(v[3] + 'T00:00:00-03:00')); }
+function retaLiberado(v) { return !!v[2] && (!v[3] || Date.now() >= Date.parse(v[3] + 'T' + (v[6] || '00:00') + ':00-03:00')); }
 function cursoPor(k) { return retaMats().find(x => x.k === k) || (window.DISCURSIVA && window.DISCURSIVA.k === k ? window.DISCURSIVA : null); }
 function retaItens(k) {
   const mt = cursoPor(k);
-  return mt ? mt.temas.map(v => ({ id: v[2] || '', tema: v[0], titulo: v[1], data: v[3] || '', m: v[4] || '', tp: v[5] || 0, lib: retaLiberado(v) })) : [];
+  return mt ? mt.temas.map(v => ({ id: v[2] || '', tema: v[0], titulo: v[1], data: v[3] || '', hora: v[6] || '', m: v[4] || '', tp: v[5] || 0, lib: retaLiberado(v) })) : [];
 }
 function retaQuestoes(a) { return a.m ? B.questoes.filter(q => q.m === a.m && String(q.tp) === String(a.tp)).map(q => q.id) : []; }
 function retaDia(d) { const x = /^(\d{4})-(\d{2})-(\d{2})$/.exec(d || ''); return x ? `${x[3]}/${x[2]}` : ''; }
@@ -1561,7 +1561,7 @@ function cartaoRetaProva(pv) {
   const l = retaMatsDe(pv.p).flatMap(mt => retaItens(mt.k)); const lb = l.filter(a => a.lib).length;
   return `<a class="cartao faixa-reta reta-prova" style="--cor-prova:${pv.cor}" href="#/aulas/reta/${pv.p}">
       <span class="reta-prova-sigla">${esc(pv.nome)}</span>
-      <span class="faixa-reta-txt"><b>Reta Final ${pv.nome} <span class="data-prova">Prova: ${pv.data}</span> ${seloFaltam(pv)}</b><span class="reta-prova-reg">${esc(pv.reg)} · banca FCC</span><small>Analista e Técnico · ${num(l.length)} vídeos curtos, um por tema, com questão da FCC comentada · ${lb ? `${num(lb)} já liberado${lb === 1 ? '' : 's'}` : 'os primeiros saem em breve'}</small></span>
+      <span class="faixa-reta-txt"><b>Reta Final ${pv.nome} <span class="data-prova">Prova: ${pv.data}</span> ${seloFaltam(pv)}</b><span class="reta-prova-reg">${esc(pv.reg)} · banca FCC</span><small>Analista e Técnico · ${num(l.length)} vídeos curtos, um por tema, com questão comentada · ${lb ? `${num(lb)} já liberado${lb === 1 ? '' : 's'}` : 'os primeiros saem em breve'}</small></span>
       <span class="btn btn-peq btn-ouro">Abrir ▶</span></a>`;
 }
 function telaReta(c, partes) {
@@ -1573,7 +1573,7 @@ function telaReta(c, partes) {
   if (!pv) {   // escolher a prova
     c.innerHTML = `${faixaDemo()}
       <div class="cabecalho-pagina"><div><h1>Reta <span class="marca">Final</span></h1>
-        <p>Um curso de Reta Final para cada prova, cada um com a sua cor. Vídeos curtos, de 3 a 5 minutos, um por tema, com uma questão da FCC comentada e, no quadro, tudo o que pode cair.</p></div>
+        <p>Um curso de Reta Final para cada prova, cada um com a sua cor. Vídeos curtos, de 3 a 5 minutos, um por tema, com uma questão comentada (da FCC ou inédita no padrão FCC) e, no quadro, tudo o que pode cair.</p></div>
         <span class="dica">escolha a sua prova :)</span></div>
       ${RETA_PROVAS.map(cartaoRetaProva).join('')}
       ${rodape()}`;
@@ -1627,7 +1627,7 @@ function telaRetaMateria(c, k, p, cg) {
     <div class="lista-aulas lista-reta" data-reta="${esc(k)}" style="--cor-reta:${mt.cor}">${l.map(a => {
       const nq = retaQuestoes(a).length; const v = !!(a.id && vistas[a.id]);
       const assunto = a.m ? TOP[a.m + ':' + a.tp] : '';
-      const quando = a.lib ? '' : (a.id && a.data ? `Em breve · ${retaDia(a.data)}` : 'Em breve');
+      const quando = a.lib ? '' : (a.id && a.data ? `Em breve · ${retaDia(a.data)}${a.hora ? ' às ' + Number(a.hora.slice(0, 2)) + 'h' : ''}` : 'Em breve');
       return `<article class="aula-item ${v ? 'vista' : ''} ${a.lib ? '' : 'em-breve'}" data-aid="${a.id || 'x' + a.tema}">
         <div class="aula-cab">
           <span class="aula-num">${a.tema ? String(a.tema).padStart(2, '0') : '▶'}</span>
