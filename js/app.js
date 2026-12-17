@@ -151,6 +151,7 @@ function confirmar(titulo, texto, rotOk = 'Confirmar', perigo = false) {
 
 /* ------------------------------------------------------------------ ícones */
 const IC = {
+  celular: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M12 7v7M9 11l3 3 3-3M10.5 18.5h3"/></svg>',
   tutorial: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M10 8.5v7l6-3.5z" fill="currentColor"/></svg>',
   questoes: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>',
   simulados: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/></svg>',
@@ -583,7 +584,7 @@ function desenharMenu() {
   $('#menu').innerHTML = `
     <a class="logo" href="#/questoes"><img src="img/logo-192.png" alt="Logotipo Coisa de Concurseiro">
       <span><span class="coisa">COISA DE</span><span class="concurseiro">Concurseiro</span><span class="sub">Teoria e questões · TRTs · FCC</span></span></a>
-    <nav>${rotas().map(([r, t, ic, href]) => `<a href="${href || '#/' + r}" class="${atual === r ? 'ativo' : ''}">${ic}<span>${t}</span>${seloMenu(r)}</a>`).join('')}</nav>
+    <nav>${rotas().map(([r, t, ic, href]) => `<a href="${href || '#/' + r}" class="${atual === r ? 'ativo' : ''}">${ic}<span>${t}</span>${seloMenu(r)}</a>`).join('')}${itemInstalar()}</nav>
     <div class="menu-rodape">
       <div data-online>${pilulaOnline()}</div>
       <div class="usuario"><span class="avatar">${iniciais(S.doc?.username)}</span><div style="min-width:0"><b>${esc(S.doc?.username || '')}</b><span>${S.backend?.modo === 'demo' ? 'modo demonstração' : 'conectado'}</span></div></div>
@@ -593,6 +594,89 @@ function desenharMenu() {
     </div>`;
 }
 function fecharMenuMobile() { $('#menu').classList.remove('aberto'); $('#veu').classList.remove('aberto'); }
+
+/* ------------------------------------------------------------------ instalar o app (PWA)
+   Item "Instalar o app" no menu: só no celular e só fora do app (some quando o site é aberto pelo ícone).
+   Android com o pedido do Chrome guardado (index.html) → abre a janela de instalação do próprio celular.
+   Sem o pedido, ou no iPhone → mostra as instruções. Nada abre sozinho. */
+const UA = navigator.userAgent || '';
+const ehIOS = () => /iPhone|iPad|iPod/i.test(UA) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const ehAndroid = () => /Android/i.test(UA);
+const abertoComoApp = () => { try { return window.matchMedia('(display-mode: standalone)').matches || window.matchMedia('(display-mode: fullscreen)').matches || navigator.standalone === true; } catch (e) { return false; } };
+const navegadorDeApp = () => /Instagram|FBAN|FBAV|FB_IAB|BytedanceWebview|musical_ly|TikTok|Line\/|WhatsApp/i.test(UA);
+function mostrarInstalar() {
+  if (abertoComoApp() || !(ehIOS() || ehAndroid())) return false;
+  try { if (localStorage.getItem('cdc_app_instalado') && !window.__pedidoInstalar) return false; } catch (e) { }
+  return true;
+}
+function itemInstalar() {
+  if (!mostrarInstalar()) return '';
+  return `<a href="#" class="item-instalar" data-acao="instalar-app">${IC.celular}<span>Instalar o app</span></a>`;
+}
+document.addEventListener('cdc-instalar', () => { if ($('#menu') && S.user) desenharMenu(); });
+const ICI = {
+  compartilhar: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#2F7DF6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M8 7l4-4 4 4"/><path d="M6 11H5v10h14V11h-1"/></svg>',
+  mais: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="M12 8v8M8 12h8"/></svg>',
+  pontos: '<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>',
+  reticencias: '<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>'
+};
+function passosInstalar() {
+  const passo = (n, txt) => `<li><span class="pi-n">${n}</span><span>${txt}</span></li>`;
+  const fim = `<p class="pi-fim">Pronto: o ícone <img src="img/app-icon-180.png" alt="" width="26" height="26"> <b>Concurseiro</b> aparece na tela do celular. Abra por ele, em tela cheia, com a mesma conta e o mesmo progresso.</p>`;
+  if (navegadorDeApp()) {
+    return `<p>Você abriu o site <b>dentro de outro aplicativo</b> (Instagram, TikTok, WhatsApp…). Por ali não dá para instalar.</p>
+      <ol class="passos-instalar">
+        ${passo(1, `Toque no menu do aplicativo (${ICI.pontos} ou ${ICI.reticencias}, no canto de cima).`)}
+        ${passo(2, `Escolha <b>Abrir no navegador</b> (${ehIOS() ? 'Safari' : 'Chrome'}).`)}
+        ${passo(3, 'No navegador, abra o menu do site e toque de novo em <b>Instalar o app</b>.')}
+      </ol>`;
+  }
+  if (ehIOS()) {
+    const safari = !/CriOS|FxiOS|EdgiOS|OPiOS|GSA\//i.test(UA);
+    return `${safari ? '' : `<p class="pi-aviso">Para instalar no iPhone, abra o site no <b>Safari</b>: <b>coisadeconcurseiro.github.io</b></p>`}
+      <ol class="passos-instalar">
+        ${passo(1, `No Safari, toque no botão <b>Compartilhar</b> ${ICI.compartilhar} (na barra de baixo; no iPad, no alto da tela). Se não aparecer, toque antes em ${ICI.reticencias}.`)}
+        ${passo(2, `Role a lista e toque em <b>Adicionar à Tela de Início</b> ${ICI.mais}.`)}
+        ${passo(3, 'Toque em <b>Adicionar</b>, no canto de cima.')}
+      </ol>${fim}
+      <p class="pi-nota">No iPhone, o app pede o seu e-mail e a sua senha na primeira vez que for aberto.</p>`;
+  }
+  return `<ol class="passos-instalar">
+      ${passo(1, `No Chrome, toque nos três pontinhos ${ICI.pontos} no canto de cima.`)}
+      ${passo(2, 'Toque em <b>Instalar app</b> (ou <b>Adicionar à tela inicial</b>).')}
+      ${passo(3, 'Confirme em <b>Instalar</b>.')}
+    </ol>${fim}
+    <p class="pi-nota">Em outro navegador (Samsung Internet, por exemplo), procure no menu a opção <b>Adicionar página a › Tela inicial</b>.</p>`;
+}
+async function instalarApp() {
+  fecharMenuMobile();
+  const pedido = window.__pedidoInstalar;
+  if (pedido && !navegadorDeApp()) {
+    try {
+      await pedido.prompt();
+      const r = await pedido.userChoice;
+      window.__pedidoInstalar = null;
+      if (r && r.outcome === 'accepted') { try { localStorage.setItem('cdc_app_instalado', '1'); } catch (e) { } toast('App instalado! Procure o ícone Concurseiro na tela do celular.', 'ok'); }
+      desenharMenu();
+      return;
+    } catch (e) { window.__pedidoInstalar = null; }
+  }
+  await modal({ titulo: 'Instalar o app no celular', corpo: passosInstalar(), botoes: [{ rot: 'Entendi', cls: 'btn-ouro', valor: true }] });
+}
+(function () {
+  const st = document.createElement('style');
+  st.textContent = `
+.menu nav a.item-instalar{margin-top:8px;border:1.5px dashed rgba(219,176,64,.7);color:#E9CD82}
+.menu nav a.item-instalar:hover{background:rgba(219,176,64,.12);color:#fff}
+.passos-instalar{list-style:none;padding:0;margin:12px 0;display:grid;gap:12px}
+.passos-instalar li{display:flex;gap:12px;align-items:flex-start;line-height:1.5}
+.passos-instalar li svg{vertical-align:middle;display:inline-block}
+.pi-n{flex:none;width:30px;height:30px;border-radius:50%;background:#DBB040;color:#0E2449;font-weight:900;display:grid;place-items:center}
+.pi-fim img{vertical-align:middle;border-radius:7px}
+.pi-aviso{background:rgba(240,160,60,.15);border:1.5px solid rgba(240,160,60,.6);border-radius:12px;padding:10px 12px}
+.pi-nota{font-size:.9rem;opacity:.8}`;
+  document.head.appendChild(st);
+})();
 
 /* ------------------------------------------------------------------ novidades
    Lista em dados/novidades.js (a mais nova primeiro). "Já vi" fica no aparelho (localStorage cdc_novidade_vista). */
@@ -1986,6 +2070,7 @@ function imprimirCrono(aba) {
 }
 
 const ACOES = {
+  'instalar-app': () => instalarApp(),
   'crono-aba': el => ir('#/cronograma/' + el.dataset.aba),
   'crono-auto': () => autoPreencherCrono(),
   'adm-testar-descanso': () => { if (ehAdmin()) avisoDescanso(); },
