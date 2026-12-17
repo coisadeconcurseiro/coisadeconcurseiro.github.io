@@ -4,6 +4,16 @@
    A tarja aparece para quem ainda não viu a novidade mais recente (marcação guardada no aparelho). */
 window.NOVIDADES = [
   {
+    id: "2026-12-17-1815", data: "2026-12-17", hora: "18h15",
+    t: "Coisa de Concurseiro no seu celular, como aplicativo",
+    p: [
+      "Agora dá para instalar o site no celular, com um ícone na tela inicial. Ele abre em tela cheia, como um aplicativo, com a mesma conta e o mesmo progresso.",
+      "Para instalar, abra o site no celular, toque no menu (☰) e depois em \"📲 Instalar o app\". No Android, o próprio celular pergunta se você quer instalar. No iPhone, o botão mostra o passo a passo pelo Safari.",
+      "Não é preciso baixar nada de loja, e tudo o que for atualizado no site já aparece no app.",
+      "Pelo computador, o site continua igual, no mesmo endereço."
+    ]
+  },
+  {
     id: "2026-12-17-0730", data: "2026-12-17", hora: "7h30",
     t: "Reta Final de Português, Matemática e Informática",
     p: [
