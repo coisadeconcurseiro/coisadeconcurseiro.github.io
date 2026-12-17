@@ -1,0 +1,35 @@
+/* Novidades do site (página "Novidades" e tarja no topo de Questões).
+   A mais nova vem PRIMEIRO. Campos: id (único, nunca repetir; use data e hora, ex. "2026-12-16-2135"),
+   data (AAAA-MM-DD), hora ("21h35" ou "" se não souber), t (título curto), p (lista de frases).
+   A tarja aparece para quem ainda não viu a novidade mais recente (marcação guardada no aparelho). */
+window.NOVIDADES = [
+  {
+    id: "2026-12-16-2135", data: "2026-12-16", hora: "21h35",
+    t: "Português, Matemática e Informática no site, e TRT-23 em breve",
+    p: [
+      "Três matérias novas, com 220 questões inéditas no padrão FCC: Língua Portuguesa (100), Matemática e Raciocínio Lógico (60) e Noções de Informática (60).",
+      "Os Simulados agora podem incluir 20 questões de Conhecimentos Gerais, além das 40 de Específicos. A nota segue os pesos da prova objetiva do TRT-8 (Gerais peso 1, Específicos peso 2).",
+      "Nas questões com texto de apoio, o texto pode ser recolhido e aberto pela setinha.",
+      "Os atalhos do topo de Questões (Videoaulas, Reta Final, Curso de Discursiva e Simulados) agora têm o botão \"Voltar para Questões\".",
+      "Saiu o edital do TRT-23 (Mato Grosso), com prova em 16/05/2027. A Reta Final do TRT-23 já aparece na página Reta Final, com o aviso \"Em breve\".",
+      "Nova página Novidades no menu, para você acompanhar o que muda no site."
+    ]
+  },
+  {
+    id: "2026-12-16-1920", data: "2026-12-16", hora: "19h20",
+    t: "Menu novo e tesoura nos itens",
+    p: [
+      "Reta Final, Videoaulas e Curso de Discursiva ganharam lugar próprio no menu, e a tela de Questões tem atalhos para eles.",
+      "A Reta Final mostra a cor de cada tribunal e quantos dias faltam para a prova.",
+      "A tesoura, para riscar o que você já descartou, agora também funciona nos itens I, II, III das questões."
+    ]
+  },
+  {
+    id: "2026-12-13", data: "2026-12-13", hora: "",
+    t: "Reta Final TRT-8 e TRT-4",
+    p: [
+      "A Reta Final foi dividida em dois cartões, um para a prova de cada tribunal, com escolha de cargo (Analista Judiciário ou Técnico).",
+      "Cada vídeo é liberado à 0h de Brasília do dia programado; antes disso, aparece \"Em breve\"."
+    ]
+  }
+];
