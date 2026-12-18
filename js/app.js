@@ -1,7 +1,7 @@
 /* =====================================================================
    Coisa de Concurseiro · Questões — aplicativo
    ===================================================================== */
-import { criarBackendLocal } from './backend-local.js?v=20261216a';
+import { criarBackendLocal } from './backend-local.js?v=20261217a';
 
 const B = window.BANCO;
 const SITE = window.SITE;
@@ -648,8 +648,21 @@ function passosInstalar() {
     </ol>${fim}
     <p class="pi-nota">Em outro navegador (Samsung Internet, por exemplo), procure no menu a opção <b>Adicionar página a › Tela inicial</b>.</p>`;
 }
+function marcarOrigemApp(o) { try { localStorage.setItem('cdc_origem_app', o); } catch (e) { } }
+/* conta a instalação uma única vez: na primeira entrada pela app (já com a conta), com a origem anotada */
+function contarInstalacaoApp() {
+  if (!abertoComoApp() || !S.backend.registrarApp) return;
+  try { if (localStorage.getItem('cdc_app_contado') === '1') return; } catch (e) { return; }
+  let origem = 'desconhecida'; try { origem = localStorage.getItem('cdc_origem_app') || 'desconhecida'; } catch (e) { }
+  if (!['site', 'link'].includes(origem)) origem = 'desconhecida';
+  const plat = ehIOS() ? 'iphone' : ehAndroid() ? 'android' : 'outro';
+  const feito = () => { try { localStorage.setItem('cdc_app_contado', '1'); } catch (e) { } };
+  S.backend.registrarApp(S.doc.username, origem, plat).then(feito)
+    .catch(e => { if (/permission/i.test(e?.code || e?.message || '')) feito(); else console.warn('app instalado', e); });
+}
 async function instalarApp() {
   fecharMenuMobile();
+  marcarOrigemApp('site');
   const pedido = window.__pedidoInstalar;
   if (pedido && !navegadorDeApp()) {
     try {
@@ -699,6 +712,7 @@ async function acaoInstalarPagina(raiz) {
 }
 function telaInstalarPublica() {
   gaPagina('/instalar');
+  marcarOrigemApp('link');
   const t = $('#tela-login');
   t.hidden = false; $('#layout').hidden = true;
   t.innerHTML = `
@@ -716,6 +730,7 @@ function telaInstalarPublica() {
   t.querySelector('[data-ir-login]').onclick = e => { e.preventDefault(); try { history.replaceState(null, '', location.pathname); } catch (e2) { } telaLogin('criar'); };
 }
 async function telaInstalarDentro(c) {
+  if (!abertoComoApp()) marcarOrigemApp('link');
   c.innerHTML = `${faixaDemo()}<div class="cartao caixa-instalar" style="max-width:640px">${caixaInstalar()}</div>${rodape()}`;
   const b = c.querySelector('[data-instalar-pag]'); if (b) b.onclick = () => acaoInstalarPagina(c);
   topo();
@@ -2806,6 +2821,24 @@ function secaoVideosAdm(vids, nomes) {
   </section>`;
 }
 
+/* painel: quantas pessoas instalaram o app e por onde (appinst) */
+function cartaoAppInstalado(apps) {
+  if (apps == null) return `<section class="cartao" style="margin-top:16px"><h2 style="margin:0 0 6px">📲 App instalado</h2><p class="texto2 pequeno" style="margin:0">Não foi possível ler a contagem. Confira se as regras novas do Firebase (appinst) foram publicadas.</p></section>`;
+  const c = { site: 0, link: 0, desconhecida: 0 }, ip = { site: 0, link: 0, desconhecida: 0 };
+  apps.forEach(a => { const o = c[a.origem] != null ? a.origem : 'desconhecida'; c[o]++; if (a.plat === 'iphone') ip[o]++; });
+  const linha = (rot, o, dica) => `<tr><td>${rot}<div class="pequeno apagado">${dica}</div></td><td style="text-align:right;font-weight:800;font-size:1.2rem">${num(c[o])}</td><td style="text-align:right" class="pequeno texto2">${ip[o] ? `${num(ip[o])} iPhone` : ''}</td></tr>`;
+  const ult = [...apps].sort((a, b) => (b.em || 0) - (a.em || 0)).slice(0, 5);
+  return `<section class="cartao" style="margin-top:16px">
+    <h2 style="margin:0 0 4px">📲 App instalado <span class="pilula">${num(apps.length)} pessoa(s)</span></h2>
+    <p class="texto2 pequeno" style="margin:0 0 10px">Conta cada pessoa uma vez, quando ela entra na conta pelo app pela primeira vez. Começou a contar em 17/12/2026.</p>
+    <table class="tabela" style="width:100%"><tbody>
+      ${linha('Pelo site', 'site', 'botão “Instalar o app” do menu, já logado')}
+      ${linha('Pelo link', 'link', 'página coisadeconcurseiro.github.io/#/instalar')}
+      ${linha('Origem não identificada', 'desconhecida', 'no iPhone o app não sabe por onde a pessoa veio; também quem instalou antes do contador')}
+    </tbody></table>
+    ${ult.length ? `<p class="pequeno texto2" style="margin:10px 0 0">Últimos: ${ult.map(a => `<b>${esc(a.u)}</b> (${{ site: 'site', link: 'link' }[a.origem] || '?'}${a.plat === 'iphone' ? ', iPhone' : a.plat === 'android' ? ', Android' : ''})`).join(' · ')}</p>` : ''}
+  </section>`;
+}
 async function telaAdmin(c, sub) {
   if (!ehAdmin()) { c.innerHTML = '<div class="cartao vazio">Área restrita ao administrador.</div>'; return; }
   c.innerHTML = '<div class="vazio">Carregando o painel…</div>';
@@ -2813,10 +2846,11 @@ async function telaAdmin(c, sub) {
   const A = S.adm = S.adm || {};
   A.dia = A.dia || DIAS[DIAS.length - 1];
   A.filtroMsg = A.filtroMsg || 'naolidas';
-  const [dados, acessos, quem, msgs, sims, online, vids] = await Promise.all([
+  const [dados, acessos, quem, msgs, sims, online, vids, apps] = await Promise.all([
     S.backend.admUsuarios(), S.backend.admAcessosPorDia(DIAS), S.backend.admAcessosDoDia(A.dia),
     S.backend.admMensagens(), S.backend.admContarSimulados().catch(() => null), S.backend.contarOnline().catch(() => null),
     S.backend.admVideos ? S.backend.admVideos().catch(e => { console.warn('videos', e); return null; }) : null,
+    S.backend.admApp ? S.backend.admApp().catch(e => { console.warn('app', e); return null; }) : null,
     carregarAvisos()
   ]);
   const marcadas = Object.entries(S.avisos || {}).filter(([id]) => Q[id] && avisoDe(id)).sort((a, b) => (b[1].em || 0) - (a[1].em || 0));
@@ -2848,6 +2882,7 @@ async function telaAdmin(c, sub) {
       <div class="stat"><div class="rot">Questões resolvidas</div><div class="val">${num(totalRes)}</div></div>
       <div class="stat"><div class="rot">Simulados feitos</div><div class="val">${sims == null ? '—' : num(sims)}</div></div>
     </div>
+    ${cartaoAppInstalado(apps)}
 
     <section class="cartao" style="margin-top:16px" id="adm-msgs">
       <div class="q-barra"><h2 style="margin:0">Mensagens dos usuários</h2>
@@ -3135,7 +3170,7 @@ async function entrarNoApp() {
   ['r', 'dias'].forEach(k => { S.doc[k] = S.doc[k] || {}; });
   ['pc', 'pe', 'ciclo'].forEach(k => { S.doc[k] = S.doc[k] || {}; MATS.forEach(m => { S.doc[k][m] = S.doc[k][m] || (k === 'ciclo' ? [] : {}); }); });
   S.ultimaGravacao = Date.now();
-  if (abertoComoApp()) { try { localStorage.setItem('cdc_conta_no_app', '1'); } catch (e) { } }
+  if (abertoComoApp()) { try { localStorage.setItem('cdc_conta_no_app', '1'); } catch (e) { } contarInstalacaoApp(); }
   $('#tela-login').hidden = true; $('#tela-login').innerHTML = '';
   $('#layout').hidden = false;
   if (!location.hash || location.hash === '#') location.hash = '#/questoes';
@@ -3215,7 +3250,7 @@ async function iniciar() {
   const cfg = window.FIREBASE_CONFIG || {};
   if (cfg.apiKey && cfg.projectId) {
     try {
-      const { criarBackendFirebase } = await import('./backend-firebase.js?v=20261216a');
+      const { criarBackendFirebase } = await import('./backend-firebase.js?v=20261217a');
       S.backend = criarBackendFirebase(cfg);
     } catch (e) {
       console.error('Falha ao iniciar o Firebase', e);

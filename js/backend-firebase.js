@@ -184,6 +184,14 @@ export function criarBackendFirebase(config) {
       }
       await setDoc(doc(db, 'videos', atual.uid), { u, d, em: serverTimestamp() }, { merge: true });
     },
+    /* ---------------- app instalado: appinst/{uid} = { u, origem, plat, em } (grava uma vez) ---------------- */
+    async registrarApp(u, origem, plat) {
+      await setDoc(doc(db, 'appinst', atual.uid), { u, origem, plat, em: serverTimestamp() });
+    },
+    async admApp() {
+      const s = await getDocs(collection(db, 'appinst'));
+      return s.docs.map(x => { const v = x.data(); return { uid: x.id, u: v.u || '', origem: v.origem, plat: v.plat, em: ms(v.em) }; });
+    },
     /* ---------------- mensagens (Fale comigo) ---------------- */
     async enviarMensagem({ u, tipo, texto, qid }) {
       await addDoc(collection(db, 'mensagens'), { uid: atual.uid, u, tipo, texto, qid: qid || null, criadoEm: serverTimestamp(), lida: false, resposta: null, respondidaEm: null, vista: false });

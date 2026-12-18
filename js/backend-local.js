@@ -11,7 +11,7 @@ const MATS = ['DTRAB', 'PTRAB', 'DCIV', 'PCIV', 'DADM', 'DCONST', 'ADMPUB', 'NLE
 function ler() {
   const vazio = () => ({ contas: {}, docs: {}, nomes: {}, ranking: {}, cadernos: {}, simulados: {}, sessao: null });
   let db; try { db = JSON.parse(localStorage.getItem(CHAVE)) || vazio(); } catch (e) { db = vazio(); }
-  db.presenca = db.presenca || {}; db.acessos = db.acessos || {}; db.mensagens = db.mensagens || {}; db.bloqueios = db.bloqueios || {}; db.videos = db.videos || {};
+  db.presenca = db.presenca || {}; db.acessos = db.acessos || {}; db.mensagens = db.mensagens || {}; db.bloqueios = db.bloqueios || {}; db.videos = db.videos || {}; db.appinst = db.appinst || {};
   return db;
 }
 function gravar(db) { try { localStorage.setItem(CHAVE, JSON.stringify(db)); } catch (e) { console.warn('localStorage indisponível', e); } }
@@ -170,6 +170,8 @@ export function criarBackendLocal() {
       }
       gravar(db);
     },
+    async registrarApp(u, origem, plat) { const db = ler(); if (db.appinst[atual.uid]) throw erro('permission-denied'); db.appinst[atual.uid] = { u, origem, plat, em: Date.now() }; gravar(db); },
+    async admApp() { return Object.entries(ler().appinst).map(([uid, v]) => ({ uid, ...v })); },
     async admVideos() { return Object.entries(ler().videos).map(([uid, v]) => ({ uid, u: v.u || '', d: v.d || {}, em: v.em || null })); },
     async enviarMensagem({ u, tipo, texto, qid }) {
       const db = ler(); db.mensagens[id()] = { uid: atual.uid, u, tipo, texto, qid: qid || null, criadoEm: Date.now(), lida: false, resposta: null, respondidaEm: null, vista: false }; gravar(db);
