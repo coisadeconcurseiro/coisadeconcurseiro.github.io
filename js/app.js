@@ -622,7 +622,7 @@ const ICI = {
 };
 function passosInstalar() {
   const passo = (n, txt) => `<li><span class="pi-n">${n}</span><span>${txt}</span></li>`;
-  const fim = `<p class="pi-fim">Pronto: o ícone <img src="img/app-icon-180.png" alt="" width="26" height="26"> <b>Concurseiro</b> aparece na tela do celular. Abra por ele, em tela cheia, com a mesma conta e o mesmo progresso.</p>`;
+  const fim = `<p class="pi-fim">Pronto: o ícone <img src="img/app-icon-180.png" alt="" width="26" height="26"> <b>Coisa de Concurseiro</b> aparece na tela do celular. Abra por ele, em tela cheia, com a mesma conta e o mesmo progresso.</p>`;
   if (navegadorDeApp()) {
     return `<p>Você abriu o site <b>dentro de outro aplicativo</b> (Instagram, TikTok, WhatsApp…). Por ali não dá para instalar.</p>
       <ol class="passos-instalar">
@@ -656,7 +656,7 @@ async function instalarApp() {
       await pedido.prompt();
       const r = await pedido.userChoice;
       window.__pedidoInstalar = null;
-      if (r && r.outcome === 'accepted') { try { localStorage.setItem('cdc_app_instalado', '1'); } catch (e) { } toast('App instalado! Procure o ícone Concurseiro na tela do celular.', 'ok'); }
+      if (r && r.outcome === 'accepted') { try { localStorage.setItem('cdc_app_instalado', '1'); } catch (e) { } toast('App instalado! Procure o ícone Coisa de Concurseiro na tela do celular.', 'ok'); }
       desenharMenu();
       return;
     } catch (e) { window.__pedidoInstalar = null; }
