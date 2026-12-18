@@ -663,9 +663,71 @@ async function instalarApp() {
   }
   await modal({ titulo: 'Instalar o app no celular', corpo: passosInstalar(), botoes: [{ rot: 'Entendi', cls: 'btn-ouro', valor: true }] });
 }
+const contaNoApp = () => { try { return localStorage.getItem('cdc_conta_no_app') === '1'; } catch (e) { return false; } };
+/* Página de instalação (link para divulgar: coisadeconcurseiro.github.io/#/instalar).
+   Sem login: mostra só o ícone, o botão e os passos. Instalar não libera nada: ao abrir o app,
+   quem não tem conta cai na tela "Criar conta". Com login: a mesma caixa dentro do site. */
+function caixaInstalar() {
+  if (abertoComoApp()) return `<h2>O app já está instalado ✅</h2><p>Você está usando o Coisa de Concurseiro pelo app.</p>`;
+  const celular = ehIOS() || ehAndroid();
+  if (!celular) return `<h2>Instale o app no celular</h2>
+    <p>Abra este endereço <b>no celular</b> para instalar o app Coisa de Concurseiro:</p>
+    <p class="link-instalar">coisadeconcurseiro.github.io/#/instalar</p>
+    <p class="pi-nota">No computador, use o site normalmente pelo navegador.</p>`;
+  return `<h2>Instale o app Coisa de Concurseiro</h2>
+    <p>É gratuito e ocupa pouco espaço. Depois de instalar, abra pelo ícone <img src="img/app-icon-180.png" alt="" width="26" height="26" style="vertical-align:middle;border-radius:7px"> <b>Coisa de Concurseiro</b> e <b>crie sua conta</b> (ou entre, se já tiver).</p>
+    <button class="btn btn-ouro btn-instalar-grande" type="button" data-instalar-pag>📲 Instalar o app</button>
+    <div class="instalar-passos" hidden></div>`;
+}
+async function acaoInstalarPagina(raiz) {
+  const passos = raiz.querySelector('.instalar-passos');
+  const pedido = window.__pedidoInstalar;
+  if (pedido && !navegadorDeApp()) {
+    try {
+      await pedido.prompt();
+      const r = await pedido.userChoice;
+      window.__pedidoInstalar = null;
+      if (r && r.outcome === 'accepted') {
+        try { localStorage.setItem('cdc_app_instalado', '1'); } catch (e) { }
+        passos.innerHTML = '<p class="pi-fim"><b>App instalado!</b> Agora feche esta página e abra o app pelo ícone <b>Coisa de Concurseiro</b> na tela do celular.</p>';
+        passos.hidden = false; return;
+      }
+    } catch (e) { window.__pedidoInstalar = null; }
+  }
+  passos.innerHTML = passosInstalar(); passos.hidden = false;
+  passos.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+function telaInstalarPublica() {
+  gaPagina('/instalar');
+  const t = $('#tela-login');
+  t.hidden = false; $('#layout').hidden = true;
+  t.innerHTML = `
+    <div class="login-lado">
+      <div class="wordmark"><img src="img/logo-192.png" width="92" height="92" alt="Logotipo Coisa de Concurseiro"><div><div class="coisa">COISA DE</div><div class="concurseiro">Concurseiro</div></div></div>
+      <p class="lema"><b style="color:#E9CD82">Videoaulas e questões</b> para concursos de TRT (FCC).<br>Teoria e prática, tudo gratuito, do ${esc(SITE.projeto)}.</p>
+      <div class="rodape-login">${esc(SITE.aviso)} · <a href="${SITE.canal}" target="_blank" rel="noopener">${esc(SITE.canalNome)}</a></div>
+    </div>
+    <div class="login-form"><div class="login-caixa caixa-instalar">
+      ${caixaInstalar()}
+      <p class="instalar-entrar"><a href="#" data-ir-login>Prefere usar pelo navegador? Criar conta ou entrar</a></p>
+    </div></div>`;
+  const ligar = () => { const b = t.querySelector('[data-instalar-pag]'); if (b) b.onclick = () => acaoInstalarPagina(t); };
+  ligar();
+  t.querySelector('[data-ir-login]').onclick = e => { e.preventDefault(); try { history.replaceState(null, '', location.pathname); } catch (e2) { } telaLogin('criar'); };
+}
+async function telaInstalarDentro(c) {
+  c.innerHTML = `${faixaDemo()}<div class="cartao caixa-instalar" style="max-width:640px">${caixaInstalar()}</div>${rodape()}`;
+  const b = c.querySelector('[data-instalar-pag]'); if (b) b.onclick = () => acaoInstalarPagina(c);
+  topo();
+}
 (function () {
   const st = document.createElement('style');
   st.textContent = `
+.aviso-app{background:rgba(219,176,64,.14);border:1.5px solid rgba(219,176,64,.7);border-radius:12px;padding:10px 12px;margin-bottom:14px;line-height:1.45}
+.caixa-instalar h2{margin-top:0}
+.btn-instalar-grande{width:100%;font-size:1.15rem;padding:14px 18px;margin:8px 0 4px}
+.link-instalar{font-weight:800;font-size:1.1rem;word-break:break-all;color:#DBB040}
+.instalar-entrar{text-align:center;margin:18px 0 0}
 .menu nav a.item-instalar{margin-top:8px;border:1.5px dashed rgba(219,176,64,.7);color:#E9CD82}
 .menu nav a.item-instalar:hover{background:rgba(219,176,64,.12);color:#fff}
 .passos-instalar{list-style:none;padding:0;margin:12px 0;display:grid;gap:12px}
@@ -721,7 +783,7 @@ async function render() {
   fecharMenuMobile();
   const c = $('#conteudo');
   gaPagina('/' + rota);
-  const telas = { questoes: telaQuestoes, aulas: telaAulas, cronograma: telaCronograma, simulados: telaSimulados, cadernos: telaCadernos, 'raio-x': telaRaioX, ranking: telaRanking, conta: telaConta, contato: telaContato, tutorial: telaTutorial, novidades: telaNovidades, admin: telaAdmin };
+  const telas = { questoes: telaQuestoes, aulas: telaAulas, cronograma: telaCronograma, simulados: telaSimulados, cadernos: telaCadernos, 'raio-x': telaRaioX, ranking: telaRanking, conta: telaConta, contato: telaContato, tutorial: telaTutorial, novidades: telaNovidades, instalar: telaInstalarDentro, admin: telaAdmin };
   const mob = $('.topo-mobile > span:last-child'); if (mob) { mob.setAttribute('data-online', ''); mob.innerHTML = pilulaOnline(); }
   const f = telas[rota] || telaQuestoes;
   if (S.deAtalho && !location.hash.startsWith(S.deAtalho)) S.deAtalho = null;
@@ -2442,6 +2504,7 @@ const RE_USER = /^[A-Za-z0-9_.]{3,20}$/;
 
 function telaLogin(aba = 'entrar') {
   gaPagina('/entrar');
+  const bvApp = abertoComoApp() && !contaNoApp() && aba !== 'esqueci';
   const t = $('#tela-login');
   t.hidden = false; $('#layout').hidden = true;
   t.innerHTML = `
@@ -2461,6 +2524,7 @@ function telaLogin(aba = 'entrar') {
     </div>
     <div class="login-form"><div class="login-caixa">
       ${S.backend.modo === 'demo' ? '<div class="aviso-demo"><b>Modo demonstração.</b> O Firebase ainda não foi configurado: a conta fica só neste navegador.</div>' : ''}
+      ${bvApp ? '<div class="aviso-app"><b>Bem-vindo ao app Coisa de Concurseiro!</b> Crie sua conta gratuita para começar. Já tem conta? Toque em <b>Entrar</b>.</div>' : ''}
       <div class="abas" role="tablist">
         <button class="${aba === 'entrar' ? 'ativa' : ''}" data-aba="entrar" role="tab">Entrar</button>
         <button class="${aba === 'criar' ? 'ativa' : ''}" data-aba="criar" role="tab">Criar conta</button></div>
@@ -3071,6 +3135,7 @@ async function entrarNoApp() {
   ['r', 'dias'].forEach(k => { S.doc[k] = S.doc[k] || {}; });
   ['pc', 'pe', 'ciclo'].forEach(k => { S.doc[k] = S.doc[k] || {}; MATS.forEach(m => { S.doc[k][m] = S.doc[k][m] || (k === 'ciclo' ? [] : {}); }); });
   S.ultimaGravacao = Date.now();
+  if (abertoComoApp()) { try { localStorage.setItem('cdc_conta_no_app', '1'); } catch (e) { } }
   $('#tela-login').hidden = true; $('#tela-login').innerHTML = '';
   $('#layout').hidden = false;
   if (!location.hash || location.hash === '#') location.hash = '#/questoes';
@@ -3138,7 +3203,11 @@ setInterval(tiqueDescanso, DESC_PASSO * 1000);
 async function aoMudarUsuario(u) {
   S.user = u; S.riscos = null; S.crono = null; S.assistidas = null; S.sim = null; S.nuvemPend = {}; S.nuvemPronta = false; VID.pend = {};
   $('#carregando').hidden = true;
-  if (!u) { S.doc = null; pararPresenca(); return telaLogin(); }
+  if (!u) {
+    S.doc = null; pararPresenca();
+    if (/^#\/instalar/.test(location.hash)) return telaInstalarPublica();
+    return telaLogin(abertoComoApp() && !contaNoApp() ? 'criar' : 'entrar');
+  }
   try { await entrarNoApp(); }
   catch (e) { console.error(e); toast('Não foi possível carregar seus dados: ' + msgErro(e), 'erro'); telaLogin(); }
 }
