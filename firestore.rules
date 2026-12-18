@@ -24,6 +24,8 @@ rules_version = '2';
 //  • Questões anuladas/desatualizadas (avisos/questoes): todos leem, só o ADMIN grava.
 //  • Vídeos assistidos no site (videos/{uid}, 14/12/2026): cada aluno grava só o próprio documento
 //    (vezes que deu play e segundos assistidos por dia e por vídeo); só o ADMIN lê (painel).
+//  • App instalado (appinst/{uid}, 17/12/2026): cada aluno grava uma vez por onde instalou o app
+//    (botão do site ou link #/instalar); só o ADMIN lê (painel).
 //  • 7ª matéria (ADMPUB, Técnico – Área Administrativa, 02/11/2026), 8ª a 10ª
 //    (NLEG, DHUM e DPCD, Conhecimentos Gerais, 15/11/2026) e 11ª a 13ª (LPORT, MATRL e INFO,
 //    Conhecimentos Gerais, 16/12/2026): são opcionais nos documentos, para que as contas
@@ -294,6 +296,22 @@ service cloud.firestore {
         && request.resource.data.u is string && request.resource.data.u.size() <= 20
         && request.resource.data.d is map && request.resource.data.d.size() <= 400
         && request.resource.data.em == request.time;
+    }
+
+    // ---------------------------------------------------------------- app instalado (17/12/2026)
+    // Um documento por aluno, gravado uma única vez na primeira entrada pelo app:
+    // { u, origem: 'site' (botão do menu) | 'link' (página #/instalar) | 'desconhecida', plat: 'android' | 'iphone' | 'outro', em }.
+    // Só o dono cria (não pode alterar depois); só o ADMIN lê (painel).
+    match /appinst/{uid} {
+      allow read: if isAdmin();
+      allow create: if dono(uid) && !bloqueado()
+        && request.resource.data.keys().hasOnly(['u', 'origem', 'plat', 'em'])
+        && request.resource.data.u is string && request.resource.data.u.size() <= 20
+        && request.resource.data.origem in ['site', 'link', 'desconhecida']
+        && request.resource.data.plat in ['android', 'iphone', 'outro']
+        && request.resource.data.em == request.time;
+      allow update: if false;
+      allow delete: if dono(uid) || isAdmin();
     }
 
     // qualquer outro caminho: bloqueado
