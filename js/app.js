@@ -157,6 +157,7 @@ const IC = {
   simulados: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/></svg>',
   cadernos: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 5a2 2 0 0 1 2-2h12v18H6a2 2 0 0 1-2-2z"/><path d="M8 3v18M11 8h4"/></svg>',
   reta: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4"/><path d="M5 4h13l-2.5 4L18 12H5"/></svg>',
+  intensivo: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg>',
   disc: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4z"/><path d="M13 21h8"/></svg>',
   aulas: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="2" y="4" width="20" height="14" rx="3"/><path d="M10 8.5v5l4.5-2.5z" fill="currentColor"/><path d="M7 21h10"/></svg>',
   crono: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4M8 14h3M8 17h6"/></svg>',
@@ -554,7 +555,7 @@ function questaoHTML(q, { num, total, marcada = null, respondida = false, modo =
 /* ------------------------------------------------------------------ menu */
 const TUTORIAL_YT = 'gZjjQioF_qQ';   // vídeo "tutorial completo do site" no canal (troque aqui se gravar outro)
 const ROTAS = [
-  ['questoes', 'Questões', IC.questoes], ['reta', 'Reta Final', IC.reta, '#/aulas/reta'], ['aulas', 'Videoaulas', IC.aulas], ['discursiva', 'Curso de Discursiva', IC.disc, '#/aulas/discursiva'], ['cronograma', 'Cronograma', IC.crono], ['simulados', 'Simulados', IC.simulados], ['cadernos', 'Meus cadernos', IC.cadernos],
+  ['questoes', 'Questões', IC.questoes], ['reta', 'Reta Final', IC.reta, '#/aulas/reta'], ['aulas', 'Videoaulas', IC.aulas], ['discursiva', 'Curso de Discursiva', IC.disc, '#/aulas/discursiva'], ['intensivos', 'Cursos Intensivos', IC.intensivo], ['cronograma', 'Cronograma', IC.crono], ['simulados', 'Simulados', IC.simulados], ['cadernos', 'Meus cadernos', IC.cadernos],
   ['raio-x', 'Raio-X', IC.raiox], ['ranking', 'Ranking', IC.ranking], ['contato', 'Fale comigo', IC.contato], ['tutorial', 'Como usar o site', IC.tutorial], ['novidades', 'Novidades', IC.novidades], ['conta', 'Minha conta', IC.conta]
 ];
 const ehAdmin = () => !!(S.user && window.ADMIN_UID && S.user.uid === window.ADMIN_UID);
@@ -562,6 +563,7 @@ function rotas() { return ehAdmin() ? [...ROTAS, ['admin', 'Administrador', IC.a
 function seloMenu(r) {
   if (r === 'contato' && S.respostasNovas) return `<span class="selo-menu">${S.respostasNovas}</span>`;
   if (r === 'novidades' && novidadeNaoVista()) return `<span class="selo-menu selo-novo">novo</span>`;
+  if (r === 'intensivos' && INTENSIVOS.length && INTENSIVOS.every(x => x.emBreve)) return `<span class="selo-menu selo-novo selo-breve">em breve</span>`;
   if (r === 'admin' && S.naoLidas) return `<span class="selo-menu">${S.naoLidas}</span>`;
   return '';
 }
@@ -798,7 +800,7 @@ async function render() {
   fecharMenuMobile();
   const c = $('#conteudo');
   gaPagina('/' + rota);
-  const telas = { questoes: telaQuestoes, aulas: telaAulas, cronograma: telaCronograma, simulados: telaSimulados, cadernos: telaCadernos, 'raio-x': telaRaioX, ranking: telaRanking, conta: telaConta, contato: telaContato, tutorial: telaTutorial, novidades: telaNovidades, instalar: telaInstalarDentro, admin: telaAdmin };
+  const telas = { questoes: telaQuestoes, aulas: telaAulas, cronograma: telaCronograma, simulados: telaSimulados, cadernos: telaCadernos, 'raio-x': telaRaioX, ranking: telaRanking, conta: telaConta, contato: telaContato, tutorial: telaTutorial, intensivos: telaIntensivos, novidades: telaNovidades, instalar: telaInstalarDentro, admin: telaAdmin };
   const mob = $('.topo-mobile > span:last-child'); if (mob) { mob.setAttribute('data-online', ''); mob.innerHTML = pilulaOnline(); }
   const f = telas[rota] || telaQuestoes;
   if (S.deAtalho && !location.hash.startsWith(S.deAtalho)) S.deAtalho = null;
@@ -827,6 +829,7 @@ function atalhosSite() {
   return `<nav class="atalhos" aria-label="Atalhos do site">
     ${a('#/aulas', IC.aulas, 'Videoaulas', `${num(nAulas)} aulas das matérias`)}
     ${a('#/aulas/reta', IC.reta, 'Reta Final', textoRetaAtalho())}
+    ${a('#/intensivos', IC.intensivo, 'Cursos Intensivos', INTENSIVOS.every(x => x.emBreve) ? INTENSIVOS.map(x => x.nome).join(', ') + ' · em breve' : `${INTENSIVOS.length} ${INTENSIVOS.length === 1 ? 'tribunal' : 'tribunais'}`)}
     ${nDisc ? a('#/aulas/discursiva', IC.disc, 'Curso de Discursiva', `${nDisc} estudos de caso`) : ''}
     ${a('#/simulados', IC.simulados, 'Simulados', '40 ou 60 questões, no peso da prova')}
   </nav>`;
@@ -1662,6 +1665,7 @@ function telaTutorial(c) {
         <li><b>Reta Final:</b> vídeos curtos por tema para cada prova (hoje, TRT-8 e TRT-4), cada uma com a sua cor.</li>
         <li><b>Videoaulas:</b> as matérias completas, com todas as aulas do canal na sequência.</li>
         <li><b>Curso de Discursiva:</b> estudos de caso da FCC resolvidos passo a passo.</li>
+        <li><b>Cursos Intensivos:</b> cursos completos para tribunais com edital publicado, enxutos e diretos ao ponto (o do TRT-23 chega em breve).</li>
         <li><b>Cronograma:</b> diga seus dias e horários, e o site monta o plano até a prova.</li>
         <li><b>Simulados</b> no peso da prova, <b>Cadernos</b> em PDF, <b>Raio-X</b> para ver onde revisar e <b>Ranking</b>.</li>
       </ul>
@@ -1697,9 +1701,31 @@ function listaTela() {
 const RETA_PROVAS = [
   { p: '8', nome: 'TRT-8', data: '17/01/2027', iso: '2027-01-17', reg: '8ª Região · Pará e Amapá', cor: '#2FA36B' },
   { p: '4', nome: 'TRT-4', data: '31/01/2027', iso: '2027-01-31', reg: '4ª Região · Rio Grande do Sul', cor: '#C2456A' },
-  /* emBreve: aparece o cartão com o aviso, sem abrir (ainda não há vídeos). Para liberar, apague emBreve e acrescente as matérias com "23" em provas no dados/reta.js. */
-  { p: '23', nome: 'TRT-23', data: '16/05/2027', iso: '2027-05-16', reg: '23ª Região · Mato Grosso', cor: '#3F86C9', emBreve: 'Edital publicado. Inscrições de 11/01 a 12/02/2027; prova em Cuiabá (Técnico de manhã, Analista à tarde). A Reta Final do TRT-23 chega em breve aqui no site.' },
+  /* A Reta Final ficou só com o TRT-8 e o TRT-4 (19/12/2026). Os tribunais novos entram em CURSOS INTENSIVOS (INTENSIVOS, mais abaixo). */
 ];
+/* ================================================================== CURSOS INTENSIVOS (19/12/2026)
+   Um curso completo para cada tribunal que abrir edital: todo o conteúdo do edital, enxuto e direto ao ponto.
+   Rota: #/intensivos. Para acrescentar um tribunal: mais uma linha aqui, com uma cor nova.
+   emBreve: o cartão aparece com o aviso, sem abrir (ainda não há vídeos). Quando as aulas estiverem no YouTube,
+   tirar o emBreve e ligar as aulas ao curso. Enquanto todos estiverem "em breve", o menu mostra a etiqueta "em breve". */
+const INTENSIVOS = [
+  { p: '23', nome: 'TRT-23', data: '16/05/2027', iso: '2027-05-16', reg: '23ª Região · Mato Grosso', cor: '#3F86C9', emBreve: 'Edital publicado. Inscrições de 11/01 a 12/02/2027; prova em Cuiabá (Técnico de manhã, Analista à tarde). O Curso Intensivo do TRT-23 chega em breve aqui no site.' },
+];
+function cartaoIntensivo(pv) {
+  return `<div class="cartao faixa-reta reta-prova reta-embreve" style="--cor-prova:${pv.cor}">
+      <span class="reta-prova-sigla">${esc(pv.nome)}</span>
+      <span class="faixa-reta-txt"><b>Curso Intensivo ${pv.nome} <span class="data-prova">Prova: ${pv.data}</span> ${seloFaltam(pv)}</b><span class="reta-prova-reg">${esc(pv.reg)} · banca FCC</span><small>${esc(pv.emBreve || '')}</small></span>
+      <span class="selo-embreve">Em breve</span></div>`;
+}
+function telaIntensivos(c) {
+  c.innerHTML = `${faixaDemo()}
+    <div class="cabecalho-pagina"><div><h1>Cursos <span class="marca">Intensivos</span></h1>
+      <p>Cursos completos para tribunais com edital publicado, com o conteúdo de forma enxuta e direta ao ponto, sem enrolação.</p></div>
+      <span class="dica">escolha a sua prova :)</span></div>
+    ${INTENSIVOS.map(cartaoIntensivo).join('')}
+    ${rodape()}`;
+  topo();
+}
 /* dias que faltam até a prova (pelo dia de Brasília) */
 function diasAteProva(iso) {
   const hoje = new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 10);
@@ -2527,7 +2553,7 @@ function telaLogin(aba = 'entrar') {
       <div class="wordmark"><img src="img/logo-192.png" width="92" height="92" alt="Logotipo Coisa de Concurseiro"><div><div class="coisa">COISA DE</div><div class="concurseiro">Concurseiro</div></div></div>
       <p class="lema"><b style="color:#E9CD82">Videoaulas e questões</b> para concursos de TRT (FCC).<br>Teoria e prática, tudo gratuito, do ${esc(SITE.projeto)}.</p>
       <ul>
-        <li><span class="selo-check">✓</span><span><b>Videoaulas das matérias</b>, com a Reta Final, o Curso de Discursiva e um cronograma de estudo.</span></li>
+        <li><span class="selo-check">✓</span><span><b>Videoaulas das matérias</b>, com a Reta Final, os Cursos Intensivos, o Curso de Discursiva e um cronograma de estudo.</span></li>
         <li><span class="selo-check">✓</span><span><b>${num(B.questoes.length)} questões</b> comentadas alternativa por alternativa, nos ${TOTAL_TOPICOS} tópicos do edital.</span></li>
         <li><span class="selo-check">✓</span><span><b>Simulados no modelo da prova</b>: 40 questões de Específicos e, se quiser, mais 20 de Conhecimentos Gerais, sem repetir até acabar o banco.</span></li>
         <li><span class="selo-check">✓</span><span><b>Cadernos para imprimir</b> ou salvar em PDF, para responder ou já comentados.</span></li>

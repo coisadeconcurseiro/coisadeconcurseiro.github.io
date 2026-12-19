@@ -4,6 +4,15 @@
    A tarja aparece para quem ainda não viu a novidade mais recente (marcação guardada no aparelho). */
 window.NOVIDADES = [
   {
+    id: "2026-12-19-1400", data: "2026-12-19", hora: "14h",
+    t: "Cursos Intensivos no site, com o TRT-23 em breve",
+    p: [
+      "O menu ganhou o item \"Cursos Intensivos\": cursos completos para tribunais com edital publicado, com o conteúdo de forma enxuta e direta ao ponto, sem enrolação.",
+      "O Curso Intensivo do TRT-23 (Mato Grosso), com prova em 16/05/2027, já aparece na página, com o aviso \"Em breve\".",
+      "A Reta Final do TRT-8 e do TRT-4 continua igual, com as aulas na programação de sempre."
+    ]
+  },
+  {
     id: "2026-12-17-1815", data: "2026-12-17", hora: "18h15",
     t: "Coisa de Concurseiro no seu celular, como aplicativo",
     p: [

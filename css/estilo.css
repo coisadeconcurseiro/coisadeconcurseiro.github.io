@@ -716,7 +716,7 @@ details.bloco-materia > div { padding: 0 16px 14px; }
 }
 
 /* ---------------------------------------------------------------- atalhos no topo da tela de Questões (16/12/2026) */
-.atalhos { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin: 0 0 18px; }
+.atalhos { display: grid; grid-template-columns: repeat(auto-fit, minmax(165px, 1fr)); gap: 12px; margin: 0 0 18px; }
 .atalho { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 14px; border: 1.5px solid var(--borda);
   background: var(--cartao); color: var(--texto); text-decoration: none; transition: transform .15s, border-color .15s; }
 .atalho:hover { transform: translateY(-2px); border-color: var(--ouro); }
@@ -753,6 +753,7 @@ section:has(#sim-reais:checked) .cartao-sim .comp-gerais { opacity: .4; }
 .selo-novo { display: inline-block; background: var(--ouro); color: #0E2449; font-size: .7rem; font-weight: 900; letter-spacing: .03em; text-transform: uppercase; border-radius: 99px; padding: 2px 8px; vertical-align: middle; font-family: 'Nunito', sans-serif; }
 .selo-menu.selo-novo { background: var(--ouro); color: #0E2449; height: 20px; min-width: 0; font-size: .66rem; }
 .menu nav a.ativo .selo-menu.selo-novo { background: #0E2449; color: var(--ouro); }
+.selo-menu.selo-breve { white-space: nowrap; padding: 0 7px; }
 .faixa-novidade { display: flex; align-items: center; gap: 10px; border: 1.5px solid var(--ouro); border-radius: 14px; padding: 8px 10px 8px 14px; margin-bottom: 16px; font-size: .92rem; background: color-mix(in srgb, var(--ouro) 10%, transparent); }
 .faixa-novidade .fn-ic { color: var(--ouro); display: grid; flex: none; }
 .faixa-novidade .fn-ic svg { width: 20px; height: 20px; }
