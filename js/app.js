@@ -563,7 +563,7 @@ function rotas() { return ehAdmin() ? [...ROTAS, ['admin', 'Administrador', IC.a
 function seloMenu(r) {
   if (r === 'contato' && S.respostasNovas) return `<span class="selo-menu">${S.respostasNovas}</span>`;
   if (r === 'novidades' && novidadeNaoVista()) return `<span class="selo-menu selo-novo">novo</span>`;
-  if (r === 'intensivos' && INTENSIVOS.length && INTENSIVOS.every(x => x.emBreve)) return `<span class="selo-menu selo-novo selo-breve">em breve</span>`;
+  if (r === 'intensivos' && INTENSIVOS.length && INTENSIVOS.every(x => x.emBreve)) return `<span class="selo-menu selo-novo selo-producao">em produção</span>`;
   if (r === 'admin' && S.naoLidas) return `<span class="selo-menu">${S.naoLidas}</span>`;
   return '';
 }
@@ -586,7 +586,7 @@ function desenharMenu() {
   $('#menu').innerHTML = `
     <a class="logo" href="#/questoes"><img src="img/logo-192.png" alt="Logotipo Coisa de Concurseiro">
       <span><span class="coisa">COISA DE</span><span class="concurseiro">Concurseiro</span><span class="sub">Teoria e questões · TRTs · FCC</span></span></a>
-    <nav>${rotas().map(([r, t, ic, href]) => `<a href="${href || '#/' + r}" class="${atual === r ? 'ativo' : ''}">${ic}<span>${t}</span>${seloMenu(r)}</a>`).join('')}${itemInstalar()}</nav>
+    <nav>${rotas().map(([r, t, ic, href]) => `<a href="${href || '#/' + r}" class="${atual === r ? 'ativo' : ''}">${ic}${r === 'intensivos' && seloMenu(r) ? `<span class="rot-selo">${t}${seloMenu(r)}</span>` : `<span>${t}</span>${seloMenu(r)}`}</a>`).join('')}${itemInstalar()}</nav>
     <div class="menu-rodape">
       <div data-online>${pilulaOnline()}</div>
       <div class="usuario"><span class="avatar">${iniciais(S.doc?.username)}</span><div style="min-width:0"><b>${esc(S.doc?.username || '')}</b><span>${S.backend?.modo === 'demo' ? 'modo demonstração' : 'conectado'}</span></div></div>
@@ -829,7 +829,7 @@ function atalhosSite() {
   return `<nav class="atalhos" aria-label="Atalhos do site">
     ${a('#/aulas', IC.aulas, 'Videoaulas', `${num(nAulas)} aulas das matérias`)}
     ${a('#/aulas/reta', IC.reta, 'Reta Final', textoRetaAtalho())}
-    ${a('#/intensivos', IC.intensivo, 'Cursos Intensivos', INTENSIVOS.every(x => x.emBreve) ? INTENSIVOS.map(x => x.nome).join(', ') + ' · em breve' : `${INTENSIVOS.length} ${INTENSIVOS.length === 1 ? 'tribunal' : 'tribunais'}`)}
+    ${a('#/intensivos', IC.intensivo, 'Cursos Intensivos', INTENSIVOS.every(x => x.emBreve) ? INTENSIVOS.map(x => x.nome).join(', ') + ' · em produção' : `${INTENSIVOS.length} ${INTENSIVOS.length === 1 ? 'tribunal' : 'tribunais'}`)}
     ${nDisc ? a('#/aulas/discursiva', IC.disc, 'Curso de Discursiva', `${nDisc} estudos de caso`) : ''}
     ${a('#/simulados', IC.simulados, 'Simulados', '40 ou 60 questões, no peso da prova')}
   </nav>`;
@@ -1665,7 +1665,7 @@ function telaTutorial(c) {
         <li><b>Reta Final:</b> vídeos curtos por tema para cada prova (hoje, TRT-8 e TRT-4), cada uma com a sua cor.</li>
         <li><b>Videoaulas:</b> as matérias completas, com todas as aulas do canal na sequência.</li>
         <li><b>Curso de Discursiva:</b> estudos de caso da FCC resolvidos passo a passo.</li>
-        <li><b>Cursos Intensivos:</b> cursos completos para tribunais com edital publicado, enxutos e diretos ao ponto (o do TRT-23 chega em breve).</li>
+        <li><b>Cursos Intensivos:</b> cursos completos para tribunais com edital publicado, enxutos e diretos ao ponto (o do TRT-23 está em produção).</li>
         <li><b>Cronograma:</b> diga seus dias e horários, e o site monta o plano até a prova.</li>
         <li><b>Simulados</b> no peso da prova, <b>Cadernos</b> em PDF, <b>Raio-X</b> para ver onde revisar e <b>Ranking</b>.</li>
       </ul>
@@ -1706,16 +1706,16 @@ const RETA_PROVAS = [
 /* ================================================================== CURSOS INTENSIVOS (19/12/2026)
    Um curso completo para cada tribunal que abrir edital: todo o conteúdo do edital, enxuto e direto ao ponto.
    Rota: #/intensivos. Para acrescentar um tribunal: mais uma linha aqui, com uma cor nova.
-   emBreve: o cartão aparece com o aviso, sem abrir (ainda não há vídeos). Quando as aulas estiverem no YouTube,
-   tirar o emBreve e ligar as aulas ao curso. Enquanto todos estiverem "em breve", o menu mostra a etiqueta "em breve". */
+   emBreve: o cartão aparece com o aviso "Em produção", sem abrir (ainda não há vídeos; o José prefere "em produção" a "em breve", 19/12/2026). Quando as aulas estiverem no YouTube,
+   tirar o emBreve e ligar as aulas ao curso. Enquanto todos estiverem em produção, o menu mostra a etiqueta "em produção". */
 const INTENSIVOS = [
-  { p: '23', nome: 'TRT-23', data: '16/05/2027', iso: '2027-05-16', reg: '23ª Região · Mato Grosso', cor: '#3F86C9', emBreve: 'Edital publicado. Inscrições de 11/01 a 12/02/2027; prova em Cuiabá (Técnico de manhã, Analista à tarde). O Curso Intensivo do TRT-23 chega em breve aqui no site.' },
+  { p: '23', nome: 'TRT-23', data: '16/05/2027', iso: '2027-05-16', reg: '23ª Região · Mato Grosso', cor: '#3F86C9', emBreve: 'Edital publicado. Inscrições de 11/01 a 12/02/2027; prova em Cuiabá (Técnico de manhã, Analista à tarde). O Curso Intensivo do TRT-23 está em produção.' },
 ];
 function cartaoIntensivo(pv) {
   return `<div class="cartao faixa-reta reta-prova reta-embreve" style="--cor-prova:${pv.cor}">
       <span class="reta-prova-sigla">${esc(pv.nome)}</span>
       <span class="faixa-reta-txt"><b>Curso Intensivo ${pv.nome} <span class="data-prova">Prova: ${pv.data}</span> ${seloFaltam(pv)}</b><span class="reta-prova-reg">${esc(pv.reg)} · banca FCC</span><small>${esc(pv.emBreve || '')}</small></span>
-      <span class="selo-embreve">Em breve</span></div>`;
+      <span class="selo-embreve">Em produção</span></div>`;
 }
 function telaIntensivos(c) {
   c.innerHTML = `${faixaDemo()}
