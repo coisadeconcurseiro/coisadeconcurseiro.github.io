@@ -4,6 +4,15 @@
    A tarja aparece para quem ainda não viu a novidade mais recente (marcação guardada no aparelho). */
 window.NOVIDADES = [
   {
+    id: "2026-12-19-1730", data: "2026-12-19", hora: "17h30",
+    t: "Curso Intensivo do TRT-23: aulas por cargo e por matéria",
+    p: [
+      "O Curso Intensivo do TRT-23 já abre: escolha o cargo (Analista Judiciário – Área Judiciária ou Técnico Judiciário – Área Administrativa) e veja as aulas de cada matéria do edital.",
+      "As aulas entram no canal aos poucos. A aula que já está no ar aparece com o botão \"Assistir\"; as outras aparecem como \"Em produção\".",
+      "Algumas aulas vêm marcadas como \"complemento\": não estão escritas no edital, mas ajudam a entender um assunto cobrado."
+    ]
+  },
+  {
     id: "2026-12-19-1400", data: "2026-12-19", hora: "14h",
     t: "Cursos Intensivos no site, com o TRT-23 em produção",
     p: [

@@ -778,3 +778,9 @@ section:has(#sim-reais:checked) .cartao-sim .comp-gerais { opacity: .4; }
 .reta-embreve:hover { transform: none; border-color: var(--borda); border-left-color: var(--cor-prova); }
 .selo-embreve { flex: none; align-self: center; border: 1.5px dashed var(--cor-prova); color: var(--cor-prova); border-radius: 99px; padding: 6px 14px; font-weight: 900; font-size: .85rem; white-space: nowrap; }
 @media (max-width: 600px) { .reta-prova .selo-embreve { justify-self: end; } }
+
+/* Cursos Intensivos: aula complementar e aula ainda em produção (19/12/2026) */
+.selo-comp { display: inline-block; font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .03em; color: var(--cor-reta, var(--ouro)); border: 1px solid currentColor; border-radius: 999px; padding: 1px 8px; line-height: 1.5; }
+.escolha-cargo .selo-comp { color: var(--ouro); }
+.selo-breve.selo-producao-aula { opacity: .85; font-weight: 600; }
+.aula-dur { display: inline-block; font-size: .85rem; font-weight: 600; color: var(--texto2); margin-right: 8px; }

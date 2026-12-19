@@ -563,7 +563,7 @@ function rotas() { return ehAdmin() ? [...ROTAS, ['admin', 'Administrador', IC.a
 function seloMenu(r) {
   if (r === 'contato' && S.respostasNovas) return `<span class="selo-menu">${S.respostasNovas}</span>`;
   if (r === 'novidades' && novidadeNaoVista()) return `<span class="selo-menu selo-novo">novo</span>`;
-  if (r === 'intensivos' && INTENSIVOS.length && INTENSIVOS.every(x => x.emBreve)) return `<span class="selo-menu selo-novo selo-producao">em produção</span>`;
+  if (r === 'intensivos' && INTENSIVOS.length && intEmProducao()) return `<span class="selo-menu selo-novo selo-producao">em produção</span>`;
   if (r === 'admin' && S.naoLidas) return `<span class="selo-menu">${S.naoLidas}</span>`;
   return '';
 }
@@ -829,7 +829,7 @@ function atalhosSite() {
   return `<nav class="atalhos" aria-label="Atalhos do site">
     ${a('#/aulas', IC.aulas, 'Videoaulas', `${num(nAulas)} aulas das matérias`)}
     ${a('#/aulas/reta', IC.reta, 'Reta Final', textoRetaAtalho())}
-    ${a('#/intensivos', IC.intensivo, 'Cursos Intensivos', INTENSIVOS.every(x => x.emBreve) ? INTENSIVOS.map(x => x.nome).join(', ') + ' · em produção' : `${INTENSIVOS.length} ${INTENSIVOS.length === 1 ? 'tribunal' : 'tribunais'}`)}
+    ${a('#/intensivos', IC.intensivo, 'Cursos Intensivos', INTENSIVOS.map(x => x.nome).join(', ') + (intEmProducao() ? ' · em produção' : ' · aulas no ar'))}
     ${nDisc ? a('#/aulas/discursiva', IC.disc, 'Curso de Discursiva', `${nDisc} estudos de caso`) : ''}
     ${a('#/simulados', IC.simulados, 'Simulados', '40 ou 60 questões, no peso da prova')}
   </nav>`;
@@ -1692,6 +1692,7 @@ function retaCargos(mt) { return mt.cargos === 'at' ? 'Analista e Técnico' : 'S
 /* lista de aulas da tela aberta (videoaulas completas ou Reta Final) — usada pelos botões das aulas */
 function listaTela() {
   const L = $('.lista-aulas'); if (!L) return [];
+  if (L.dataset.int) { const [p, cg, k] = L.dataset.int.split('|'); return intItens(p, cg, k); }
   return L.dataset.reta ? retaItens(L.dataset.reta) : listaAulas(L.dataset.mat);
 }
 /* Reta Final separada por prova (TRT-8 / TRT-4) e por cargo (Analista / Técnico).
@@ -1705,24 +1706,109 @@ const RETA_PROVAS = [
 ];
 /* ================================================================== CURSOS INTENSIVOS (19/12/2026)
    Um curso completo para cada tribunal que abrir edital: todo o conteúdo do edital, enxuto e direto ao ponto.
-   Rota: #/intensivos. Para acrescentar um tribunal: mais uma linha aqui, com uma cor nova.
-   emBreve: o cartão aparece com o aviso "Em produção", sem abrir (ainda não há vídeos; o José prefere "em produção" a "em breve", 19/12/2026). Quando as aulas estiverem no YouTube,
-   tirar o emBreve e ligar as aulas ao curso. Enquanto todos estiverem em produção, o menu mostra a etiqueta "em produção". */
+   As aulas são as do acervo do canal (código fixo, ex.: DTRAB-A001), listadas por cargo em dados/intensivos.js.
+   Rotas: #/intensivos · #/intensivos/23 (cargo) · #/intensivos/23/a (matérias) · #/intensivos/23/a/DTRAB (aulas).
+   Cada aula aparece com o botão "Assistir" (já pública no YouTube) ou com o aviso "Em produção" (sem vídeo ou ainda programada).
+   O José pediu (19/12/2026) para não mostrar contagens nem o aviso "programada": só Assistir ou Em produção.
+   Para acrescentar um tribunal: mais uma linha aqui, com uma cor nova, e a lista dele em dados/intensivos.js. */
 const INTENSIVOS = [
-  { p: '23', nome: 'TRT-23', data: '16/05/2027', iso: '2027-05-16', reg: '23ª Região · Mato Grosso', cor: '#3F86C9', emBreve: 'Edital publicado. Inscrições de 11/01 a 12/02/2027; prova em Cuiabá (Técnico de manhã, Analista à tarde). O Curso Intensivo do TRT-23 está em produção.' },
+  { p: '23', nome: 'TRT-23', data: '16/05/2027', iso: '2027-05-16', reg: '23ª Região · Mato Grosso', cor: '#3F86C9', info: 'Edital publicado. Inscrições de 11/01 a 12/02/2027; prova em Cuiabá (Técnico de manhã, Analista à tarde).' },
 ];
-function cartaoIntensivo(pv) {
-  return `<div class="cartao faixa-reta reta-prova reta-embreve" style="--cor-prova:${pv.cor}">
-      <span class="reta-prova-sigla">${esc(pv.nome)}</span>
-      <span class="faixa-reta-txt"><b>Curso Intensivo ${pv.nome} <span class="data-prova">Prova: ${pv.data}</span> ${seloFaltam(pv)}</b><span class="reta-prova-reg">${esc(pv.reg)} · banca FCC</span><small>${esc(pv.emBreve || '')}</small></span>
-      <span class="selo-embreve">Em produção</span></div>`;
+const INT_CARGO_NOME = { a: 'Analista Judiciário – Área Judiciária', t: 'Técnico Judiciário – Área Administrativa' };
+function intDados() { return window.INTENSIVO || { mats: {}, aulas: {}, cursos: {} }; }
+function intProva(p) { return INTENSIVOS.find(x => x.p === p) || null; }
+function intLiberado(a) { return !!a[1] && Date.now() >= Date.parse((a[2] || '2000-01-01') + 'T' + (a[3] || '00:00') + ':00-03:00'); }
+function intMats(p, cg) { return ((intDados().cursos[p] || {})[cg] || []).map(x => x[0]); }
+function intItens(p, cg, s) {
+  const D = intDados(); const lin = ((D.cursos[p] || {})[cg] || []).find(x => x[0] === s); if (!lin) return [];
+  return lin.slice(1).map((c, i) => {
+    const comp = c.endsWith('*'); const cod = comp ? c.slice(0, -1) : c; const a = D.aulas[cod] || [cod];
+    return { cod, tema: i + 1, titulo: a[0], id: a[1] || '', data: a[2] || '', hora: a[3] || '', dur: a[4] || '', comp, lib: intLiberado(a) };
+  });
 }
-function telaIntensivos(c) {
+function intTodos(p, cg) {   // sem repetir a mesma aula (ex.: DHUM-A017 está em duas matérias)
+  const vistos = new Set(); return intMats(p, cg).flatMap(s => intItens(p, cg, s)).filter(a => !vistos.has(a.cod) && vistos.add(a.cod));
+}
+function intCargoSalvo() { try { const v = localStorage.getItem('cdc_int_cargo'); return v === 'a' || v === 't' ? v : ''; } catch (e) { return ''; } }
+function intEmProducao() { return INTENSIVOS.every(pv => !intTodos(pv.p, 'a').concat(intTodos(pv.p, 't')).some(a => a.lib)); }
+function cartaoIntensivo(pv) {
+  const ta = intTodos(pv.p, 'a'), tt = intTodos(pv.p, 't');
+  if (!ta.length && !tt.length) return `<div class="cartao faixa-reta reta-prova reta-embreve" style="--cor-prova:${pv.cor}">
+      <span class="reta-prova-sigla">${esc(pv.nome)}</span>
+      <span class="faixa-reta-txt"><b>Curso Intensivo ${pv.nome} <span class="data-prova">Prova: ${pv.data}</span> ${seloFaltam(pv)}</b><span class="reta-prova-reg">${esc(pv.reg)} · banca FCC</span><small>${esc(pv.info)} O curso está em produção.</small></span>
+      <span class="selo-embreve">Em produção</span></div>`;
+    return `<a class="cartao faixa-reta reta-prova" style="--cor-prova:${pv.cor}" href="#/intensivos/${pv.p}">
+      <span class="reta-prova-sigla">${esc(pv.nome)}</span>
+      <span class="faixa-reta-txt"><b>Curso Intensivo ${pv.nome} <span class="data-prova">Prova: ${pv.data}</span> ${seloFaltam(pv)}</b><span class="reta-prova-reg">${esc(pv.reg)} · banca FCC</span><small>Analista (${num(ta.length)} aulas) e Técnico (${num(tt.length)} aulas) · as aulas entram no canal aos poucos</small></span>
+      <span class="btn btn-peq btn-ouro">Abrir ▶</span></a>`;
+}
+function telaIntensivos(c, partes) {
+  const [p, cg, s] = partes || [];
+  const pv = intProva(p);
+  if (!pv) {   // escolher a prova
+    c.innerHTML = `${faixaDemo()}
+      <div class="cabecalho-pagina"><div><h1>Cursos <span class="marca">Intensivos</span></h1>
+        <p>Cursos completos para tribunais com edital publicado, com o conteúdo de forma enxuta e direta ao ponto, sem enrolação.</p></div>
+        <span class="dica">escolha a sua prova :)</span></div>
+      ${INTENSIVOS.map(cartaoIntensivo).join('')}
+      ${rodape()}`;
+    return topo();
+  }
+  if (!intMats(pv.p, 'a').length && !intMats(pv.p, 't').length) { location.hash = '#/intensivos'; return; }
+  if (cg && !INT_CARGO_NOME[cg]) { location.hash = '#/intensivos/' + pv.p; return; }
+  if (cg && s && intMats(pv.p, cg).includes(s)) return telaIntensivoMateria(c, pv, cg, s);
+  if (cg) { try { localStorage.setItem('cdc_int_cargo', cg); } catch (e) { } }
+  const salvo = cg || intCargoSalvo();
+  const botao = x => `<a class="cargo-reta ${cg === x ? 'on' : ''}" href="#/intensivos/${pv.p}/${x}">
+      <span class="cargo-reta-ic">${x === 'a' ? '⚖️' : '📋'}</span>
+      <span><b>${x === 'a' ? 'Analista' : 'Técnico'}</b><small>${INT_CARGO_NOME[x]} · ${num(intTodos(pv.p, x).length)} aulas</small></span>
+      ${!cg && salvo === x ? '<em>sua última escolha</em>' : ''}</a>`;
+  const D = intDados(); const mats = cg ? intMats(pv.p, cg) : []; const vistas = assistidas();
   c.innerHTML = `${faixaDemo()}
-    <div class="cabecalho-pagina"><div><h1>Cursos <span class="marca">Intensivos</span></h1>
-      <p>Cursos completos para tribunais com edital publicado, com o conteúdo de forma enxuta e direta ao ponto, sem enrolação.</p></div>
-      <span class="dica">escolha a sua prova :)</span></div>
-    ${INTENSIVOS.map(cartaoIntensivo).join('')}
+    <p class="voltar-aulas"><a href="#/intensivos">← Todos os Cursos Intensivos</a></p>
+    <div class="cabecalho-pagina cab-prova" style="--cor-prova:${pv.cor}"><div><h1>Curso Intensivo <span class="marca-prova">${pv.nome}</span></h1>
+      <p>${pv.reg} · banca FCC · <b class="data-prova">Prova: ${pv.data}</b> ${seloFaltam(pv)}</p></div>
+      </div>
+    <section class="cartao escolha-cargo" style="--cor-prova:${pv.cor}">
+      <h3>${cg ? 'Seu cargo' : 'Escolha o seu cargo'}</h3>
+      <div class="cargos-reta">${botao('a')}${botao('t')}</div>
+      <p class="texto2 pequeno" style="margin:0">Todo o conteúdo do edital do ${pv.nome} para o seu cargo, matéria por matéria. As aulas entram no canal aos poucos: as que já estão no ar aparecem com o botão “Assistir”; as outras aparecem como “Em produção”. As aulas marcadas como <span class="selo-comp">complemento</span> não estão escritas no edital, mas ajudam a entender um assunto cobrado.</p>
+    </section>
+    ${cg ? `<div class="grade-aulas">${mats.map(k => {
+      const l = intItens(pv.p, cg, k); const vis = l.filter(a => a.id && vistas[a.id]).length; const [nome, cor] = D.mats[k] || [k, pv.cor];
+      return `<a class="cartao cartao-mat-aulas cartao-reta" style="--cor-reta:${cor}" href="#/intensivos/${pv.p}/${cg}/${k}">
+        <span class="qtd-aulas">${l.length} aula${l.length === 1 ? '' : 's'}</span>
+        <h3>${esc(nome)}</h3>
+        ${barraProg(vis, l.length)}
+        <span class="btn btn-peq btn-ouro">${vis && vis < l.length ? 'Continuar ▶' : 'Ver aulas ▶'}</span>
+      </a>`;
+    }).join('')}</div>` : ''}
+    ${rodape()}`;
+  topo();
+}
+function telaIntensivoMateria(c, pv, cg, k) {
+  const [nome, cor] = intDados().mats[k] || [k, pv.cor]; const l = intItens(pv.p, cg, k); const vistas = assistidas();
+  const f = l.filter(a => a.id && vistas[a.id]).length; const prox = l.find(a => a.lib && !vistas[a.id]);
+  c.innerHTML = `${faixaDemo()}
+    <p class="voltar-aulas"><a href="#/intensivos/${pv.p}/${cg}">← Curso Intensivo ${pv.nome} · ${cg === 'a' ? 'Analista' : 'Técnico'}</a></p>
+    <div class="faixa-prova-topo" style="--cor-prova:${pv.cor}"><b>Curso Intensivo ${pv.nome}</b><span>Prova: ${pv.data}</span>${seloFaltam(pv)}</div>
+    <div class="cabecalho-pagina"><div><h1>${esc(nome)}</h1>
+      <p>${INT_CARGO_NOME[cg]} · ${l.length} aula${l.length === 1 ? '' : 's'}</p></div>
+      ${prox && f ? `<button class="btn btn-ouro" data-acao="aula-ver" data-aid="${prox.id}">▶ Continuar: aula ${prox.tema}</button>` : ''}</div>
+    <section class="cartao" style="margin-bottom:16px">${barraProg(f, l.length)}</section>
+    <div class="lista-aulas lista-reta" data-int="${esc(pv.p + '|' + cg + '|' + k)}" style="--cor-reta:${cor}">${l.map(a => {
+      const v = !!(a.id && vistas[a.id]);
+      return `<article class="aula-item ${v ? 'vista' : ''} ${a.lib ? '' : 'em-breve'}" data-aid="${a.lib ? a.id : 'x' + a.cod}">
+        <div class="aula-cab">
+          <span class="aula-num">${String(a.tema).padStart(2, '0')}</span>
+          <div class="aula-info"><b>${esc(a.titulo)}</b>${a.lib && a.dur || a.comp ? `<small>${a.lib && a.dur ? `<span class="aula-dur">⏱ ${esc(a.dur)}</span>` : ''}${a.comp ? '<span class="selo-comp">complemento</span>' : ''}</small>` : ''}</div>
+          ${a.lib ? `<button type="button" class="aula-check ${v ? 'on' : ''}" data-acao="aula-assistida" data-aid="${a.id}" title="${v ? 'Desmarcar' : 'Marcar como assistida'}" aria-pressed="${v}">✓<span>${v ? 'Assistida' : 'Marcar assistida'}</span></button>`
+            : `<span class="selo-breve selo-producao-aula">🛠️ Em produção</span>`}
+        </div>
+        ${a.lib ? `<div class="aula-botoes"><button type="button" class="btn btn-peq btn-ouro" data-acao="aula-ver" data-aid="${a.id}">▶ Assistir</button></div>` : ''}
+        <div class="aula-player" hidden></div>
+      </article>`;
+    }).join('')}</div>
     ${rodape()}`;
   topo();
 }
@@ -2218,7 +2304,7 @@ const ACOES = {
   'aula-ver': el => {
     const id = el.dataset.aid; const item = $(`.aula-item[data-aid="${id}"]`); if (!item) return;
     $$('.aula-player').forEach(p => { if (p !== item.querySelector('.aula-player')) { p.innerHTML = ''; p.hidden = true; } });
-    const L = $('.lista-aulas'); const m = L.dataset.mat || 'reta:' + L.dataset.reta;
+    const L = $('.lista-aulas'); const m = L.dataset.mat || (L.dataset.int ? 'int:' + L.dataset.int : 'reta:' + L.dataset.reta);
     const l = listaTela().filter(a => a.lib !== false); const k = l.findIndex(a => a.id === id); const prox = l[k + 1];
     const p = item.querySelector('.aula-player'); p.hidden = false;
     p.innerHTML = `${iframeYT(id, 'Aula completa')}
