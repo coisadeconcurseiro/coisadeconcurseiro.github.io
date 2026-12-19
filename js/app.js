@@ -1772,7 +1772,7 @@ function telaIntensivos(c, partes) {
     <section class="cartao escolha-cargo" style="--cor-prova:${pv.cor}">
       <h3>${cg ? 'Seu cargo' : 'Escolha o seu cargo'}</h3>
       <div class="cargos-reta">${botao('a')}${botao('t')}</div>
-      <p class="texto2 pequeno" style="margin:0">Todo o conteúdo do edital do ${pv.nome} para o seu cargo, matéria por matéria. As aulas entram no canal aos poucos: as que já estão no ar aparecem com o botão “Assistir”; as outras aparecem como “Em produção”. As aulas marcadas como <span class="selo-comp">complemento</span> não estão escritas no edital, mas ajudam a entender um assunto cobrado.</p>
+      <p class="texto2 pequeno" style="margin:0">Todo o conteúdo do edital do ${pv.nome} para o seu cargo, matéria por matéria. As aulas entram no canal aos poucos: as que já estão no ar aparecem com o botão “Assistir”; as outras aparecem como “Em produção”. As aulas marcadas como <span class="selo-comp">complemento</span> são um reforço: o assunto não aparece com esse nome no edital, mas ajuda a entender uma matéria que cai na prova.</p>
     </section>
     ${cg ? `<div class="grade-aulas">${mats.map(k => {
       const l = intItens(pv.p, cg, k); const vis = l.filter(a => a.id && vistas[a.id]).length; const [nome, cor] = D.mats[k] || [k, pv.cor];

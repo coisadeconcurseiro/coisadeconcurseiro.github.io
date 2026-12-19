@@ -9,7 +9,7 @@ window.NOVIDADES = [
     p: [
       "O Curso Intensivo do TRT-23 já abre: escolha o cargo (Analista Judiciário – Área Judiciária ou Técnico Judiciário – Área Administrativa) e veja as aulas de cada matéria do edital.",
       "As aulas entram no canal aos poucos. A aula que já está no ar aparece com o botão \"Assistir\"; as outras aparecem como \"Em produção\".",
-      "Algumas aulas vêm marcadas como \"complemento\": não estão escritas no edital, mas ajudam a entender um assunto cobrado."
+      "Algumas aulas vêm marcadas como \"complemento\": são um reforço. O assunto não aparece com esse nome no edital, mas ajuda a entender uma matéria que cai na prova."
     ]
   },
   {
