@@ -4,6 +4,15 @@
    A tarja aparece para quem ainda não viu a novidade mais recente (marcação guardada no aparelho). */
 window.NOVIDADES = [
   {
+    id: "2026-12-19-1845", data: "2026-12-19", hora: "18h45",
+    t: "Cronograma novo: monte o seu plano a partir de um curso",
+    p: [
+      "O Cronograma agora é montado a partir de um curso do site: Reta Final TRT-8, Reta Final TRT-4 ou Curso Intensivo TRT-23.",
+      "Tudo já vem marcado (aulas, questões e todas as matérias). Desmarque o que você não quiser, e o site recalcula os dias e horários na hora. Na página há um passo a passo.",
+      "Quem tinha um cronograma de teoria ou de questões precisa criar um novo, escolhendo um dos cursos."
+    ]
+  },
+  {
     id: "2026-12-19-1730", data: "2026-12-19", hora: "17h30",
     t: "Curso Intensivo do TRT-23: aulas por cargo e por matéria",
     p: [

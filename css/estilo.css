@@ -784,3 +784,20 @@ section:has(#sim-reais:checked) .cartao-sim .comp-gerais { opacity: .4; }
 .escolha-cargo .selo-comp { color: var(--ouro); }
 .selo-breve.selo-producao-aula { opacity: .85; font-weight: 600; }
 .aula-dur { display: inline-block; font-size: .85rem; font-weight: 600; color: var(--texto2); margin-right: 8px; }
+/* Cronograma por curso (19/12/2026) */
+.crono-cursos { max-width: none; flex-wrap: wrap; gap: 10px; background: none; padding: 0; border-radius: 0; }
+.crono-cursos button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; flex: 1 1 auto; min-width: 200px; white-space: nowrap; padding: .8em 1em; border-radius: 14px; border: 2px solid var(--cor-prova, var(--borda)); background: var(--cartao); color: var(--texto); font-size: 1rem; }
+.crono-cursos button:hover { transform: translateY(-1px); }
+.crono-cursos button small { color: inherit; opacity: .8; }
+.crono-cursos button.ativa { background: var(--cor-prova, var(--ouro)); color: #fff; }
+.bola-curso { width: 11px; height: 11px; border-radius: 50%; background: var(--cor-prova, var(--ouro)); flex: none; }
+.crono-cursos button.ativa .bola-curso { background: #fff; }
+.bola-mat { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 7px; vertical-align: middle; }
+.crono-passos { background: var(--cartao2); border: 1px solid var(--borda); border-left: 4px solid var(--cor-prova, var(--ouro)); border-radius: 12px; padding: 12px 16px; margin-top: 10px; }
+.crono-passos > b { display: block; margin-bottom: 4px; }
+.crono-passos ol { margin: 0; padding-left: 20px; line-height: 1.55; color: var(--texto2); }
+.crono-oque { display: flex; flex-wrap: wrap; gap: 8px 18px; padding-top: 6px; }
+.chk.desligado { opacity: .6; cursor: default; }
+.crono-aviso-antigo { border-left: 4px solid var(--ouro); margin-bottom: 16px; line-height: 1.5; }
+.crono-qual { margin: 0 0 12px; }
+.crono-acao { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
