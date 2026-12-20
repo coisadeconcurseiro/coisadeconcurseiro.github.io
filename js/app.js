@@ -157,6 +157,7 @@ const IC = {
   simulados: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/></svg>',
   cadernos: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 5a2 2 0 0 1 2-2h12v18H6a2 2 0 0 1-2-2z"/><path d="M8 3v18M11 8h4"/></svg>',
   reta: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4"/><path d="M5 4h13l-2.5 4L18 12H5"/></svg>',
+  brasil: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15 15 0 0 1 0 20M12 2a15 15 0 0 0 0 20"/></svg>',
   intensivo: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg>',
   disc: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4z"/><path d="M13 21h8"/></svg>',
   aulas: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="2" y="4" width="20" height="14" rx="3"/><path d="M10 8.5v5l4.5-2.5z" fill="currentColor"/><path d="M7 21h10"/></svg>',
@@ -555,7 +556,7 @@ function questaoHTML(q, { num, total, marcada = null, respondida = false, modo =
 /* ------------------------------------------------------------------ menu */
 const TUTORIAL_YT = 'gZjjQioF_qQ';   // vídeo "tutorial completo do site" no canal (troque aqui se gravar outro)
 const ROTAS = [
-  ['questoes', 'Questões', IC.questoes], ['reta', 'Reta Final', IC.reta, '#/aulas/reta'], ['aulas', 'Videoaulas', IC.aulas], ['discursiva', 'Curso de Discursiva', IC.disc, '#/aulas/discursiva'], ['intensivos', 'Cursos Intensivos', IC.intensivo], ['cronograma', 'Cronograma', IC.crono], ['simulados', 'Simulados', IC.simulados], ['cadernos', 'Meus cadernos', IC.cadernos],
+  ['questoes', 'Questões', IC.questoes], ['reta', 'Reta Final', IC.reta, '#/aulas/reta'], ['aulas', 'Videoaulas', IC.aulas], ['discursiva', 'Curso de Discursiva', IC.disc, '#/aulas/discursiva'], ['intensivos', 'Cursos pós-edital', IC.intensivo], ['trtsbrasil', 'Curso TRTs Brasil', IC.brasil], ['cronograma', 'Cronograma', IC.crono], ['simulados', 'Simulados', IC.simulados], ['cadernos', 'Meus cadernos', IC.cadernos],
   ['raio-x', 'Raio-X', IC.raiox], ['ranking', 'Ranking', IC.ranking], ['contato', 'Fale comigo', IC.contato], ['tutorial', 'Como usar o site', IC.tutorial], ['novidades', 'Novidades', IC.novidades], ['conta', 'Minha conta', IC.conta]
 ];
 const ehAdmin = () => !!(S.user && window.ADMIN_UID && S.user.uid === window.ADMIN_UID);
@@ -585,7 +586,7 @@ function desenharMenu() {
   const atual = itemMenuAtual();
   $('#menu').innerHTML = `
     <a class="logo" href="#/questoes"><img src="img/logo-192.png" alt="Logotipo Coisa de Concurseiro">
-      <span><span class="coisa">COISA DE</span><span class="concurseiro">Concurseiro</span><span class="sub">Teoria e questões · TRTs · FCC</span></span></a>
+      <span><span class="coisa">COISA DE</span><span class="concurseiro">Concurseiro</span><span class="sub">Teoria e questões · concursos</span></span></a>
     <nav>${rotas().map(([r, t, ic, href]) => `<a href="${href || '#/' + r}" class="${atual === r ? 'ativo' : ''}">${ic}${r === 'intensivos' && seloMenu(r) ? `<span class="rot-selo">${t}${seloMenu(r)}</span>` : `<span>${t}</span>${seloMenu(r)}`}</a>`).join('')}${itemInstalar()}</nav>
     <div class="menu-rodape">
       <div data-online>${pilulaOnline()}</div>
@@ -720,7 +721,7 @@ function telaInstalarPublica() {
   t.innerHTML = `
     <div class="login-lado">
       <div class="wordmark"><img src="img/logo-192.png" width="92" height="92" alt="Logotipo Coisa de Concurseiro"><div><div class="coisa">COISA DE</div><div class="concurseiro">Concurseiro</div></div></div>
-      <p class="lema"><b style="color:#E9CD82">Videoaulas e questões</b> para concursos de TRT (FCC).<br>Teoria e prática, tudo gratuito, do ${esc(SITE.projeto)}.</p>
+      <p class="lema"><b style="color:#E9CD82">Videoaulas e questões</b> comentadas para concursos.<br>Teoria e prática, tudo gratuito, do ${esc(SITE.projeto)}.</p>
       <div class="rodape-login">${esc(SITE.aviso)} · <a href="${SITE.canal}" target="_blank" rel="noopener">${esc(SITE.canalNome)}</a></div>
     </div>
     <div class="login-form"><div class="login-caixa caixa-instalar">
@@ -800,7 +801,7 @@ async function render() {
   fecharMenuMobile();
   const c = $('#conteudo');
   gaPagina('/' + rota);
-  const telas = { questoes: telaQuestoes, aulas: telaAulas, cronograma: telaCronograma, simulados: telaSimulados, cadernos: telaCadernos, 'raio-x': telaRaioX, ranking: telaRanking, conta: telaConta, contato: telaContato, tutorial: telaTutorial, intensivos: telaIntensivos, novidades: telaNovidades, instalar: telaInstalarDentro, admin: telaAdmin };
+  const telas = { questoes: telaQuestoes, aulas: telaAulas, cronograma: telaCronograma, simulados: telaSimulados, cadernos: telaCadernos, 'raio-x': telaRaioX, ranking: telaRanking, conta: telaConta, contato: telaContato, tutorial: telaTutorial, intensivos: telaIntensivos, trtsbrasil: telaTrtsBrasil, novidades: telaNovidades, instalar: telaInstalarDentro, admin: telaAdmin };
   const mob = $('.topo-mobile > span:last-child'); if (mob) { mob.setAttribute('data-online', ''); mob.innerHTML = pilulaOnline(); }
   const f = telas[rota] || telaQuestoes;
   if (S.deAtalho && !location.hash.startsWith(S.deAtalho)) S.deAtalho = null;
@@ -829,7 +830,8 @@ function atalhosSite() {
   return `<nav class="atalhos" aria-label="Atalhos do site">
     ${a('#/aulas', IC.aulas, 'Videoaulas', `${num(nAulas)} aulas das matérias`)}
     ${a('#/aulas/reta', IC.reta, 'Reta Final', textoRetaAtalho())}
-    ${a('#/intensivos', IC.intensivo, 'Cursos Intensivos', INTENSIVOS.map(x => x.nome).join(', ') + (intEmProducao() ? ' · em produção' : ' · aulas no ar'))}
+    ${a('#/intensivos', IC.intensivo, 'Cursos pós-edital', INTENSIVOS.map(x => x.nome).join(', ') + (intEmProducao() ? ' · em produção' : ' · aulas no ar'))}
+    ${a('#/trtsbrasil', IC.brasil, 'Curso TRTs Brasil', 'prepare-se antes do edital sair')}
     ${nDisc ? a('#/aulas/discursiva', IC.disc, 'Curso de Discursiva', `${nDisc} estudos de caso`) : ''}
     ${a('#/simulados', IC.simulados, 'Simulados', '40 ou 60 questões, no peso da prova')}
   </nav>`;
@@ -1272,7 +1274,7 @@ async function imprimirCaderno(cad, formato) {
       <section class="pr-capa">
         <div class="pr-marca"><img src="img/logo-192.png" alt=""><div><span class="coisa">COISA DE</span><span class="concurseiro">Concurseiro</span></div></div>
         <h1>${titulo}</h1>
-        <div class="pr-sub">Questões comentadas para concursos de TRT · FCC</div>
+        <div class="pr-sub">Questões comentadas para concursos públicos</div>
         <div class="pr-nome">${esc(cad.nome)}</div>
         <div class="pr-caixa">
           <p><b>${ids.length} ${ids.length === 1 ? 'questão' : 'questões'}</b>${reais ? `, sendo <b>${reais} ${reais === 1 ? 'real' : 'reais'} da FCC</b>` : ''}${ids.length - reais ? `${reais ? ' e' : ', sendo'} <b>${ids.length - reais} ${ids.length - reais === 1 ? 'inédita' : 'inéditas'} no padrão FCC</b>` : ''}.</p>
@@ -1665,8 +1667,9 @@ function telaTutorial(c) {
         <li><b>Reta Final:</b> vídeos curtos por tema para cada prova (hoje, TRT-8 e TRT-4), cada uma com a sua cor.</li>
         <li><b>Videoaulas:</b> as matérias completas, com todas as aulas do canal na sequência.</li>
         <li><b>Curso de Discursiva:</b> estudos de caso da FCC resolvidos passo a passo.</li>
-        <li><b>Cursos Intensivos:</b> cursos completos para tribunais com edital publicado, enxutos e diretos ao ponto (o do TRT-23 está em produção).</li>
-        <li><b>Cronograma:</b> escolha um curso (Reta Final ou Curso Intensivo), marque o que quer estudar e seus dias e horários, e o site monta o plano até a prova.</li>
+        <li><b>Cursos pós-edital:</b> cursos completos para concursos com edital publicado, com todo o conteúdo do edital, de forma enxuta e direta ao ponto (hoje, o TRT-23).</li>
+        <li><b>Curso TRTs Brasil:</b> para Analista e Técnico de TRT se prepararem antes de o edital sair.</li>
+        <li><b>Cronograma:</b> escolha um curso (Reta Final ou curso pós-edital), marque o que quer estudar e seus dias e horários, e o site monta o plano até a prova.</li>
         <li><b>Simulados</b> no peso da prova, <b>Cadernos</b> em PDF, <b>Raio-X</b> para ver onde revisar e <b>Ranking</b>.</li>
       </ul>
       <p class="texto2 pequeno" style="margin-bottom:0">Ficou com dúvida? Escreva em <a href="#/contato">Fale comigo</a>.</p></section>
@@ -1704,19 +1707,27 @@ const RETA_PROVAS = [
   { p: '4', nome: 'TRT-4', data: '31/01/2027', iso: '2027-01-31', reg: '4ª Região · Rio Grande do Sul', cor: '#C2456A' },
   /* A Reta Final ficou só com o TRT-8 e o TRT-4 (19/12/2026). Os tribunais novos entram em CURSOS INTENSIVOS (INTENSIVOS, mais abaixo). */
 ];
-/* ================================================================== CURSOS INTENSIVOS (19/12/2026)
-   Um curso completo para cada tribunal que abrir edital: todo o conteúdo do edital, enxuto e direto ao ponto.
-   As aulas são as do acervo do canal (código fixo, ex.: DTRAB-A001), listadas por cargo em dados/intensivos.js.
+/* ================================================================== CURSOS PÓS-EDITAL e CURSO TRTs BRASIL (20/12/2026)
+   Antes "Cursos Intensivos" (19/12/2026). Pedido do José (20/12/2026): no menu, "Cursos pós-edital"; o cartão de cada
+   tribunal se chama "Curso TRT-23 pós-edital"; e um curso novo, "Curso TRTs Brasil", com tudo o que os editais dos TRTs
+   cobram de cada cargo (sem o Regimento Interno nem o Código de Ética de cada tribunal), para estudar antes do edital.
+   As aulas são as do acervo do canal (código fixo, ex.: DTRAB-A001), listadas por curso e cargo em dados/intensivos.js.
    Rotas: #/intensivos · #/intensivos/23 (cargo) · #/intensivos/23/a (matérias) · #/intensivos/23/a/DTRAB (aulas).
-   Cada aula aparece com o botão "Assistir" (já pública no YouTube) ou com o aviso "Em produção" (sem vídeo ou ainda programada).
+          #/trtsbrasil (cargo) · #/trtsbrasil/a (matérias) · #/trtsbrasil/a/DTRAB (aulas).
+   Cada aula aparece com o botão "Assistir" (já pública no YouTube) ou com o aviso "Em produção".
    O José pediu (19/12/2026) para não mostrar contagens nem o aviso "programada": só Assistir ou Em produção.
-   Para acrescentar um tribunal: mais uma linha aqui, com uma cor nova, e a lista dele em dados/intensivos.js. */
+   Para acrescentar um tribunal pós-edital: mais uma linha em INTENSIVOS, com uma cor nova, e a lista dele em dados/intensivos.js. */
 const INTENSIVOS = [
-  { p: '23', nome: 'TRT-23', data: '16/05/2027', iso: '2027-05-16', reg: '23ª Região · Mato Grosso', cor: '#3F86C9', info: 'Edital publicado. Inscrições de 11/01 a 12/02/2027; prova em Cuiabá (Técnico de manhã, Analista à tarde).' },
+  { p: '23', nome: 'TRT-23', data: '16/05/2027', iso: '2027-05-16', reg: '23ª Região · Mato Grosso', banca: 'FCC', cor: '#3F86C9', info: 'Edital publicado. Inscrições de 11/01 a 12/02/2027; prova em Cuiabá (Técnico de manhã, Analista à tarde).' },
 ];
+const TRTS_BRASIL = { p: 'br', nome: 'TRTs Brasil', geral: true, reg: 'Prepare-se antes do edital sair', cor: '#C98A1E' };
 const INT_CARGO_NOME = { a: 'Analista Judiciário – Área Judiciária', t: 'Técnico Judiciário – Área Administrativa' };
 function intDados() { return window.INTENSIVO || { mats: {}, aulas: {}, cursos: {} }; }
 function intProva(p) { return INTENSIVOS.find(x => x.p === p) || null; }
+function intBase(pv) { return pv.geral ? '#/trtsbrasil' : '#/intensivos/' + pv.p; }
+function intBanca(pv) { return pv.banca ? ' · banca ' + esc(pv.banca) : ''; }
+function intNome(pv) { return pv.geral ? 'Curso TRTs Brasil' : `Curso ${pv.nome} pós-edital`; }
+function intNomeHtml(pv, cls) { return pv.geral ? `Curso <span class="${cls}">TRTs Brasil</span>` : `Curso <span class="${cls}">${pv.nome}</span> pós-edital`; }
 function intLiberado(a) { return !!a[1] && Date.now() >= Date.parse((a[2] || '2000-01-01') + 'T' + (a[3] || '00:00') + ':00-03:00'); }
 function intMats(p, cg) { return ((intDados().cursos[p] || {})[cg] || []).map(x => x[0]); }
 function intItens(p, cg, s) {
@@ -1729,54 +1740,63 @@ function intItens(p, cg, s) {
 function intTodos(p, cg) {   // sem repetir a mesma aula (ex.: DHUM-A017 está em duas matérias)
   const vistos = new Set(); return intMats(p, cg).flatMap(s => intItens(p, cg, s)).filter(a => !vistos.has(a.cod) && vistos.add(a.cod));
 }
-function intCargoSalvo() { try { const v = localStorage.getItem('cdc_int_cargo'); return v === 'a' || v === 't' ? v : ''; } catch (e) { return ''; } }
+function intCargoSalvo(pv) { try { const v = localStorage.getItem(pv && pv.geral ? 'cdc_br_cargo' : 'cdc_int_cargo'); return v === 'a' || v === 't' ? v : ''; } catch (e) { return ''; } }
 function intEmProducao() { return INTENSIVOS.every(pv => !intTodos(pv.p, 'a').concat(intTodos(pv.p, 't')).some(a => a.lib)); }
 function cartaoIntensivo(pv) {
   const ta = intTodos(pv.p, 'a'), tt = intTodos(pv.p, 't');
   if (!ta.length && !tt.length) return `<div class="cartao faixa-reta reta-prova reta-embreve" style="--cor-prova:${pv.cor}">
       <span class="reta-prova-sigla">${esc(pv.nome)}</span>
-      <span class="faixa-reta-txt"><b>Curso Intensivo ${pv.nome} <span class="data-prova">Prova: ${pv.data}</span> ${seloFaltam(pv)}</b><span class="reta-prova-reg">${esc(pv.reg)} · banca FCC</span><small>${esc(pv.info)} O curso está em produção.</small></span>
+      <span class="faixa-reta-txt"><b>${intNome(pv)} <span class="data-prova">Prova: ${pv.data}</span> ${seloFaltam(pv)}</b><span class="reta-prova-reg">${esc(pv.reg)}${intBanca(pv)}</span><small>${esc(pv.info)} O curso está em produção.</small></span>
       <span class="selo-embreve">Em produção</span></div>`;
-    return `<a class="cartao faixa-reta reta-prova" style="--cor-prova:${pv.cor}" href="#/intensivos/${pv.p}">
+    return `<a class="cartao faixa-reta reta-prova" style="--cor-prova:${pv.cor}" href="${intBase(pv)}">
       <span class="reta-prova-sigla">${esc(pv.nome)}</span>
-      <span class="faixa-reta-txt"><b>Curso Intensivo ${pv.nome} <span class="data-prova">Prova: ${pv.data}</span> ${seloFaltam(pv)}</b><span class="reta-prova-reg">${esc(pv.reg)} · banca FCC</span><small>Analista (${num(ta.length)} aulas) e Técnico (${num(tt.length)} aulas) · as aulas entram no canal aos poucos</small></span>
+      <span class="faixa-reta-txt"><b>${intNome(pv)} <span class="data-prova">Prova: ${pv.data}</span> ${seloFaltam(pv)}</b><span class="reta-prova-reg">${esc(pv.reg)}${intBanca(pv)}</span><small>Analista e Técnico · todo o conteúdo do edital, matéria por matéria · as aulas entram no canal aos poucos</small></span>
       <span class="btn btn-peq btn-ouro">Abrir ▶</span></a>`;
 }
+function telaTrtsBrasil(c, partes) { return telaCursoCargo(c, TRTS_BRASIL, ...(partes || [])); }
 function telaIntensivos(c, partes) {
   const [p, cg, s] = partes || [];
   const pv = intProva(p);
-  if (!pv) {   // escolher a prova
+  if (!pv) {   // escolher o tribunal
     c.innerHTML = `${faixaDemo()}
-      <div class="cabecalho-pagina"><div><h1>Cursos <span class="marca">Intensivos</span></h1>
-        <p>Cursos completos para tribunais com edital publicado, com o conteúdo de forma enxuta e direta ao ponto, sem enrolação.</p></div>
+      <div class="cabecalho-pagina"><div><h1>Cursos <span class="marca">pós-edital</span></h1>
+        <p>Cursos completos para concursos com edital publicado: todo o conteúdo do edital, de forma enxuta e direta ao ponto, sem enrolação.</p></div>
         <span class="dica">escolha a sua prova :)</span></div>
       ${INTENSIVOS.map(cartaoIntensivo).join('')}
+      <p class="texto2 pequeno">O seu edital ainda não saiu? Se for de TRT, prepare-se antes do edital sair com o <a href="#/trtsbrasil">Curso TRTs Brasil</a>.</p>
       ${rodape()}`;
     return topo();
   }
-  if (!intMats(pv.p, 'a').length && !intMats(pv.p, 't').length) { location.hash = '#/intensivos'; return; }
-  if (cg && !INT_CARGO_NOME[cg]) { location.hash = '#/intensivos/' + pv.p; return; }
+  return telaCursoCargo(c, pv, cg, s);
+}
+function telaCursoCargo(c, pv, cg, s) {
+  const base = intBase(pv);
+  if (!intMats(pv.p, 'a').length && !intMats(pv.p, 't').length) { location.hash = pv.geral ? '#/questoes' : '#/intensivos'; return; }
+  if (cg && !INT_CARGO_NOME[cg]) { location.hash = base; return; }
   if (cg && s && intMats(pv.p, cg).includes(s)) return telaIntensivoMateria(c, pv, cg, s);
-  if (cg) { try { localStorage.setItem('cdc_int_cargo', cg); } catch (e) { } }
-  const salvo = cg || intCargoSalvo();
-  const botao = x => `<a class="cargo-reta ${cg === x ? 'on' : ''}" href="#/intensivos/${pv.p}/${x}">
+  if (cg) { try { localStorage.setItem(pv.geral ? 'cdc_br_cargo' : 'cdc_int_cargo', cg); } catch (e) { } }
+  const salvo = cg || intCargoSalvo(pv);
+  const botao = x => `<a class="cargo-reta ${cg === x ? 'on' : ''}" href="${base}/${x}">
       <span class="cargo-reta-ic">${x === 'a' ? '⚖️' : '📋'}</span>
       <span><b>${x === 'a' ? 'Analista' : 'Técnico'}</b><small>${INT_CARGO_NOME[x]} · ${num(intTodos(pv.p, x).length)} aulas</small></span>
       ${!cg && salvo === x ? '<em>sua última escolha</em>' : ''}</a>`;
   const D = intDados(); const mats = cg ? intMats(pv.p, cg) : []; const vistas = assistidas();
+  const texto = pv.geral
+    ? `O que costuma cair nos editais dos TRTs para o seu cargo, matéria por matéria, para você se preparar antes de o seu edital sair. Quando o edital sair, confira o que ele pede. O Regimento Interno e o Código de Ética de cada tribunal não entram aqui. As aulas entram no canal aos poucos: as que já estão no ar aparecem com o botão “Assistir”; as outras aparecem como “Em produção”.`
+    : `Todo o conteúdo do edital do ${pv.nome} para o seu cargo, matéria por matéria. As aulas entram no canal aos poucos: as que já estão no ar aparecem com o botão “Assistir”; as outras aparecem como “Em produção”. As aulas marcadas como <span class="selo-comp">complemento</span> são um reforço: o assunto não aparece com esse nome no edital, mas ajuda a entender uma matéria que cai na prova.`;
   c.innerHTML = `${faixaDemo()}
-    <p class="voltar-aulas"><a href="#/intensivos">← Todos os Cursos Intensivos</a></p>
-    <div class="cabecalho-pagina cab-prova" style="--cor-prova:${pv.cor}"><div><h1>Curso Intensivo <span class="marca-prova">${pv.nome}</span></h1>
-      <p>${pv.reg} · banca FCC · <b class="data-prova">Prova: ${pv.data}</b> ${seloFaltam(pv)}</p></div>
+    ${pv.geral ? '' : `<p class="voltar-aulas"><a href="#/intensivos">← Todos os cursos pós-edital</a></p>`}
+    <div class="cabecalho-pagina cab-prova" style="--cor-prova:${pv.cor}"><div><h1>${intNomeHtml(pv, 'marca-prova')}</h1>
+      <p>${pv.geral ? 'Prepare-se antes do edital sair' : `${pv.reg}${intBanca(pv)} · <b class="data-prova">Prova: ${pv.data}</b> ${seloFaltam(pv)}`}</p></div>
       </div>
     <section class="cartao escolha-cargo" style="--cor-prova:${pv.cor}">
       <h3>${cg ? 'Seu cargo' : 'Escolha o seu cargo'}</h3>
       <div class="cargos-reta">${botao('a')}${botao('t')}</div>
-      <p class="texto2 pequeno" style="margin:0">Todo o conteúdo do edital do ${pv.nome} para o seu cargo, matéria por matéria. As aulas entram no canal aos poucos: as que já estão no ar aparecem com o botão “Assistir”; as outras aparecem como “Em produção”. As aulas marcadas como <span class="selo-comp">complemento</span> são um reforço: o assunto não aparece com esse nome no edital, mas ajuda a entender uma matéria que cai na prova.</p>
+      <p class="texto2 pequeno" style="margin:0">${texto}</p>
     </section>
     ${cg ? `<div class="grade-aulas">${mats.map(k => {
       const l = intItens(pv.p, cg, k); const vis = l.filter(a => a.id && vistas[a.id]).length; const [nome, cor] = D.mats[k] || [k, pv.cor];
-      return `<a class="cartao cartao-mat-aulas cartao-reta" style="--cor-reta:${cor}" href="#/intensivos/${pv.p}/${cg}/${k}">
+      return `<a class="cartao cartao-mat-aulas cartao-reta" style="--cor-reta:${cor}" href="${base}/${cg}/${k}">
         <span class="qtd-aulas">${l.length} aula${l.length === 1 ? '' : 's'}</span>
         <h3>${esc(nome)}</h3>
         ${barraProg(vis, l.length)}
@@ -1790,8 +1810,8 @@ function telaIntensivoMateria(c, pv, cg, k) {
   const [nome, cor] = intDados().mats[k] || [k, pv.cor]; const l = intItens(pv.p, cg, k); const vistas = assistidas();
   const f = l.filter(a => a.id && vistas[a.id]).length; const prox = l.find(a => a.lib && !vistas[a.id]);
   c.innerHTML = `${faixaDemo()}
-    <p class="voltar-aulas"><a href="#/intensivos/${pv.p}/${cg}">← Curso Intensivo ${pv.nome} · ${cg === 'a' ? 'Analista' : 'Técnico'}</a></p>
-    <div class="faixa-prova-topo" style="--cor-prova:${pv.cor}"><b>Curso Intensivo ${pv.nome}</b><span>Prova: ${pv.data}</span>${seloFaltam(pv)}</div>
+    <p class="voltar-aulas"><a href="${intBase(pv)}/${cg}">← ${intNome(pv)} · ${cg === 'a' ? 'Analista' : 'Técnico'}</a></p>
+    <div class="faixa-prova-topo" style="--cor-prova:${pv.cor}"><b>${intNome(pv)}</b>${pv.geral ? '<span>Prepare-se antes do edital sair</span>' : `<span>Prova: ${pv.data}</span>${seloFaltam(pv)}`}</div>
     <div class="cabecalho-pagina"><div><h1>${esc(nome)}</h1>
       <p>${INT_CARGO_NOME[cg]} · ${l.length} aula${l.length === 1 ? '' : 's'}</p></div>
       ${prox && f ? `<button class="btn btn-ouro" data-acao="aula-ver" data-aid="${prox.id}">▶ Continuar: aula ${prox.tema}</button>` : ''}</div>
@@ -2000,7 +2020,7 @@ const somaHora = (hhmm, min) => { const [h, m] = hhmm.split(':').map(Number); co
 function cronoCursos() {
   const l = [
     ...RETA_PROVAS.map(pv => ({ id: 'r' + pv.p, tipo: 'reta', p: pv.p, nome: 'Reta Final ' + pv.nome, curto: pv.nome, data: pv.iso, cor: pv.cor })),
-    ...INTENSIVOS.filter(pv => intMats(pv.p, 'a').length || intMats(pv.p, 't').length).map(pv => ({ id: 'i' + pv.p, tipo: 'int', p: pv.p, nome: 'Curso Intensivo ' + pv.nome, curto: pv.nome, data: pv.iso, cor: pv.cor }))
+    ...INTENSIVOS.filter(pv => intMats(pv.p, 'a').length || intMats(pv.p, 't').length).map(pv => ({ id: 'i' + pv.p, tipo: 'int', p: pv.p, nome: 'Curso ' + pv.nome + ' pós-edital', curto: pv.nome, data: pv.iso, cor: pv.cor }))
   ];
   return l.filter(c => diasAteProva(c.data) > 0);   // a prova já passou: o curso sai do cronograma
 }
@@ -2128,7 +2148,7 @@ async function telaCronograma(c, partes) {
     <div class="cabecalho-pagina"><div><h1>Meu <span class="marca">cronograma</span></h1>
       <p>Escolha um curso do site, e o site monta o seu plano de estudo até a prova.</p></div>
       <span class="dica">um passo por dia, até a posse :)</span></div>
-    ${antigo ? `<section class="cartao crono-aviso-antigo"><b>O cronograma mudou.</b> Agora ele é montado a partir de um curso do site (Reta Final ou Curso Intensivo), com as aulas e as questões de cada tema juntas. O seu cronograma antigo de ${cr.teoria && cr.questoes ? 'teoria e de questões' : cr.teoria ? 'teoria' : 'questões'} não aparece mais: escolha um curso abaixo e crie um novo.</section>` : ''}
+    ${antigo ? `<section class="cartao crono-aviso-antigo"><b>O cronograma mudou.</b> Agora ele é montado a partir de um curso do site (Reta Final ou curso pós-edital), com as aulas e as questões de cada tema juntas. O seu cronograma antigo de ${cr.teoria && cr.questoes ? 'teoria e de questões' : cr.teoria ? 'teoria' : 'questões'} não aparece mais: escolha um curso abaixo e crie um novo.</section>` : ''}
     ${cursos.length ? `<div class="abas crono-abas crono-cursos">${cursos.map(x => `<button class="${x.id === id ? 'ativa' : ''}" style="--cor-prova:${x.cor}" data-acao="crono-aba" data-aba="${x.id}"><i class="bola-curso"></i>${esc(x.nome)}${cr[x.id] ? ' <small>✓</small>' : ''}</button>`).join('')}</div>`
       : '<section class="cartao"><p class="texto2" style="margin:0">Nenhum curso com prova marcada no momento.</p></section>'}
     ${!cur ? (cursos.length ? `<section class="cartao">${cronoPassosHTML()}<p class="texto2" style="margin:12px 0 0">👆 Para começar, toque em um dos cursos acima.</p></section>` : '')
@@ -2696,9 +2716,9 @@ function telaLogin(aba = 'entrar') {
   t.innerHTML = `
     <div class="login-lado">
       <div class="wordmark"><img src="img/logo-192.png" width="92" height="92" alt="Logotipo Coisa de Concurseiro"><div><div class="coisa">COISA DE</div><div class="concurseiro">Concurseiro</div></div></div>
-      <p class="lema"><b style="color:#E9CD82">Videoaulas e questões</b> para concursos de TRT (FCC).<br>Teoria e prática, tudo gratuito, do ${esc(SITE.projeto)}.</p>
+      <p class="lema"><b style="color:#E9CD82">Videoaulas e questões</b> comentadas para concursos.<br>Teoria e prática, tudo gratuito, do ${esc(SITE.projeto)}.</p>
       <ul>
-        <li><span class="selo-check">✓</span><span><b>Videoaulas das matérias</b>, com a Reta Final, os Cursos Intensivos, o Curso de Discursiva e um cronograma de estudo.</span></li>
+        <li><span class="selo-check">✓</span><span><b>Videoaulas das matérias</b>, com a Reta Final, os cursos pós-edital, o Curso TRTs Brasil, o Curso de Discursiva e um cronograma de estudo.</span></li>
         <li><span class="selo-check">✓</span><span><b>${num(B.questoes.length)} questões</b> comentadas alternativa por alternativa, nos ${TOTAL_TOPICOS} tópicos do edital.</span></li>
         <li><span class="selo-check">✓</span><span><b>Simulados no modelo da prova</b>: 40 questões de Específicos e, se quiser, mais 20 de Conhecimentos Gerais, sem repetir até acabar o banco.</span></li>
         <li><span class="selo-check">✓</span><span><b>Cadernos para imprimir</b> ou salvar em PDF, para responder ou já comentados.</span></li>

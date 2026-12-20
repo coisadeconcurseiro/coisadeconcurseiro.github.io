@@ -251,8 +251,8 @@ window.AULAS = {
   'NLEG:23': [['YZ6q182UVGQ', "Aula 15: IAC, IRDR, reclamação e reexame", '', '2026-12-18']],   // programada: sai às 0h de 18/12
   'NLEG:24': [['cFMcXtPk4eU', "Aula 16: Inconstitucionalidade, impedimento, suspeição e conflitos", '', '2026-12-19']],   // programada: sai às 0h de 19/12
   'NLEG:25': [['EWPsuQgUYmU', "Aula 17: Ações originárias do Tribunal", '', '2026-12-20']],   // programada: sai às 0h de 20/12
-  'NLEG:26': [['8lzGY6SQ-Vg', "Aula 18: Processo disciplinar da magistratura", '', '2026-12-21']],   // programada: sai às 0h de 21/12
-  'NLEG:27': [['s81KWc9Vz-8', "Aula 19: Servidores, providências, desconsideração e tutela", '', '2026-12-22']],   // programada: sai às 0h de 22/12
-  'NLEG:28': [['tMMsjjsRAyQ', "Aula 20: Recursos no Tribunal", '', '2026-12-23']],   // programada: sai às 0h de 23/12
-  'NLEG:29': [['pRjRSb2k6s8', "Aula 21: Estrutura administrativa e disposições finais", '', '2026-12-24']],   // programada: sai às 0h de 24/12
+  'NLEG:26': [['8lzGY6SQ-Vg', "Aula 18: Processo disciplinar da magistratura", '', '2026-12-20']],   // publicada no canal antes da data (20/12/2026)
+  'NLEG:27': [['s81KWc9Vz-8', "Aula 19: Servidores, providências, desconsideração e tutela", '', '2026-12-20']],   // publicada no canal antes da data (20/12/2026)
+  'NLEG:28': [['tMMsjjsRAyQ', "Aula 20: Recursos no Tribunal", '', '2026-12-20']],   // publicada no canal antes da data (20/12/2026)
+  'NLEG:29': [['pRjRSb2k6s8', "Aula 21: Estrutura administrativa e disposições finais", '', '2026-12-20']],   // publicada no canal antes da data (20/12/2026)
 };

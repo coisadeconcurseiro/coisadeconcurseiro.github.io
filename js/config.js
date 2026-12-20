@@ -28,7 +28,7 @@ window.ADMIN_UID = "Jh3g4yNWd6YtSdrCZX3Cz1LfJYh1";
 window.SITE = {
   nome: "Coisa de Concurseiro",
   subtitulo: "Questões",
-  projeto: "Projeto Estude Comigo para TRT",
+  projeto: "Projeto Estude Comigo para concursos públicos",
   concurso: "TRT-8 2026 · FCC · Analista Judiciário – Área Judiciária",
   canal: "https://www.youtube.com/@coisadeconcurseiro",
   canalNome: "@coisadeconcurseiro",

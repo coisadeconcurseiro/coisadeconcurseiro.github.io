@@ -4,29 +4,39 @@
    A tarja aparece para quem ainda não viu a novidade mais recente (marcação guardada no aparelho). */
 window.NOVIDADES = [
   {
+    id: "2026-12-20-1500", data: "2026-12-20", hora: "15h",
+    t: "Cursos pós-edital e o novo Curso TRTs Brasil",
+    p: [
+      "O item \"Cursos Intensivos\" do menu agora se chama \"Cursos pós-edital\". O curso do TRT-23 passou a se chamar \"Curso TRT-23 pós-edital\" e continua igual: escolha o cargo, a matéria e a aula.",
+      "Novo no menu: o \"Curso TRTs Brasil\", para Analista Judiciário – Área Judiciária e Técnico Judiciário – Área Administrativa. É para você se preparar antes de o edital do seu tribunal sair.",
+      "As aulas novas do canal já estão nos cursos, com o botão \"Assistir\". As outras aparecem como \"Em produção\" e entram aos poucos.",
+      "O site agora é para concursos públicos em geral. A banca aparece em cada curso, conforme o edital de cada concurso."
+    ]
+  },
+  {
     id: "2026-12-19-1845", data: "2026-12-19", hora: "18h45",
     t: "Cronograma novo: monte o seu plano a partir de um curso",
     p: [
-      "O Cronograma agora é montado a partir de um curso do site: Reta Final TRT-8, Reta Final TRT-4 ou Curso Intensivo TRT-23.",
+      "O Cronograma agora é montado a partir de um curso do site: Reta Final TRT-8, Reta Final TRT-4 ou Curso TRT-23 pós-edital.",
       "Tudo já vem marcado (aulas, questões e todas as matérias). Desmarque o que você não quiser, e o site recalcula os dias e horários na hora. Na página há um passo a passo.",
       "Quem tinha um cronograma de teoria ou de questões precisa criar um novo, escolhendo um dos cursos."
     ]
   },
   {
     id: "2026-12-19-1730", data: "2026-12-19", hora: "17h30",
-    t: "Curso Intensivo do TRT-23: aulas por cargo e por matéria",
+    t: "Curso TRT-23 pós-edital: aulas por cargo e por matéria",
     p: [
-      "O Curso Intensivo do TRT-23 já abre: escolha o cargo (Analista Judiciário – Área Judiciária ou Técnico Judiciário – Área Administrativa) e veja as aulas de cada matéria do edital.",
+      "O Curso TRT-23 pós-edital já abre: escolha o cargo (Analista Judiciário – Área Judiciária ou Técnico Judiciário – Área Administrativa) e veja as aulas de cada matéria do edital.",
       "As aulas entram no canal aos poucos. A aula que já está no ar aparece com o botão \"Assistir\"; as outras aparecem como \"Em produção\".",
       "Algumas aulas vêm marcadas como \"complemento\": são um reforço. O assunto não aparece com esse nome no edital, mas ajuda a entender uma matéria que cai na prova."
     ]
   },
   {
     id: "2026-12-19-1400", data: "2026-12-19", hora: "14h",
-    t: "Cursos Intensivos no site, com o TRT-23 em produção",
+    t: "Cursos pós-edital no site, com o TRT-23 em produção",
     p: [
-      "O menu ganhou o item \"Cursos Intensivos\": cursos completos para tribunais com edital publicado, com o conteúdo de forma enxuta e direta ao ponto, sem enrolação.",
-      "O Curso Intensivo do TRT-23 (Mato Grosso), com prova em 16/05/2027, já aparece na página, com o aviso \"Em produção\".",
+      "O menu ganhou o item \"Cursos pós-edital\": cursos completos para tribunais com edital publicado, com o conteúdo de forma enxuta e direta ao ponto, sem enrolação.",
+      "O Curso TRT-23 pós-edital (Mato Grosso), com prova em 16/05/2027, já aparece na página, com o aviso \"Em produção\".",
       "A Reta Final do TRT-8 e do TRT-4 continua igual, com as aulas na programação de sempre."
     ]
   },

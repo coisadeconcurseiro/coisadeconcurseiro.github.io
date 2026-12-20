@@ -754,7 +754,7 @@ section:has(#sim-reais:checked) .cartao-sim .comp-gerais { opacity: .4; }
 .selo-menu.selo-novo { background: var(--ouro); color: #0E2449; height: 20px; min-width: 0; font-size: .66rem; }
 .menu nav a.ativo .selo-menu.selo-novo { background: #0E2449; color: var(--ouro); }
 .selo-menu.selo-producao { white-space: nowrap; padding: 0 7px; }
-/* Cursos Intensivos: a etiqueta "em produção" fica embaixo do nome, para caber no menu */
+/* Cursos pós-edital (antes Cursos Intensivos): a etiqueta "em produção" fica embaixo do nome, para caber no menu */
 .menu nav a .rot-selo { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-width: 0; }
 .menu nav a .rot-selo .selo-menu { margin-left: 0; }
 .faixa-novidade { display: flex; align-items: center; gap: 10px; border: 1.5px solid var(--ouro); border-radius: 14px; padding: 8px 10px 8px 14px; margin-bottom: 16px; font-size: .92rem; background: color-mix(in srgb, var(--ouro) 10%, transparent); }
@@ -779,7 +779,7 @@ section:has(#sim-reais:checked) .cartao-sim .comp-gerais { opacity: .4; }
 .selo-embreve { flex: none; align-self: center; border: 1.5px dashed var(--cor-prova); color: var(--cor-prova); border-radius: 99px; padding: 6px 14px; font-weight: 900; font-size: .85rem; white-space: nowrap; }
 @media (max-width: 600px) { .reta-prova .selo-embreve { justify-self: end; } }
 
-/* Cursos Intensivos: aula complementar e aula ainda em produção (19/12/2026) */
+/* Cursos pós-edital e Curso TRTs Brasil: aula complementar e aula ainda em produção (19/12/2026) */
 .selo-comp { display: inline-block; font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .03em; color: var(--cor-reta, var(--ouro)); border: 1px solid currentColor; border-radius: 999px; padding: 1px 8px; line-height: 1.5; }
 .escolha-cargo .selo-comp { color: var(--ouro); }
 .selo-breve.selo-producao-aula { opacity: .85; font-weight: 600; }
