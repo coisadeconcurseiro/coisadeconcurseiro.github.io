@@ -10,7 +10,11 @@ window.NOVIDADES = [
       "O item \"Cursos Intensivos\" do menu agora se chama \"Cursos pós-edital\". O curso do TRT-23 passou a se chamar \"Curso TRT-23 pós-edital\" e continua igual: escolha o cargo, a matéria e a aula.",
       "Novo no menu: o \"Curso TRTs Brasil\", para Analista Judiciário – Área Judiciária e Técnico Judiciário – Área Administrativa. É para você se preparar antes de o edital do seu tribunal sair.",
       "As aulas novas do canal já estão nos cursos, com o botão \"Assistir\". As outras aparecem como \"Em produção\" e entram aos poucos.",
-      "O site agora é para concursos públicos em geral. A banca aparece em cada curso, conforme o edital de cada concurso."
+      "O site agora é para concursos públicos em geral. A banca aparece em cada curso, conforme o edital de cada concurso.",
+      "Cronograma de cara nova: primeiro você escolhe o curso, depois o cargo, e só então aparece o seu plano. Você pode ter um cronograma em cada curso e em cada cargo, por exemplo um de longo prazo no Curso TRTs Brasil e outro de curto prazo na Reta Final.",
+      "A aula que você marcar como feita num cronograma fica feita em todos os outros e também aparece como assistida nas páginas dos cursos. Assim você não repete aula.",
+      "O Curso TRTs Brasil também entrou no Cronograma. Como ele não tem prova marcada, você escolhe até quando quer terminar, e o site monta o plano até essa data.",
+      "Em todas as telas do Cronograma há o botão \"Voltar\" e o caminho de onde você está, para voltar um passo ou direto ao início."
     ]
   },
   {

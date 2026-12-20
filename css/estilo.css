@@ -801,3 +801,12 @@ section:has(#sim-reais:checked) .cartao-sim .comp-gerais { opacity: .4; }
 .crono-aviso-antigo { border-left: 4px solid var(--ouro); margin-bottom: 16px; line-height: 1.5; }
 .crono-qual { margin: 0 0 12px; }
 .crono-acao { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
+
+/* Cronograma por curso e cargo (20/12/2026): trilha de atalhos e cartões dos cursos */
+.trilha-crono { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 0 0 14px; }
+.trilha-crono nav { font-size: .95rem; color: var(--texto2); }
+.trilha-crono nav a { color: var(--ouro); font-weight: 700; text-decoration: none; }
+.trilha-crono nav a:hover { text-decoration: underline; }
+.trilha-crono nav b { color: var(--texto); }
+.trilha-crono nav span { margin: 0 4px; opacity: .7; }
+.crono-cartao { margin-bottom: 12px; }
