@@ -1264,7 +1264,7 @@ async function imprimirCaderno(cad, formato) {
       ${ids.map((_, n) => `<div class="pr-linha-folha"><b>${n + 1}</b>${[...LETRAS].map(l => `<span class="pr-bolha">${l}</span>`).join('')}</div>`).join('')}</div></section>
       <section class="pr-gabarito"><h2>Gabarito</h2><div class="pr-gab-grade">${ids.map((id, n) => `<div><b>${n + 1}</b><span>${LETRAS[Q[id].g]}</span></div>`).join('')}</div></section>`;
   }
-  const titulo = comentado ? 'Caderno de Questões Comentadas' : 'Caderno de Questões';
+  const titulo = comentado ? 'Caderno de Questões Comentadas' : 'Caderno de Questões para Responder';
   const el = $('#impressao');
   el.className = 'impressao previa';
   el.setAttribute('aria-hidden', 'false');
@@ -1274,7 +1274,6 @@ async function imprimirCaderno(cad, formato) {
       <section class="pr-capa">
         <div class="pr-marca"><img src="img/logo-192.png" alt=""><div><span class="coisa">COISA DE</span><span class="concurseiro">Concurseiro</span></div></div>
         <h1>${titulo}</h1>
-        <div class="pr-sub">Questões comentadas para concursos públicos</div>
         <div class="pr-nome">${esc(cad.nome)}</div>
         <div class="pr-caixa">
           <p><b>${ids.length} ${ids.length === 1 ? 'questão' : 'questões'}</b>${reais ? `, sendo <b>${reais} ${reais === 1 ? 'real' : 'reais'} da FCC</b>` : ''}${ids.length - reais ? `${reais ? ' e' : ', sendo'} <b>${ids.length - reais} ${ids.length - reais === 1 ? 'inédita' : 'inéditas'} no padrão FCC</b>` : ''}.</p>

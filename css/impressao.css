@@ -29,6 +29,7 @@
 .pr-capa h1 { font-size: 26pt; margin: 0 0 6px; }
 .pr-capa .pr-sub { font-size: 13pt; color: var(--pr-cinza); margin-bottom: 22px; }
 .pr-capa .pr-nome { font-family: 'Fredoka', sans-serif; font-size: 20pt; color: var(--pr-texto); margin: 0 0 18px; border-left: 6px solid var(--pr-amarelo); padding-left: 12px; }
+.pr-capa h1 + .pr-nome { margin-top: 18px; }   /* sem a linha de baixo do título (20/12/2026): mantém o espaço */
 .pr-caixa { border: 1.5px solid var(--pr-amarelo); background: #FFFBEF; border-radius: 12px; padding: 16px 20px; font-size: 10.5pt; }
 .pr-caixa p { margin: 0 0 8px; }
 .pr-caixa p:last-child { margin: 0; }
