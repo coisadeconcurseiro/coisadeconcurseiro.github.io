@@ -810,3 +810,18 @@ section:has(#sim-reais:checked) .cartao-sim .comp-gerais { opacity: .4; }
 .trilha-crono nav b { color: var(--texto); }
 .trilha-crono nav span { margin: 0 4px; opacity: .7; }
 .crono-cartao { margin-bottom: 12px; }
+
+/* Atalhos de Questões em faixa fina (20/12/2026): uma linha de botões pequenos; se não couber, rola para o lado */
+.atalhos { display: flex; flex-wrap: nowrap; gap: 8px; overflow-x: auto; padding: 2px 2px 6px; margin: 0 0 16px; scrollbar-width: thin; }
+.atalho { flex: none; padding: 7px 14px 7px 8px; gap: 8px; border-radius: 999px; }
+.atalho:hover { transform: none; }
+.atalho-ic { width: 28px; height: 28px; border-radius: 999px; }
+.atalho-ic svg { width: 17px; height: 17px; }
+.atalho b { font-size: .95rem; white-space: nowrap; }
+@media (max-width: 600px) { .atalhos { display: flex; gap: 6px; } .atalho { padding: 6px 12px 6px 6px; } .atalho-ic { width: 26px; height: 26px; } }
+.layout { grid-template-columns: 268px minmax(0, 1fr); }   /* a faixa de atalhos rola dentro da tela, sem alargar a página */
+.atalhos { max-width: 100%; min-width: 0; }
+@media (min-width: 601px) { .atalhos { flex-wrap: wrap; overflow-x: visible; } }   /* no computador, todos à vista (no máximo 2 linhas) */
+.atalhos { gap: 6px; }
+.atalho { padding: 6px 12px 6px 6px; gap: 6px; }
+.atalho-ic { width: 26px; height: 26px; }

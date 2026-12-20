@@ -771,10 +771,18 @@ function faixaNovidade() {
     <span class="fn-txt"><b>Novidade de ${dataNovidade(n)}:</b> ${esc(n.t)}. <a href="#/novidades">Ver as novidades</a></span>
     <button class="fn-fechar" data-acao="fechar-novidade" aria-label="Fechar aviso de novidade" title="Fechar">✕</button></div>`;
 }
+/* nome da tela de um endereço, para o botão Voltar (ex.: '#/aulas/reta/8' -> 'Reta Final') */
+function nomeDaTela(h) {
+  const p = (h || '').replace(/^#\/?/, '').split('/');
+  if (p[0] === 'aulas' && p[1] === 'reta') return 'Reta Final';
+  if (p[0] === 'aulas' && p[1] === 'discursiva') return 'Curso de Discursiva';
+  const r = rotas().find(x => x[0] === (p[0] || 'questoes')); return r ? r[1] : 'a página anterior';
+}
 function telaNovidades(c) {
   const antes = novidadeVista();
   marcarNovidadeVista(); desenharMenu();
-  c.innerHTML = `<div class="cabecalho-pagina"><div><h1><span class="marca">Novidades</span> do site</h1>
+  const volta = S.hashAnterior && !S.hashAnterior.startsWith('#/novidades') ? S.hashAnterior : '';
+  c.innerHTML = `${volta ? `<p class="voltar-aulas"><a href="${esc(volta)}">← Voltar para ${esc(nomeDaTela(volta))}</a></p>` : ''}<div class="cabecalho-pagina"><div><h1><span class="marca">Novidades</span> do site</h1>
       <p>O que foi acrescentado ou melhorado, da atualização mais recente para a mais antiga.</p></div></div>
     <div class="lista-novidades">${NOVIDADES.length ? NOVIDADES.map((n, i) => {
       const nova = i === 0 && antes !== n.id;
@@ -794,6 +802,10 @@ function faixaDemo() {
 }
 async function render() {
   if (!S.doc) return;
+  /* lembra a tela anterior (20/12/2026): a página Novidades mostra "← Voltar" para onde o aluno estava */
+  const hAgora = location.hash || '#/questoes';
+  if (S.hashAtual && S.hashAtual !== hAgora) S.hashAnterior = S.hashAtual;
+  S.hashAtual = hAgora;
   const partes = location.hash.replace(/^#\/?/, '').split('/');
   const rota = partes[0] || 'questoes';
   if (S.simTimer && !(rota === 'simulados' && partes[1] === 'fazer')) { clearInterval(S.simTimer); S.simTimer = null; }
@@ -826,13 +838,14 @@ function textoRetaAtalho() {
 function atalhosSite() {
   const nAulas = ORDEM_AULAS.reduce((t, x) => t + (MAT[x] ? listaAulas(x).length : 0), 0);
   const nDisc = window.DISCURSIVA ? retaItens('DISC').length - 1 : 0;
-  const a = (href, ic, t, sub) => `<a class="atalho" href="${href}" data-atalho="${href}"><span class="atalho-ic">${ic}</span><span><b>${t}</b><small>${sub}</small></span></a>`;
+  /* faixa fina (20/12/2026): só ícone e nome, numa linha; a frase de baixo vira dica ao passar o mouse */
+  const a = (href, ic, t, sub) => `<a class="atalho" href="${href}" data-atalho="${href}" title="${esc(String(sub).replace(/<[^>]+>/g, ''))}"><span class="atalho-ic">${ic}</span><b>${t}</b></a>`;
   return `<nav class="atalhos" aria-label="Atalhos do site">
     ${a('#/aulas', IC.aulas, 'Videoaulas', `${num(nAulas)} aulas das matérias`)}
     ${a('#/aulas/reta', IC.reta, 'Reta Final', textoRetaAtalho())}
     ${a('#/intensivos', IC.intensivo, 'Cursos pós-edital', INTENSIVOS.map(x => x.nome).join(', ') + (intEmProducao() ? ' · em produção' : ' · aulas no ar'))}
     ${a('#/trtsbrasil', IC.brasil, 'Curso TRTs Brasil', 'prepare-se antes do edital sair')}
-    ${nDisc ? a('#/aulas/discursiva', IC.disc, 'Curso de Discursiva', `${nDisc} estudos de caso`) : ''}
+    ${nDisc ? a('#/aulas/discursiva', IC.disc, 'Discursiva', `${nDisc} estudos de caso`) : ''}
     ${a('#/simulados', IC.simulados, 'Simulados', '40 ou 60 questões, no peso da prova')}
   </nav>`;
 }
