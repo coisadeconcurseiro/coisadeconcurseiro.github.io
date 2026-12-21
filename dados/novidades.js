@@ -4,6 +4,16 @@
    A tarja aparece para quem ainda não viu a novidade mais recente (marcação guardada no aparelho). */
 window.NOVIDADES = [
   {
+    id: "2026-12-21-1240", data: "2026-12-21", hora: "12h40",
+    t: "Novo: Corrija sua discursiva",
+    p: [
+      "Escreva a sua redação ou o seu estudo de caso, e o site monta um pedido de correção com as regras do edital (TRT-8, TRT-4 ou TRT-23). Você cola o pedido no Claude ou no ChatGPT e recebe a nota estimada e os comentários.",
+      "Quer treinar? Escolha um dos 27 estudos de caso ou a proposta de redação do nosso curso.",
+      "Nos estudos de caso do curso, você ainda pode conferir a sua resposta ponto por ponto na calculadora de nota provável.",
+      "A nota é uma estimativa para treino, não a nota oficial da banca. O item fica no menu, logo abaixo do Curso de Discursiva."
+    ]
+  },
+  {
     id: "2026-12-20-1500", data: "2026-12-20", hora: "15h",
     t: "Cursos pós-edital e o novo Curso TRTs Brasil",
     p: [
