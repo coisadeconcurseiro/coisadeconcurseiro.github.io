@@ -924,3 +924,25 @@ section:has(#sim-reais:checked) .cartao-sim .comp-gerais { opacity: .4; }
 .corr-resol a { color: var(--ouro); font-weight: 700; margin-left: 6px; }
 .corr-form .campo > span.corr-rot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; }
 .corr-limpar { font-size: .8rem; padding: 4px 10px; min-height: 0; }
+/* Calculadora de nota provável (21/12/2026) */
+.corr-calc-chamada { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 0 0 14px; padding: 12px; border: 1px dashed var(--borda); border-radius: 12px; }
+.corr-calc-chamada .pequeno { flex: 1; min-width: 220px; }
+.corr-calc { margin: 0 0 16px; padding: 14px; border: 2px solid var(--ouro); border-radius: 14px; }
+.corr-calc h3 { margin: 0 0 6px; }
+.calc-lista { display: flex; flex-direction: column; gap: 8px; margin: 10px 0; }
+.calc-item { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 14px; padding: 10px 12px; border: 1px solid var(--borda); border-radius: 10px; }
+.calc-txt { flex: 1; min-width: 240px; display: flex; flex-direction: column; gap: 2px; }
+.calc-txt small { color: var(--texto2); }
+.calc-parte { font-size: .72rem; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; color: var(--ouro); }
+.calc-ops { display: flex; flex-wrap: wrap; gap: 6px; }
+.calc-op { display: inline-flex; align-items: center; gap: 5px; padding: 6px 10px; border: 1px solid var(--borda); border-radius: 999px; font-size: .86rem; cursor: pointer; white-space: nowrap; }
+.calc-op input { margin: 0; }
+.calc-op:has(input:checked) { border-color: var(--ouro); background: rgba(201,138,30,.18); font-weight: 700; }
+.calc-nota { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--borda); }
+.calc-nota span { font-weight: 700; }
+.calc-nota b { font-size: 1.8rem; }
+.calc-nota.ok b { color: #2ECC71; }
+.calc-nota.baixa b { color: #E74C3C; }
+.calc-nota small { color: var(--texto2); width: 100%; }
+.calc-faltou { margin-top: 10px; font-size: .92rem; }
+.calc-faltou ul { margin: 6px 0 0; padding-left: 20px; }

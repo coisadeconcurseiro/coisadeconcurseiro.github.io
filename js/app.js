@@ -2460,11 +2460,17 @@ const ACOES = {
     $('#corr-resolucao').innerHTML = corrResolucao(tipo, $('#corr-modelo')?.value || '');
     $('#corr-saida').hidden = false; $('#corr-saida').scrollIntoView({ behavior: 'smooth', block: 'start' });
   },
+  'corr-calc-abrir': () => {
+    const cod = $('#corr-modelo')?.value; if (!cod || !window.CORRECAO.grades[cod]) return;
+    if (corrPalavras($('#corr-texto').value) < 30 && !confirm('Você ainda não escreveu a sua resposta. A grade mostra o que era esperado. Quer ver mesmo assim?')) return;
+    $('#corr-calc-box').innerHTML = corrCalcHTML(cod); corrCalcAtualizar();
+    $('.corr-calc').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  },
   'corr-limpar': el => {
     const t = $(el.dataset.alvo); if (!t) return;
     if (t.value.trim() && !confirm('Apagar todo o texto desta caixa?')) return;
     t.value = '';
-    if (el.dataset.alvo === '#corr-enun' && $('#corr-modelo')) $('#corr-modelo').value = '';
+    if (el.dataset.alvo === '#corr-enun' && $('#corr-modelo')) { $('#corr-modelo').value = ''; corrCalcBotao(); }
     $('#corr-saida').hidden = true;
     t.dispatchEvent(new Event('input')); t.focus();
   },
@@ -3208,6 +3214,41 @@ function corrResolucao(tipo, cod) {   // link para a aula com a resolução, só
   const mat = cod.split('-')[0]; const cg = mat === 'DISCR' ? 't' : 'a';
   return `<p class="corr-resol">🎬 Depois de corrigir, compare com a resolução na aula <b>${esc(a[0])}</b> (${cod}). <a href="#/trtsbrasil/${cg}/${mat}">Abrir a aula ▶</a></p>`;
 }
+const CALC_OP = [['c', 'Completo', 1], ['p', 'Em parte', .5], ['n', 'Não escrevi', 0]];
+const CALC_PARTE = { i: 'Introdução', a: 'Letra (a)', b: 'Letra (b)', c: 'Letra (c)', d: 'Letra (d)' };
+function corrCalcBotao() {   // aparece só quando o caso escolhido tem grade (casos do curso)
+  const box = $('#corr-calc-box'); if (!box) return;
+  const cod = $('#corr-modelo')?.value || ''; const g = window.CORRECAO?.grades?.[cod];
+  box.innerHTML = g ? `<div class="corr-calc-chamada"><button type="button" class="btn" data-acao="corr-calc-abrir">🧮 Conferir com a grade e calcular a nota</button>
+    <span class="texto2 pequeno">Para este caso do curso, você também pode conferir sozinho, ponto por ponto. Escreva a sua resposta antes: a grade mostra o que era esperado.</span></div>` : '';
+}
+function corrCalcHTML(cod) {
+  const g = window.CORRECAO.grades[cod]; const item = (window.CORRECAO.casos.caso || []).find(x => x[0] === cod);
+  return `<section class="corr-calc" data-cod="${cod}">
+    <h3>🧮 Calculadora de nota provável</h3>
+    <p class="texto2 pequeno" style="margin-top:0">Caso: <b>${esc(item ? item[1] : cod)}</b>. Para cada ponto, marque o que você escreveu na sua resposta. “Em parte” vale metade do peso. Seja rigoroso: conta só o que está escrito, com o fundamento.</p>
+    <div class="calc-lista">${g.map(([p, t, f, w], i) => `<div class="calc-item">
+      <div class="calc-txt"><span class="calc-parte">${CALC_PARTE[p] || p}</span><b>${esc(t)}</b><small>${esc(f)} · peso ${String(w).replace('.', ',')}</small></div>
+      <div class="calc-ops" role="radiogroup">${CALC_OP.map(([v, n]) => `<label class="calc-op calc-op-${v}"><input type="radio" name="calc${i}" value="${v}"> ${n}</label>`).join('')}</div></div>`).join('')}</div>
+    <div class="calc-resultado" id="calc-resultado"></div>
+    <p class="texto2 pequeno">Esta grade foi montada por nós, a partir da resolução da aula. Não é a grade oficial da banca, que só aparece na vista da prova.</p>
+  </section>`;
+}
+function corrCalcAtualizar() {
+  const sec = $('.corr-calc'); if (!sec) return; const g = window.CORRECAO.grades[sec.dataset.cod];
+  let nota = 0, marcados = 0; const falt = [];
+  g.forEach(([p, t, f, w], i) => {
+    const v = sec.querySelector(`input[name="calc${i}"]:checked`)?.value; if (!v) return; marcados++;
+    const k = CALC_OP.find(o => o[0] === v)[2]; nota += w * k; if (k < 1) falt.push(`${CALC_PARTE[p] || p}: ${t} (${f})`);
+  });
+  nota = Math.round(nota * 100) / 100; const r = $('#calc-resultado');
+  if (!marcados) { r.innerHTML = '<p class="texto2">Marque os pontos para ver a nota provável.</p>'; return; }
+  const fora = /abaixo|acima/.test($('#corr-contador')?.innerText || '');
+  r.innerHTML = `<div class="calc-nota ${nota >= 6 ? 'ok' : 'baixa'}"><span>Nota provável${marcados < g.length ? ' (parcial)' : ''}</span><b>${nota.toFixed(2).replace('.', ',')}</b><small>${marcados < g.length ? `Faltam ${g.length - marcados} pontos para marcar.` : nota >= 6 ? 'Alcança o mínimo de 6,00.' : 'Abaixo do mínimo de 6,00.'}</small></div>
+    ${fora ? '<p class="corr-alerta" style="margin:8px 0 0">Atenção: pela contagem, o seu texto está fora do limite de linhas, e a banca desconta pontos por isso.</p>' : ''}
+    ${falt.length ? `<div class="calc-faltou"><b>Para revisar:</b><ul>${falt.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>` : ''}
+    ${corrResolucao('caso', sec.dataset.cod)}`;
+}
 function telaCorrigir(c, partes) {
   if (!ehAdmin()) { location.hash = '#/questoes'; return; }
   const tipo = CORR_TIPOS[partes?.[0]] ? partes[0] : '';
@@ -3240,6 +3281,7 @@ function telaCorrigir(c, partes) {
       <label class="campo"><span class="corr-rot">2. ${tipo === 'caso' ? 'A sua resposta' : 'A sua redação'} <button type="button" class="btn btn-peq corr-limpar" data-acao="corr-limpar" data-alvo="#corr-texto">🧹 Limpar</button></span>
         <textarea id="corr-texto" rows="14" placeholder="Digite ou cole aqui o seu texto, com os parágrafos separados por uma linha.">${esc(r.texto || '')}</textarea></label>
       <div class="corr-contador" id="corr-contador"></div>
+      ${tipo === 'caso' ? '<div id="corr-calc-box"></div>' : ''}
       <div class="corr-acoes"><button type="button" class="btn btn-ouro" data-acao="corr-gerar">✨ Gerar pedido de correção</button>
         <span class="texto2 pequeno">A correção é feita pela IA que você usar. A nota é uma estimativa para treino, não a nota oficial da banca.</span></div>
     </section>
@@ -3266,6 +3308,7 @@ function telaCorrigir(c, partes) {
     corrGuardar(tipo);
   };
   if ($('#corr-texto')) { ['#corr-edital', '#corr-letra', '#corr-enun', '#corr-texto'].forEach(s => $(s).addEventListener('input', atualizar)); atualizar(); }
+  corrCalcBotao();
   const selM = $('#corr-modelo');
   if (selM) selM.addEventListener('change', () => {
     const item = (window.CORRECAO.casos[tipo] || []).find(x => x[0] === selM.value); const en = $('#corr-enun');
@@ -3273,8 +3316,9 @@ function telaCorrigir(c, partes) {
       if (en.value.trim() && en.value.trim() !== item[2].trim() && !confirm('Trocar o enunciado que está na caixa 1 pelo do curso?')) { selM.value = ''; return; }
       en.value = item[2];
     } else if ((window.CORRECAO.casos[tipo] || []).some(x => x[2].trim() === en.value.trim())) en.value = '';
-    $('#corr-saida').hidden = true; atualizar();
+    $('#corr-saida').hidden = true; atualizar(); corrCalcBotao();
   });
+  if (!c.dataset.calcOuvinte) { c.dataset.calcOuvinte = '1'; c.addEventListener('change', e => { if (e.target.closest && e.target.closest('.corr-calc')) corrCalcAtualizar(); }); }
   topo();
 }
 function corrPedido(tipo, e, enun, texto, linhas) {

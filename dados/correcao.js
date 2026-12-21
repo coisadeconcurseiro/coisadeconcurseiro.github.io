@@ -171,3 +171,794 @@ window.CORRECAO.casos = {
 ]
 ]
 };
+
+/* Calculadora de nota provável (21/12/2026): grade provável de cada caso do curso, montada a partir do rascunho da aula.
+   [parte (i = introdução, a, b, c), ponto esperado, fundamento, peso]. Os pesos somam 10. NÃO é a grade oficial da banca. */
+window.CORRECAO.grades = {
+"DISCE-A012": [
+[
+"i",
+"Tutela concedida antes da sentença é decisão interlocutória",
+"CLT, art. 893, § 1º",
+1.0
+],
+[
+"a",
+"Não cabe recurso imediato: a interlocutória só é revista no recurso contra a decisão definitiva",
+"CLT, art. 893, § 1º",
+3.0
+],
+[
+"b",
+"Cabe mandado de segurança, por não haver recurso próprio",
+"Súmula 414, II, TST",
+3.0
+],
+[
+"c",
+"Com a sentença, o mandado de segurança perde o objeto",
+"Súmula 414, III, TST",
+1.5
+],
+[
+"c",
+"A partir da sentença, impugnar por recurso ordinário",
+"Súmula 414, I, TST",
+1.5
+]
+],
+"DISCE-A013": [
+[
+"i",
+"Inclusão de sócio na execução exige o incidente de desconsideração da personalidade jurídica",
+"CLT, art. 855-A; CPC, arts. 133 a 137",
+1.0
+],
+[
+"a",
+"Procedimento irregular: o juiz deferiu sem instaurar o incidente",
+"CLT, art. 855-A; CPC, art. 134",
+1.0
+],
+[
+"a",
+"O sócio deve ser citado para se manifestar e requerer provas em 15 dias, e o processo fica suspenso",
+"CPC, art. 135; CLT, art. 855-A, § 2º",
+1.0
+],
+[
+"a",
+"Bloqueio antes da citação só como tutela de urgência cautelar, com decisão fundamentada",
+"CLT, art. 855-A, § 2º; CPC, arts. 300 e 301",
+1.0
+],
+[
+"b",
+"Responsabilidade subsidiária, na ordem: empresa, sócios atuais (Ana) e, por último, os retirantes",
+"CLT, art. 10-A, I a III",
+0.75
+],
+[
+"b",
+"Ação ajuizada em 10/03/2024, dentro de 2 anos da averbação da saída (até 15/08/2024)",
+"CLT, art. 10-A, caput",
+0.75
+],
+[
+"b",
+"Responde só pelas obrigações do período em que foi sócio (até 15/08/2022)",
+"CLT, art. 10-A, caput",
+0.75
+],
+[
+"b",
+"Se houver fraude na alteração societária, a responsabilidade é solidária",
+"CLT, art. 10-A, parágrafo único",
+0.75
+],
+[
+"c",
+"Cabe agravo de petição contra a decisão do incidente na execução",
+"CLT, art. 855-A, § 1º, II; art. 897, a",
+1.5
+],
+[
+"c",
+"Não é preciso garantir o juízo",
+"CLT, art. 855-A, § 1º, II",
+1.5
+]
+],
+"DISCE-A014": [
+[
+"i",
+"Preparo = depósito recursal + custas",
+"CLT, arts. 899 e 789",
+1.0
+],
+[
+"a",
+"Válido: microempresa recolhe o depósito pela metade",
+"CLT, art. 899, § 9º",
+1.5
+],
+[
+"a",
+"Mas não é isenta: a isenção é só para beneficiário da gratuidade, entidade filantrópica e empresa em recuperação judicial",
+"CLT, art. 899, § 10",
+1.5
+],
+[
+"b",
+"Sim: o depósito pode ser substituído por fiança bancária ou seguro garantia judicial",
+"CLT, art. 899, § 11",
+3.0
+],
+[
+"c",
+"As custas devem ser pagas e comprovadas dentro do prazo do recurso",
+"CLT, art. 789, § 1º",
+1.5
+],
+[
+"c",
+"Comprovou 3 dias depois: falta preparo e o recurso é deserto",
+"CLT, art. 789, § 1º",
+1.5
+]
+],
+"DISCE-A015": [
+[
+"i",
+"Ausência das partes na audiência tem as consequências do art. 844 da CLT",
+"CLT, art. 844",
+1.0
+],
+[
+"a",
+"Correta: o reclamante ausente paga as custas, ainda que beneficiário da gratuidade",
+"CLT, art. 844, § 2º",
+1.5
+],
+[
+"a",
+"Exceção: justificar a ausência em 15 dias, o que não houve; regra mantida pelo STF",
+"CLT, art. 844, § 2º; STF, ADI 5766",
+1.5
+],
+[
+"b",
+"Não: pagar as custas é condição para propor nova ação",
+"CLT, art. 844, § 3º",
+1.5
+],
+[
+"b",
+"Ressalva: dois arquivamentos seguidos geram a perda do direito de ação por 6 meses",
+"CLT, arts. 731 e 732",
+1.5
+],
+[
+"c",
+"Regra: revelia e confissão; com o advogado presente, aceitam-se a defesa e os documentos",
+"CLT, art. 844, caput e § 5º",
+3.0
+]
+],
+"DISCE-A016": [
+[
+"i",
+"Gratuidade de justiça e despesas do processo: arts. 790-B e 791-A da CLT, à luz da ADI 5766",
+"CLT, arts. 790-B e 791-A; STF, ADI 5766",
+1.0
+],
+[
+"a",
+"Não: cobrar honorários periciais do beneficiário da gratuidade é inconstitucional",
+"STF, ADI 5766; CLT, art. 790-B",
+3.0
+],
+[
+"b",
+"Não se desconta do crédito: a cobrança fica suspensa por 2 anos",
+"CLT, art. 791-A, § 4º; STF, ADI 5766",
+3.0
+],
+[
+"c",
+"Sim: na procedência parcial há sucumbência recíproca, sem compensação, entre 5% e 15%",
+"CLT, art. 791-A, caput e § 3º",
+3.0
+]
+],
+"DISCE-A017": [
+[
+"i",
+"Dirigente sindical tem garantia de emprego",
+"CLT, art. 543, § 3º",
+1.0
+],
+[
+"a",
+"Sim, inclusive o suplente: desde o registro da candidatura (05/02/2025) até 1 ano após o fim do mandato",
+"CLT, art. 543, § 3º",
+3.0
+],
+[
+"b",
+"Não: a dispensa por falta grave exige inquérito para apuração de falta grave",
+"CLT, art. 494; Súmula 379, TST",
+3.0
+],
+[
+"c",
+"Prazo de 30 dias da suspensão: terminava em 11/09/2025; ajuizado em 20/09, fora do prazo",
+"CLT, art. 853",
+1.5
+],
+[
+"c",
+"O prazo é decadencial: decai o direito de apurar a falta",
+"Súmula 403, STF",
+1.5
+]
+],
+"DISCE-A018": [
+[
+"i",
+"Regra: só o contratado responde pelos encargos; exceção no § 2º",
+"Lei 14.133/2021, art. 121",
+1.0
+],
+[
+"a",
+"Sim, subsidiariamente: contrato com dedicação exclusiva e falha na fiscalização",
+"Lei 14.133/2021, art. 121, § 2º",
+3.0
+],
+[
+"b",
+"O ônus é de quem alega; notificação formal seguida de inércia prova a negligência",
+"STF, Tema 1118",
+3.0
+],
+[
+"c",
+"Encargos previdenciários: responsabilidade solidária",
+"Lei 14.133/2021, art. 121, § 2º",
+3.0
+]
+],
+"DISCE-A019": [
+[
+"i",
+"Há duas garantias provisórias: a do acidentado e a da gestante",
+"CLT; ADCT; Lei 8.213/1991",
+1.0
+],
+[
+"a",
+"Sim: 12 meses após o fim do auxílio (de 10/03/2025 a 10/03/2026)",
+"Lei 8.213/1991, art. 118",
+1.5
+],
+[
+"a",
+"Requisitos presentes: afastamento por mais de 15 dias e auxílio por acidente de trabalho",
+"Súmula 378, II, TST",
+1.5
+],
+[
+"b",
+"Não: basta a gravidez ser anterior à dispensa, mesmo sem o empregador saber",
+"ADCT, art. 10, II, b; Súmula 244, I, TST",
+3.0
+],
+[
+"c",
+"Sim: ação ajuizada durante as garantias leva à reintegração",
+"Súmula 244, II, TST",
+3.0
+]
+],
+"DISCE-A020": [
+[
+"i",
+"Duração do trabalho: compensação, sobreaviso e tempo à disposição",
+"CLT, arts. 4º, 59 e 244",
+1.0
+],
+[
+"a",
+"Não: banco de horas por acordo individual só compensa em até 6 meses; até 1 ano exige negociação coletiva",
+"CLT, art. 59, §§ 2º e 5º",
+3.0
+],
+[
+"b",
+"Sim: é sobreaviso, com as horas pagas a 1/3 do salário",
+"Súmula 428, II, TST; CLT, art. 244, § 2º",
+3.0
+],
+[
+"c",
+"Não: troca de uniforme sem obrigação de fazê-la na empresa não é tempo à disposição",
+"CLT, art. 4º, § 2º, VIII",
+3.0
+]
+],
+"DISCE-A021": [
+[
+"i",
+"Acidente com culpa do empregador gera o dever de indenizar",
+"CF, art. 7º, XXVIII",
+1.0
+],
+[
+"a",
+"Sim: o seguro do INSS não exclui a indenização quando há dolo ou culpa",
+"CF, art. 7º, XXVIII",
+3.0
+],
+[
+"b",
+"Sim: danos extrapatrimonial e material podem ser pedidos pelo mesmo fato",
+"CLT, art. 223-F",
+3.0
+],
+[
+"c",
+"Não: os valores da CLT são parâmetros orientativos; o juiz pode fixar acima",
+"STF, ADI 6050; CLT, art. 223-G",
+3.0
+]
+],
+"DISCE-A022": [
+[
+"i",
+"O acordo homologado vale como decisão irrecorrível",
+"CLT, art. 831, parágrafo único",
+1.0
+],
+[
+"a",
+"Não cabe recurso das partes contra o termo de conciliação (só a Previdência pode recorrer)",
+"CLT, art. 831, parágrafo único",
+3.0
+],
+[
+"b",
+"O meio é a ação rescisória",
+"Súmula 259, TST; CLT, art. 836",
+3.0
+],
+[
+"c",
+"Sim: depósito prévio de 20% do valor da causa, dispensado se Ana provar miserabilidade",
+"CLT, art. 836",
+3.0
+]
+],
+"DISCE-A023": [
+[
+"i",
+"Prescrição: 5 anos, limitada a 2 anos após o fim do contrato",
+"CF, art. 7º, XXIX; CLT, art. 11",
+1.0
+],
+[
+"a",
+"Sim: fim em 15/01/2024 + 2 anos = 15/01/2026; ação em 20/12/2025, dentro do prazo",
+"CF, art. 7º, XXIX",
+3.0
+],
+[
+"b",
+"Os 5 anos contam do ajuizamento: créditos desde 20/12/2020",
+"Súmula 308, I, TST",
+1.5
+],
+[
+"b",
+"O FGTS também tem prescrição quinquenal: desde 20/12/2020",
+"STF, ARE 709.212; Súmula 362, I, TST",
+1.5
+],
+[
+"c",
+"Sim: prescrição intercorrente de 2 anos, contada do descumprimento da ordem, e pode ser declarada de ofício",
+"CLT, art. 11-A, §§ 1º e 2º",
+3.0
+]
+],
+"DISCE-A024": [
+[
+"i",
+"Defesa do executado: embargos à execução; recurso na execução: agravo de petição",
+"CLT, arts. 884 e 897",
+1.0
+],
+[
+"a",
+"Não: prazo de 5 dias úteis (de 08/05 a 14/05/2025); embargos em 16/05, fora do prazo",
+"CLT, arts. 884 e 775",
+3.0
+],
+[
+"b",
+"Agravo de petição, em 8 dias",
+"CLT, art. 897, a",
+3.0
+],
+[
+"c",
+"Não: o agravo precisa delimitar as matérias e os valores impugnados",
+"CLT, art. 897, § 1º",
+3.0
+]
+],
+"DISCE-A025": [
+[
+"i",
+"Igual trabalho, ao mesmo empregador e no mesmo estabelecimento, gera igual salário",
+"CLT, art. 461",
+1.0
+],
+[
+"a",
+"Sim: menos de 4 anos na empresa e menos de 2 anos na função, sem quadro de carreira",
+"CLT, art. 461, §§ 1º e 2º",
+3.0
+],
+[
+"b",
+"Não: o paradigma remoto (não contemporâneo) não pode ser usado",
+"CLT, art. 461, § 5º",
+3.0
+],
+[
+"c",
+"Discriminação: danos morais e multa de 10 vezes o novo salário",
+"CLT, art. 461, §§ 6º e 7º",
+3.0
+]
+],
+"DISCE-A026": [
+[
+"i",
+"Rescisão indireta: falta grave do empregador",
+"CLT, art. 483",
+1.0
+],
+[
+"a",
+"Sim: não depositar FGTS e atrasar salário é descumprir o contrato",
+"CLT, art. 483, d; Tema 70, TST",
+3.0
+],
+[
+"b",
+"Não: a falta de FGTS dispensa a imediatidade",
+"Tema 70, TST",
+3.0
+],
+[
+"c",
+"Sim: na hipótese da letra d, pode continuar trabalhando até a decisão",
+"CLT, art. 483, § 3º",
+3.0
+]
+],
+"DISCE-A027": [
+[
+"i",
+"Mudança na propriedade da empresa não afeta os contratos de trabalho",
+"CLT, arts. 10 e 448",
+1.0
+],
+[
+"a",
+"Sim: o sucessor responde, inclusive por dívidas antigas; a cláusula vale só entre as empresas",
+"CLT, art. 448-A",
+3.0
+],
+[
+"b",
+"Não: a sucedida só responde, solidariamente, se houver fraude",
+"CLT, art. 448-A, parágrafo único",
+3.0
+],
+[
+"c",
+"Não: a mera identidade de sócios não forma grupo econômico",
+"CLT, art. 2º, § 3º",
+3.0
+]
+],
+"DISCE-A028": [
+[
+"i",
+"O teletrabalho deve constar expressamente do contrato",
+"CLT, art. 75-C",
+1.0
+],
+[
+"a",
+"Irregular: passar do presencial para o teletrabalho exige mútuo acordo e aditivo",
+"CLT, art. 75-C, § 1º",
+3.0
+],
+[
+"b",
+"Não: no teletrabalho por produção não se aplica o capítulo da jornada",
+"CLT, art. 75-B, §§ 2º e 3º",
+3.0
+],
+[
+"c",
+"O contrato escrito decide as despesas; sem ele, o custo é do empregador; o reembolso não é salário",
+"CLT, arts. 75-D e 2º",
+3.0
+]
+],
+"DISCE-A029": [
+[
+"i",
+"O acordo coletivo prevalece sobre a lei nos temas do art. 611-A",
+"CLT, art. 611-A",
+1.0
+],
+[
+"a",
+"Válida: intervalo reduzido, com mínimo de 30 minutos para jornada acima de 6 horas",
+"CLT, art. 611-A, III",
+3.0
+],
+[
+"b",
+"Inválida: reduzir o adicional mínimo de 50% é objeto ilícito",
+"CLT, art. 611-B, X",
+3.0
+],
+[
+"c",
+"Não: a falta de contrapartida não anula o acordo; só cai a cláusula ilícita",
+"CLT, art. 611-A, § 2º",
+3.0
+]
+],
+"DISCE-A030": [
+[
+"i",
+"Assistência médica e hospitalar é serviço essencial",
+"Lei 7.783/1989, art. 10, II",
+1.0
+],
+[
+"a",
+"Não: em serviço essencial o aviso é de 72 horas, aos empregadores e aos usuários",
+"Lei 7.783/1989, art. 13",
+3.0
+],
+[
+"b",
+"Não: devem manter os serviços indispensáveis; descumprir é abuso do direito de greve",
+"Lei 7.783/1989, arts. 11 e 14",
+3.0
+],
+[
+"c",
+"Em regra, não: a greve suspende o contrato; pagamento só por acordo ou decisão judicial",
+"Lei 7.783/1989, art. 7º",
+3.0
+]
+],
+"DISCE-A031": [
+[
+"i",
+"A Lei 8.112 regula a prescrição, o afastamento preventivo e a relação entre as instâncias",
+"Lei 8.112/1990",
+1.0
+],
+[
+"a",
+"Não prescreveu: demissão prescreve em 5 anos, contados do conhecimento; a abertura do PAD interrompe",
+"Lei 8.112/1990, art. 142, I e §§ 1º e 3º",
+3.0
+],
+[
+"b",
+"Irregular: afastamento de até 60 dias, prorrogável, sem prejuízo da remuneração",
+"Lei 8.112/1990, art. 147",
+3.0
+],
+[
+"c",
+"Não: as instâncias são independentes; a absolvição penal só afasta se negar o fato ou a autoria",
+"Lei 8.112/1990, arts. 125 e 126",
+3.0
+]
+],
+"DISCE-A032": [
+[
+"i",
+"Trabalho análogo ao de escravo viola a dignidade, com efeitos penais, trabalhistas e constitucionais",
+"Código Penal, art. 149; CF, art. 243",
+1.0
+],
+[
+"a",
+"Sim: jornada exaustiva, condições degradantes, dívida e documentos retidos",
+"Código Penal, art. 149",
+3.0
+],
+[
+"b",
+"Sim: o trabalhador resgatado recebe 6 parcelas de seguro-desemprego de 1 salário mínimo",
+"Lei 7.998/1990, art. 2º-C (redação da Lei 15.455/2026)",
+3.0
+],
+[
+"c",
+"Expropriação sem indenização, destinada à reforma agrária e à habitação popular",
+"CF, art. 243",
+3.0
+]
+],
+"DISCE-A033": [
+[
+"i",
+"A competência da Justiça do Trabalho é ampla, não só empregado contra empregador",
+"CF, art. 114",
+1.0
+],
+[
+"a",
+"Sim: dano moral decorrente da relação de trabalho",
+"CF, art. 114, VI",
+3.0
+],
+[
+"b",
+"Sim: penalidade imposta pela fiscalização do trabalho",
+"CF, art. 114, VII",
+3.0
+],
+[
+"c",
+"Sim: disputa sobre representação sindical entre sindicatos",
+"CF, art. 114, III",
+3.0
+]
+],
+"DISCE-A034": [
+[
+"i",
+"Cada decisão tem o seu recurso e os seus pressupostos",
+"CLT, arts. 893 a 896-A",
+1.0
+],
+[
+"a",
+"Não: a interlocutória só é revista no recurso contra a decisão definitiva",
+"CLT, art. 893, § 1º",
+3.0
+],
+[
+"b",
+"Recurso ordinário, em 8 dias",
+"CLT, art. 895, I",
+3.0
+],
+[
+"c",
+"Recurso de revista, indicando o trecho do prequestionamento e demonstrando a transcendência",
+"CLT, art. 896, c e § 1º-A, I; art. 896-A",
+3.0
+]
+],
+"DISCE-A035": [
+[
+"i",
+"A CLT admite regimes especiais: 12x36 e trabalho intermitente",
+"CLT, arts. 59-A e 452-A",
+1.0
+],
+[
+"a",
+"Sim: o acordo individual escrito basta para a 12x36",
+"CLT, art. 59-A, caput",
+3.0
+],
+[
+"b",
+"Não: a remuneração mensal da 12x36 já abrange os feriados",
+"CLT, art. 59-A, parágrafo único",
+3.0
+],
+[
+"c",
+"Irregular: convocação com 3 dias corridos de antecedência; o silêncio é recusa",
+"CLT, art. 452-A, §§ 1º a 3º",
+3.0
+]
+],
+"DISCE-A036": [
+[
+"i",
+"Justa causa: falta grave do art. 482, com gravidade, proporcionalidade e imediatidade",
+"CLT, art. 482",
+1.0
+],
+[
+"a",
+"Sim: desídia, com punições graduais antes da dispensa",
+"CLT, art. 482, e",
+3.0
+],
+[
+"b",
+"Violação de segredo da empresa",
+"CLT, art. 482, g",
+3.0
+],
+[
+"c",
+"Não: a falta de imediatidade gera perdão tácito",
+"Entendimento doutrinário e jurisprudencial",
+3.0
+]
+],
+"DISCE-A037": [
+[
+"i",
+"A responsabilidade do Estado é objetiva (risco administrativo)",
+"CF, art. 37, § 6º",
+1.0
+],
+[
+"a",
+"Sim: o Estado responde sem que a vítima precise provar culpa",
+"CF, art. 37, § 6º",
+3.0
+],
+[
+"b",
+"Sim: a culpa concorrente da vítima reduz a indenização",
+"Código Civil, art. 945",
+3.0
+],
+[
+"c",
+"Sim: cabe ação regressiva contra o servidor, porque agiu com culpa",
+"CF, art. 37, § 6º; Código Civil, art. 43",
+3.0
+]
+],
+"DISCE-A038": [
+[
+"i",
+"O recurso trabalhista tem, em regra, efeito apenas devolutivo",
+"CLT, art. 899",
+1.0
+],
+[
+"a",
+"Sim: cabe execução provisória, porque o recurso não suspende",
+"CLT, art. 899",
+3.0
+],
+[
+"b",
+"Sim: o seguro-garantia judicial garante a execução",
+"CLT, art. 882",
+3.0
+],
+[
+"c",
+"Não: a execução provisória vai só até a penhora; liberar valores, só depois",
+"CLT, art. 899",
+3.0
+]
+]
+};
