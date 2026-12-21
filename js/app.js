@@ -585,6 +585,7 @@ function itemMenuAtual() {
 function desenharMenu() {
   const atual = itemMenuAtual();
   $('#menu').innerHTML = `
+    <button type="button" class="btn-esconder-menu" data-acao="menu-esconder" title="Esconder o menu para ter mais espaço na tela">« Esconder menu</button>
     <a class="logo" href="#/questoes"><img src="img/logo-192.png" alt="Logotipo Coisa de Concurseiro">
       <span><span class="coisa">COISA DE</span><span class="concurseiro">Concurseiro</span><span class="sub">Teoria e questões · concursos</span></span></a>
     <nav>${rotas().map(([r, t, ic, href]) => `<a href="${href || '#/' + r}" class="${atual === r ? 'ativo' : ''}">${ic}${r === 'intensivos' && seloMenu(r) ? `<span class="rot-selo">${t}${seloMenu(r)}</span>` : `<span>${t}</span>${seloMenu(r)}`}</a>`).join('')}${itemInstalar()}</nav>
@@ -1474,6 +1475,23 @@ function assistidas() {
 }
 function gravarAssistidas() { try { localStorage.setItem(chaveAssistidas(), JSON.stringify(S.assistidas || {})); } catch (e) { } nuvemMudou('assistidas'); }
 function questoesDaAula(m, a) { return B.questoes.filter(q => q.m === m && a.tops.has(q.tp)).map(q => q.id); }
+/* "Continuar de onde parou" (20/12/2026, pedido do José): fica dentro da matéria, acima da aula 1.
+   Aula = a seguinte à ÚLTIMA aula marcada como concluída. O botão só leva até a aula e a destaca; não abre o vídeo. */
+function continuarHTML(l, vistas, rot) {
+  let ult = -1; l.forEach((a, i) => { if (a.id && vistas[a.id]) ult = i; });
+  if (ult < 0) return '';
+  const prox = l[ult + 1];
+  if (!prox) {
+    /* marcou a última: avisa as aulas que ficaram sem marcar no meio (as "Em produção" não contam) */
+    const falta = l.map((a, i) => ({ a, i })).filter(x => x.a.id && x.a.lib !== false && !vistas[x.a.id]);
+    if (!falta.length) return '<div class="continuar-parou feito">✓ Você concluiu todas as aulas desta matéria</div>';
+    const nomes = falta.map(x => rot(x.a).replace(/^(aula|tema) /, ''));
+    const quais = falta.length <= 5 ? ': ' + (nomes.length > 1 ? nomes.slice(0, -1).join(', ') + ' e ' + nomes[nomes.length - 1] : nomes[0]) : '';
+    return `<div class="continuar-parou feito com-falta"><span>✓ Você já marcou a última aula desta matéria, mas <b>falta${falta.length === 1 ? '' : 'm'} ${falta.length} aula${falta.length === 1 ? '' : 's'} sem marcar${esc(quais)}</b>.</span>
+      <button type="button" class="btn btn-ouro btn-peq" data-acao="ir-aula" data-i="${falta[0].i}">▶ Ir para a ${esc(rot(falta[0].a))}</button></div>`;
+  }
+  return `<div class="continuar-parou"><button type="button" class="btn btn-ouro" data-acao="ir-aula" data-i="${ult + 1}">▶ Continuar de onde parou: ${esc(rot(prox))}</button></div>`;
+}
 function barraProg(feitas, total) {
   const p = total ? Math.round(feitas * 100 / total) : 0;
   return `<div class="prog-aulas"><div class="prog-barra"><i style="width:${p}%"></i></div><span>${feitas} de ${total} assistida${total === 1 ? '' : 's'}</span></div>`;
@@ -1511,8 +1529,9 @@ function telaAulasMateria(c, m) {
     <p class="voltar-aulas"><a href="#/aulas">← Todas as matérias</a></p>
     <div class="cabecalho-pagina"><div><h1>${esc(MAT[m].nome)}</h1>
       <p>${SUB_AULAS[m] ? esc(SUB_AULAS[m]) + ' · ' : ''}${l.length} aula${l.length === 1 ? '' : 's'} na sequência do canal.</p></div>
-      ${prox && f ? `<button class="btn btn-ouro" data-acao="aula-ver" data-aid="${prox.id}">▶ Continuar: Aula ${partesTitulo(prox.titulo).num}</button>` : ''}</div>
+</div>
     <section class="cartao" style="margin-bottom:16px">${barraProg(f, l.length)}</section>
+    ${continuarHTML(l, vistas, a => 'aula ' + partesTitulo(a.titulo).num.replace(/^0(?=\d)/, ''))}
     <div class="lista-aulas" data-mat="${m}">${l.map(a => {
       const t = partesTitulo(a.titulo); const nq = questoesDaAula(m, a).length; const v = !!vistas[a.id];
       const assuntos = [...a.tops].sort((x, y) => x - y).map(tp => TOP[m + ':' + tp]).filter(Boolean);
@@ -1539,6 +1558,12 @@ function atualizarProgAulas() {
   const lista = $('.lista-aulas'); if (!lista) return;
   const l = listaTela(); const v = assistidas();
   const el =$('#conteudo .cartao .prog-aulas'); if (el) el.outerHTML = barraProg(l.filter(a => a.id && v[a.id]).length, l.length);
+  /* refaz o "Continuar de onde parou" depois de marcar ou desmarcar uma aula */
+  const rot = lista.dataset.mat ? (a => 'aula ' + partesTitulo(a.titulo).num.replace(/^0(?=\d)/, ''))
+    : lista.dataset.int ? (a => 'aula ' + a.tema)
+    : (a => a.tema ? (lista.dataset.reta === 'DISC' ? 'aula ' : 'tema ') + a.tema : 'apresentação');
+  $('#conteudo .continuar-parou')?.remove();
+  const novo = continuarHTML(l, v, rot); if (novo) lista.insertAdjacentHTML('beforebegin', novo);
 }
 
 /* ------------------------------------------------------------------ tutorial do site (vídeo do canal; só carrega o player quando a pessoa clica) */
@@ -1826,8 +1851,9 @@ function telaIntensivoMateria(c, pv, cg, k) {
     <div class="faixa-prova-topo" style="--cor-prova:${pv.cor}"><b>${intNome(pv)}</b>${pv.geral ? '<span>Prepare-se antes do edital sair</span>' : `<span>Prova: ${pv.data}</span>${seloFaltam(pv)}`}</div>
     <div class="cabecalho-pagina"><div><h1>${esc(nome)}</h1>
       <p>${INT_CARGO_NOME[cg]} · ${l.length} aula${l.length === 1 ? '' : 's'}</p></div>
-      ${prox && f ? `<button class="btn btn-ouro" data-acao="aula-ver" data-aid="${prox.id}">▶ Continuar: aula ${prox.tema}</button>` : ''}</div>
+</div>
     <section class="cartao" style="margin-bottom:16px">${barraProg(f, l.length)}</section>
+    ${continuarHTML(l, vistas, a => 'aula ' + a.tema)}
     <div class="lista-aulas lista-reta" data-int="${esc(pv.p + '|' + cg + '|' + k)}" style="--cor-reta:${cor}">${l.map(a => {
       const v = !!(a.id && vistas[a.id]);
       return `<article class="aula-item ${v ? 'vista' : ''} ${a.lib ? '' : 'em-breve'}" data-aid="${a.lib ? a.id : 'x' + a.cod}">
@@ -1927,8 +1953,9 @@ function telaRetaMateria(c, k, p, cg) {
     <div class="cabecalho-pagina"><div><h1>${esc(mt.nome)}</h1>
       <p>${disc ? `Para Analista Judiciário – Área Judiciária em TRT com banca FCC. Em cada aula, um estudo de caso resolvido do enunciado à resposta final, com o método de 5 passos. ${l.length - 1} aulas e a apresentação.`
         : `Reta Final${p ? ' ' + retaProva(p).nome + ' · Prova: ' + retaProva(p).data : ''} · ${p && cg ? (cg === 'a' ? 'Analista' : 'Técnico') : esc(retaCargos(mt))} · ${l.length} tema${l.length === 1 ? '' : 's'} na sequência do canal.`}</p></div>
-      ${prox && f ? `<button class="btn btn-ouro" data-acao="aula-ver" data-aid="${prox.id}">▶ Continuar: ${prox.tema ? (disc ? 'Aula ' : 'Tema ') + prox.tema : 'Apresentação'}</button>` : ''}</div>
+</div>
     <section class="cartao" style="margin-bottom:16px">${barraProg(f, l.length)}</section>
+    ${continuarHTML(l, vistas, a => a.tema ? (disc ? 'aula ' : 'tema ') + a.tema : 'apresentação')}
     <div class="lista-aulas lista-reta" data-reta="${esc(k)}" style="--cor-reta:${mt.cor}">${l.map(a => {
       const nq = retaQuestoes(a).length; const v = !!(a.id && vistas[a.id]);
       const assunto = a.m ? TOP[a.m + ':' + a.tp] : '';
@@ -2409,6 +2436,14 @@ function imprimirCrono(aba) {
 
 const ACOES = {
   'instalar-app': () => instalarApp(),
+  'ir-aula': el => {
+    const it = $$('.lista-aulas .aula-item')[+el.dataset.i]; if (!it) return;
+    $$('.aula-item.destaque').forEach(x => x.classList.remove('destaque'));
+    it.classList.add('destaque'); it.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    setTimeout(() => it.classList.remove('destaque'), 4000);
+  },
+  'menu-esconder': () => { document.body.classList.add('menu-escondido'); },
+  'menu-mostrar': () => { document.body.classList.remove('menu-escondido'); },
   'crono-auto': () => autoPreencherCrono(),
   'adm-testar-descanso': () => { if (ehAdmin()) avisoDescanso(); },
   'descanso-mudar': () => { const d = lerDesc(); d.desligado = !d.desligado; d.est = 0; gravarDesc(d); toast(d.desligado ? 'Aviso de descanso desligado neste aparelho.' : 'Aviso de descanso ligado. Bons estudos!', 'ok'); render(); },

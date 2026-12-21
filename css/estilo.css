@@ -825,3 +825,70 @@ section:has(#sim-reais:checked) .cartao-sim .comp-gerais { opacity: .4; }
 .atalhos { gap: 6px; }
 .atalho { padding: 6px 12px 6px 6px; gap: 6px; }
 .atalho-ic { width: 26px; height: 26px; }
+
+/* ===== Versão compacta (20/12/2026): mais matérias e mais aulas na tela, sem rolar tanto ===== */
+/* cartões das matérias: nome e número em cima, barrinha embaixo; o cartão inteiro é o botão */
+.grade-aulas { grid-template-columns: repeat(auto-fill, minmax(215px, 1fr)); gap: 10px; }
+.cartao-mat-aulas { display: grid; grid-template-columns: 1fr auto; grid-template-areas: "nome qtd" "sub sub" "prog prog"; align-items: center; gap: 4px 10px; padding: 12px 14px; }
+.cartao-mat-aulas h3 { grid-area: nome; font-size: 1.02rem; line-height: 1.25; }
+.cartao-mat-aulas .qtd-aulas { grid-area: qtd; font-size: .72rem; align-self: start; padding-top: 3px; white-space: nowrap; }
+.cartao-mat-aulas .sub-aulas { grid-area: sub; font-size: .8rem; }
+.cartao-mat-aulas .prog-aulas { grid-area: prog; grid-template-columns: 1fr auto; align-items: center; gap: 8px; margin-top: 4px; }
+.cartao-mat-aulas .prog-barra { height: 6px; }
+.cartao-mat-aulas .prog-aulas span { font-size: .75rem; white-space: nowrap; }
+.cartao-mat-aulas .btn { display: none; }
+.cartao-mat-aulas:hover { transform: none; }
+
+/* lista de aulas: uma linha por aula (número, título e duração, Assistir, ✓) */
+.lista-aulas { gap: 6px; }
+.aula-item { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: 0 12px; padding: 8px 12px; }
+.aula-cab { display: contents; }
+.aula-cab > * { order: 4; }
+.aula-cab > .aula-num { order: 1; }
+.aula-cab > .aula-info { order: 2; }
+.aula-botoes { order: 3; margin: 0; flex-wrap: nowrap; }
+.aula-player { order: 5; grid-column: 1 / -1; margin-top: 10px; }
+.aula-num { width: 34px; height: 34px; border-radius: 10px; font-size: .98rem; }
+.aula-info b { font-size: .98rem; line-height: 1.3; }
+.aula-info small { font-size: .78rem; margin-top: 1px; }
+.aula-check { padding: 4px 10px; font-size: .82rem; }
+.aula-botoes .btn { padding: 6px 14px; }
+@media (max-width: 600px) {
+  .aula-item { grid-template-columns: auto minmax(0, 1fr) auto; gap: 6px 10px; padding: 8px 10px; }
+  .aula-cab > * { grid-row: 1; grid-column: 3; }
+  .aula-cab > .aula-num { grid-column: 1; }
+  .aula-cab > .aula-info { grid-column: 2; }
+  .aula-botoes { grid-row: 2; grid-column: 2 / -1; }
+  .aula-player { grid-row: 3; }
+  .grade-aulas { grid-template-columns: 1fr 1fr; gap: 8px; }
+  .cartao-mat-aulas { padding: 10px 12px; }
+}
+.cartao-mat-aulas { align-content: space-between; }
+
+/* "Continuar da aula N" no cartão da matéria (20/12/2026) */
+.cartao-mat-aulas { grid-template-areas: "nome qtd" "sub sub" "prog prog" "cont cont"; }
+.continuar-cartao { grid-area: cont; font-size: .84rem; font-weight: 800; color: var(--ouro); margin-top: 2px; justify-self: start; border-radius: 6px; }
+.continuar-cartao:hover { text-decoration: underline; }
+.continuar-cartao.concluida { color: var(--verde, #3fae6a); }
+:root[data-tema="claro"] .continuar-cartao { color: #9A7414; }
+
+/* esconder e mostrar o menu no computador (20/12/2026): sempre começa aberto; no celular não muda nada */
+.btn-esconder-menu { align-self: flex-end; margin: -8px -4px 2px 0; background: transparent; border: 1px solid rgba(201,165,90,.35); color: #C9A55A; border-radius: 999px; padding: 3px 10px; font: inherit; font-size: .76rem; font-weight: 700; cursor: pointer; }
+.btn-esconder-menu:hover { background: rgba(201,165,90,.12); }
+.btn-mostrar-menu { display: none; position: fixed; top: 12px; left: 12px; z-index: 60; align-items: center; gap: 6px; background: var(--fundo-menu); color: #F4F1E9; border: 1.5px solid #C9A55A; border-radius: 999px; padding: 7px 14px; font: inherit; font-weight: 800; font-size: .9rem; cursor: pointer; box-shadow: 0 4px 14px rgba(0,0,0,.3); }
+.btn-mostrar-menu:hover { background: #C9A55A; color: #0E2449; }
+@media (min-width: 901px) {
+  body.menu-escondido .layout { grid-template-columns: minmax(0, 1fr); }
+  body.menu-escondido #menu { display: none; }
+  body.menu-escondido .btn-mostrar-menu { display: inline-flex; }
+  body.menu-escondido .conteudo { padding-top: 60px; }
+}
+@media (max-width: 900px) { .btn-esconder-menu, .btn-mostrar-menu { display: none !important; } }
+@media (min-width: 901px) { body.menu-escondido .conteudo { margin: 0 auto; } }
+
+/* "Continuar de onde parou" acima da aula 1 (20/12/2026) e a aula destacada ao chegar nela */
+.continuar-parou { margin: 0 0 10px; }
+.continuar-parou.feito { display: inline-block; font-weight: 800; color: var(--verde, #3fae6a); padding: 6px 2px; }
+.aula-item.destaque { border-color: var(--ouro); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ouro) 35%, transparent); transition: box-shadow .3s, border-color .3s; }
+.continuar-parou.com-falta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; color: var(--texto); font-weight: 600; background: var(--cartao); border: 1.5px solid var(--borda); border-radius: 12px; padding: 10px 14px; }
+.continuar-parou.com-falta b { color: var(--ouro); }
