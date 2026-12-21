@@ -157,6 +157,7 @@ const IC = {
   simulados: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/></svg>',
   cadernos: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 5a2 2 0 0 1 2-2h12v18H6a2 2 0 0 1-2-2z"/><path d="M8 3v18M11 8h4"/></svg>',
   reta: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4"/><path d="M5 4h13l-2.5 4L18 12H5"/></svg>',
+  corrigir: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h11l5 5v11H4z"/><path d="M8 13l2.5 2.5L16 10"/></svg>',
   brasil: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15 15 0 0 1 0 20M12 2a15 15 0 0 0 0 20"/></svg>',
   intensivo: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg>',
   disc: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4z"/><path d="M13 21h8"/></svg>',
@@ -560,11 +561,18 @@ const ROTAS = [
   ['raio-x', 'Raio-X', IC.raiox], ['ranking', 'Ranking', IC.ranking], ['contato', 'Fale comigo', IC.contato], ['tutorial', 'Como usar o site', IC.tutorial], ['novidades', 'Novidades', IC.novidades], ['conta', 'Minha conta', IC.conta]
 ];
 const ehAdmin = () => !!(S.user && window.ADMIN_UID && S.user.uid === window.ADMIN_UID);
-function rotas() { return ehAdmin() ? [...ROTAS, ['admin', 'Administrador', IC.admin]] : ROTAS; }
+function rotas() {
+  if (!ehAdmin()) return ROTAS;
+  /* "Corrija sua discursiva" (21/12/2026): em teste, aparece só para o administrador, logo abaixo do Curso de Discursiva */
+  const l = [...ROTAS]; const i = l.findIndex(r => r[0] === 'discursiva');
+  l.splice(i + 1, 0, ['corrigir', 'Corrija sua discursiva', IC.corrigir]);
+  return [...l, ['admin', 'Administrador', IC.admin]];
+}
 function seloMenu(r) {
   if (r === 'contato' && S.respostasNovas) return `<span class="selo-menu">${S.respostasNovas}</span>`;
   if (r === 'novidades' && novidadeNaoVista()) return `<span class="selo-menu selo-novo">novo</span>`;
   if (r === 'intensivos' && INTENSIVOS.length && intEmProducao()) return `<span class="selo-menu selo-novo selo-producao">em produção</span>`;
+  if (r === 'corrigir') return `<span class="selo-menu selo-novo selo-producao">teste</span>`;
   if (r === 'admin' && S.naoLidas) return `<span class="selo-menu">${S.naoLidas}</span>`;
   return '';
 }
@@ -814,7 +822,7 @@ async function render() {
   fecharMenuMobile();
   const c = $('#conteudo');
   gaPagina('/' + rota);
-  const telas = { questoes: telaQuestoes, aulas: telaAulas, cronograma: telaCronograma, simulados: telaSimulados, cadernos: telaCadernos, 'raio-x': telaRaioX, ranking: telaRanking, conta: telaConta, contato: telaContato, tutorial: telaTutorial, intensivos: telaIntensivos, trtsbrasil: telaTrtsBrasil, novidades: telaNovidades, instalar: telaInstalarDentro, admin: telaAdmin };
+  const telas = { questoes: telaQuestoes, aulas: telaAulas, cronograma: telaCronograma, simulados: telaSimulados, cadernos: telaCadernos, 'raio-x': telaRaioX, ranking: telaRanking, conta: telaConta, contato: telaContato, tutorial: telaTutorial, intensivos: telaIntensivos, trtsbrasil: telaTrtsBrasil, corrigir: telaCorrigir, novidades: telaNovidades, instalar: telaInstalarDentro, admin: telaAdmin };
   const mob = $('.topo-mobile > span:last-child'); if (mob) { mob.setAttribute('data-online', ''); mob.innerHTML = pilulaOnline(); }
   const f = telas[rota] || telaQuestoes;
   if (S.deAtalho && !location.hash.startsWith(S.deAtalho)) S.deAtalho = null;
@@ -2442,6 +2450,22 @@ const ACOES = {
     it.classList.add('destaque'); it.scrollIntoView({ behavior: 'smooth', block: 'center' });
     setTimeout(() => it.classList.remove('destaque'), 4000);
   },
+  'corr-gerar': () => {
+    const tipo = $('.corr-form').dataset.tipo; const e = corrEditais().find(x => x.id === $('#corr-edital').value);
+    const enun = $('#corr-enun').value, texto = $('#corr-texto').value;
+    if (!enun.trim()) return toast('Cole o enunciado na caixa 1.', 'erro');
+    if (corrPalavras(texto) < 30) return toast('Escreva o seu texto na caixa 2 (pelo menos algumas linhas).', 'erro');
+    const linhas = corrLinhas(texto, CORR_LETRA[$('#corr-letra').value][1]);
+    $('#corr-pedido').value = corrPedido(tipo, e, enun, texto, linhas);
+    $('#corr-saida').hidden = false; $('#corr-saida').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  },
+  'corr-copiar': el => {
+    const txt = $('#corr-pedido').value; const url = { claude: 'https://claude.ai/new', chatgpt: 'https://chatgpt.com/' }[el.dataset.ia];
+    const ok = () => toast(url ? 'Pedido copiado! Na aba que abriu, cole e envie.' : 'Pedido copiado!', 'ok');
+    const reserva = () => { const t = $('#corr-pedido'); t.focus(); t.select(); try { document.execCommand('copy'); ok(); } catch (e) { toast('Não deu para copiar sozinho: selecione o texto do quadro e copie.', 'erro'); } };
+    if (navigator.clipboard?.writeText) navigator.clipboard.writeText(txt).then(ok, reserva); else reserva();
+    if (url) window.open(url, '_blank', 'noopener');
+  },
   'menu-esconder': () => { document.body.classList.add('menu-escondido'); },
   'menu-mostrar': () => { document.body.classList.remove('menu-escondido'); },
   'crono-auto': () => autoPreencherCrono(),
@@ -3138,6 +3162,164 @@ function cartaoAppInstalado(apps) {
     ${ult.length ? `<p class="pequeno texto2" style="margin:10px 0 0">Últimos: ${ult.map(a => `<b>${esc(a.u)}</b> (${{ site: 'site', link: 'link' }[a.origem] || '?'}${a.plat === 'iphone' ? ', iPhone' : a.plat === 'android' ? ', Android' : ''})`).join(' · ')}</p>` : ''}
   </section>`;
 }
+/* ================================================================== CORRIJA SUA DISCURSIVA (21/12/2026) — em teste, só para o administrador
+   Etapa 1, gratuita: o site NÃO corrige. Ele monta um pedido de correção com as regras do edital escolhido
+   (dados/correcao.js) e o aluno cola numa IA (Claude ou ChatGPT). Nada é enviado pelo site.
+   Só editais abertos: o edital sai da lista no dia seguinte à prova. Para liberar a todos: tirar as travas ehAdmin()
+   daqui e de rotas(). */
+const CORR_TIPOS = {
+  redacao: { nome: 'Redação', ic: '📝', desc: 'Texto dissertativo-argumentativo sobre um tema geral, com textos de apoio.' },
+  caso: { nome: 'Estudo de caso', ic: '⚖️', desc: 'Questão prática da área jurídica, respondida em texto corrido.' }
+};
+const CORR_LETRA = { p: ['Pequena', 75], m: ['Média', 65], g: ['Grande', 55] };   // caracteres por linha manuscrita (média aproximada)
+function corrEditais() { const h = hojeISO(); return (window.CORRECAO?.editais || []).filter(e => h <= e.prova); }
+function corrChave(tipo) { return 'cdc_corr_' + (S.user?.uid || 'x') + '_' + tipo; }
+function corrRascunho(tipo) { try { return JSON.parse(localStorage.getItem(corrChave(tipo))) || {}; } catch (e) { return {}; } }
+function corrGuardar(tipo) {
+  const r = { edital: $('#corr-edital')?.value, letra: $('#corr-letra')?.value, enun: $('#corr-enun')?.value, texto: $('#corr-texto')?.value };
+  try { localStorage.setItem(corrChave(tipo), JSON.stringify(r)); } catch (e) { }
+}
+function corrLinhas(texto, porLinha) {   // estimativa de linhas manuscritas: cada parágrafo começa numa linha nova
+  return texto.split('\n').map(p => p.trim()).filter(Boolean).reduce((t, p) => t + Math.ceil(p.length / porLinha), 0);
+}
+function corrPalavras(texto) { return (texto.match(/\S+/g) || []).length; }
+function corrTrilha(tipo) {
+  const p = [`<a href="#/corrigir">Corrija sua discursiva</a>`]; if (tipo) p.push(`<b>${CORR_TIPOS[tipo].nome}</b>`);
+  return `<div class="trilha-crono"><a class="btn btn-peq" href="${tipo ? '#/corrigir' : '#/questoes'}">← Voltar</a><nav aria-label="Você está em">${p.join(' <span>›</span> ')}</nav></div>`;
+}
+function telaCorrigir(c, partes) {
+  if (!ehAdmin()) { location.hash = '#/questoes'; return; }
+  const tipo = CORR_TIPOS[partes?.[0]] ? partes[0] : '';
+  const eds = corrEditais();
+  const selo = '<span class="selo-teste">só administrador · em teste</span>';
+  if (!tipo) {
+    c.innerHTML = `${faixaDemo()}${corrTrilha()}
+      <div class="cabecalho-pagina"><div><h1>Corrija sua <span class="marca">discursiva</span> ${selo}</h1>
+        <p>Escreva a sua redação ou o seu estudo de caso, e o site monta um pedido de correção com as regras do edital. Você cola o pedido numa IA (Claude ou ChatGPT) e recebe a nota estimada e os comentários.</p></div></div>
+      <div class="corr-tipos">${Object.entries(CORR_TIPOS).map(([k, t]) => `<a class="cartao corr-tipo" href="#/corrigir/${k}"><span class="corr-ic">${t.ic}</span><span><b>${t.nome}</b><small>${t.desc}</small></span><span class="btn btn-peq btn-ouro">Escolher ▶</span></a>`).join('')}</div>
+      <p class="texto2 pequeno">Só aparecem os editais com inscrições ou prova em andamento. Quer aprender o método antes? Veja o <a href="#/aulas/discursiva">Curso de Discursiva</a>.</p>
+      ${rodape()}`;
+    return topo();
+  }
+  const r = corrRascunho(tipo); const ed = eds.find(e => e.id === r.edital) || eds[0];
+  c.innerHTML = `${faixaDemo()}${corrTrilha(tipo)}
+    <div class="cabecalho-pagina"><div><h1>${CORR_TIPOS[tipo].ic} ${CORR_TIPOS[tipo].nome} ${selo}</h1>
+      <p>Preencha, gere o pedido e cole na IA. O texto fica guardado só neste aparelho, como rascunho.</p></div></div>
+    ${!eds.length ? '<section class="cartao vazio">Nenhum edital aberto no momento.</section>' : `
+    <section class="cartao corr-form" data-tipo="${tipo}">
+      <div class="corr-linha">
+        <label class="campo"><span>Banca</span><select id="corr-banca"><option value="FCC">${esc(window.CORRECAO.bancas.FCC)}</option></select></label>
+        <label class="campo"><span>Edital</span><select id="corr-edital">${eds.map(e => `<option value="${e.id}" ${e === ed ? 'selected' : ''}>${esc(e.nome)} · prova ${e.prova.split('-').reverse().join('/')}</option>`).join('')}</select></label>
+        <label class="campo"><span>Tamanho da sua letra</span><select id="corr-letra">${Object.entries(CORR_LETRA).map(([k, [n, q]]) => `<option value="${k}" ${(r.letra || 'm') === k ? 'selected' : ''}>${n} (≈ ${q} letras por linha)</option>`).join('')}</select></label>
+      </div>
+      <p class="texto2 pequeno corr-info" id="corr-info"></p>
+      <label class="campo"><span>1. ${tipo === 'caso' ? 'Enunciado do estudo de caso' : 'Proposta da redação (tema e textos de apoio)'}</span>
+        <textarea id="corr-enun" rows="6" placeholder="Cole aqui o enunciado completo, como está na prova.">${esc(r.enun || '')}</textarea></label>
+      <label class="campo"><span>2. ${tipo === 'caso' ? 'A sua resposta' : 'A sua redação'}</span>
+        <textarea id="corr-texto" rows="14" placeholder="Digite ou cole aqui o seu texto, com os parágrafos separados por uma linha.">${esc(r.texto || '')}</textarea></label>
+      <div class="corr-contador" id="corr-contador"></div>
+      <div class="corr-acoes"><button type="button" class="btn btn-ouro" data-acao="corr-gerar">✨ Gerar pedido de correção</button>
+        <span class="texto2 pequeno">A correção é feita pela IA que você usar. A nota é uma estimativa para treino, não a nota oficial da banca.</span></div>
+    </section>
+    <section class="cartao corr-saida" id="corr-saida" hidden>
+      <h3>Seu pedido de correção está pronto</h3>
+      <p class="texto2 pequeno" style="margin-top:0">Clique num dos botões: o pedido é copiado e a IA abre numa aba nova. Lá, é só <b>colar</b> (Ctrl+V, ou segurar o dedo e tocar em “Colar”) e enviar. Você precisa estar com a sua conta da IA aberta (a gratuita serve).</p>
+      <p class="corr-aviso">⚠️ <b>A nota muda de uma IA para outra.</b> No nosso teste, o mesmo texto recebeu notas diferentes no Claude e no ChatGPT. Para acompanhar a sua evolução, use sempre a mesma IA e preste mais atenção nos comentários (o que faltou e o que errou) do que no número.</p>
+      <div class="corr-botoes">
+        <button type="button" class="btn btn-ouro" data-acao="corr-copiar" data-ia="claude">📋 Copiar e abrir o Claude</button>
+        <button type="button" class="btn btn-ouro" data-acao="corr-copiar" data-ia="chatgpt">📋 Copiar e abrir o ChatGPT</button>
+        <button type="button" class="btn" data-acao="corr-copiar" data-ia="">📋 Só copiar</button>
+      </div>
+      <textarea id="corr-pedido" rows="12" readonly></textarea>
+    </section>`}
+    ${rodape()}`;
+  const atualizar = () => {
+    const e = eds.find(x => x.id === $('#corr-edital').value); if (!e) return; const regra = e[tipo];
+    const porLinha = CORR_LETRA[$('#corr-letra').value][1]; const t = $('#corr-texto').value;
+    const n = corrLinhas(t, porLinha), w = corrPalavras(t);
+    $('#corr-info').innerHTML = `<b>Quem faz esta prova no ${esc(e.nome.split(' ')[0])}:</b> ${esc(regra.cargos)}. <b>Limite:</b> de ${regra.min} a ${regra.max} linhas.`;
+    const st = !t.trim() ? '' : n < regra.min ? `<span class="corr-alerta">abaixo do mínimo de ${regra.min} linhas</span>` : n > regra.max ? `<span class="corr-alerta">acima do máximo de ${regra.max} linhas</span>` : '<span class="corr-ok">dentro do limite</span>';
+    $('#corr-contador').innerHTML = `<b>${num(w)}</b> palavras · cerca de <b>${n}</b> linhas manuscritas ${st}`;
+    corrGuardar(tipo);
+  };
+  if ($('#corr-texto')) { ['#corr-edital', '#corr-letra', '#corr-enun', '#corr-texto'].forEach(s => $(s).addEventListener('input', atualizar)); atualizar(); }
+  topo();
+}
+function corrPedido(tipo, e, enun, texto, linhas) {
+  const r = e[tipo];
+  const comum = `Linhas: o edital exige de ${r.min} a ${r.max} linhas, sob pena de perda de pontos. O texto do candidato tem cerca de ${linhas} linhas manuscritas (estimativa feita a partir do texto digitado). Se estiver fora do limite, desconte pontos e explique.`;
+  const fim = `IMPORTANTE: esta é uma correção de treino. Deixe claro, no fim, que a nota é uma estimativa e não a nota oficial da banca. Responda em português do Brasil, com linguagem clara e direta.`;
+  if (tipo === 'redacao') return `Você é um corretor experiente da banca Fundação Carlos Chagas (FCC). Corrija a redação abaixo exatamente pelos critérios do edital do ${e.nome}, Prova Discursiva – Redação (${r.item}).
+
+PROVA: texto dissertativo-argumentativo autoral, coeso e coerente, na norma-padrão, a partir de proposta única sobre assunto de interesse geral. Nota de 0 a 10. O candidato da ampla concorrência fica habilitado com nota igual ou superior a 6,00.
+
+CRITÉRIOS (o texto é avaliado como uma unidade; os itens são avaliados em estreita correlação):
+1. TEMA – até 7,00 pontos
+ a) Recorte temático (2,00): consistência do recorte temático; projeto de texto claro e coerente, autoral. A nota é prejudicada em todos os critérios se houver abordagem tangencial do tema ou abordagem diluída em outro tema. O texto pode ser prejudicado se se detiver predominantemente em citação de autores consagrados e produtos culturais.
+ b) Interpretação crítica do(s) texto(s) de apoio (2,00): penaliza-se o predomínio de paráfrase ou compreensão superficial; avalia-se se a redação discute e problematiza criticamente as ideias dos textos de apoio, com perspectiva original.
+ c) Progressão textual (3,00): características do texto dissertativo-argumentativo; introdução estratégica, com exposição das ideias; coerência, clareza, manutenção da referência temática, nexos de sentido e conexão lógica entre introdução, desenvolvimento e conclusão. A conclusão deve se relacionar aos argumentos apresentados, sem se reduzir a propostas de solução desarticuladas.
+2. DOMÍNIO DA NORMA-PADRÃO FORMAL ESCRITA – 3,00 pontos (avaliado em correlação com o conteúdo, não de modo mecânico)
+ a) Propriedade vocabular (0,80): a seleção lexical contribui para a clareza e a objetividade.
+ b) Coesão textual (1,60): uso estratégico de conectivos, mecanismos de referência, conjunções e conexões lexicais.
+ c) Morfossintaxe (0,60): ortografia; acentuação; ${r.pontuacao ? 'pontuação; ' : ''}concordância verbal e nominal; regência verbal e nominal; flexão verbal e nominal; tempos e modos verbais; crase. Siga o Acordo Ortográfico vigente.
+
+PENALIDADES DO EDITAL: nota ZERO se fugir ao tema ou à modalidade de texto, se estiver em outra língua, em versos ou palavras soltas, ou se copiar modelos prontos. A nota é prejudicada em todos os critérios se reproduzir, no todo ou em parte, os textos ou questões da prova (inclusive os textos de apoio).
+${comum}
+
+FORMATO DA SUA RESPOSTA:
+1. Uma tabela com cada critério (1a, 1b, 1c, 2a, 2b, 2c), a pontuação máxima, a nota que você daria e uma justificativa curta.
+2. A nota final estimada (de 0 a 10) e se ela alcançaria o mínimo de 6,00.
+3. Os 3 pontos fortes do texto.
+4. Os problemas encontrados, citando o trecho exato do candidato e mostrando como corrigir.
+5. Uma versão melhorada de um dos parágrafos, como exemplo.
+${fim}
+
+PROPOSTA DA REDAÇÃO:
+"""
+${enun.trim()}
+"""
+
+REDAÇÃO DO CANDIDATO:
+"""
+${texto.trim()}
+"""`;
+  return `Você é um corretor experiente da banca Fundação Carlos Chagas (FCC), especialista em Direito do Trabalho, Processo do Trabalho e nas demais matérias jurídicas dos concursos de Tribunal Regional do Trabalho. Corrija a resposta abaixo pelas regras do edital do ${e.nome}, Prova Discursiva – Estudo de Caso (${r.item}).
+
+PROVA: uma questão prática, para a qual o candidato apresenta, por escrito, as soluções. Ela avalia o domínio de conteúdo dos temas abordados e a adequação às atribuições do cargo (${r.cargos}). Nota de 0 a 10. O candidato da ampla concorrência fica habilitado com nota igual ou superior a 6,00.
+
+REGRAS DO EDITAL:
+- A nota é prejudicada, proporcionalmente, se a abordagem for tangencial, parcial ou diluída em divagações ou em colagem de textos e de questões da prova.
+- Nota ZERO se fugir ao tema, se o texto não for articulado verbalmente (só números, palavras soltas ou versos) ou se não atender à grade de correção da banca.
+- Cópia de textos de acesso público ou de trechos da própria prova pode levar a redução drástica da nota.
+- A correção gramatical também é considerada (Acordo Ortográfico vigente).
+${comum}
+
+COMO CORRIGIR (a banca só divulga a grade de correção na vista da prova, então monte uma grade provável):
+1. Primeiro, liste os pontos jurídicos que uma resposta completa deveria trazer, com os dispositivos de lei, súmulas, orientações jurisprudenciais e teses aplicáveis, e o peso aproximado de cada ponto na nota.
+2. Monte a grade SOMENTE com o que o enunciado pede. Assuntos que o enunciado não pediu (por exemplo, prescrição ou prova, se não foram perguntadas) não entram na grade e não tiram nota: coloque-os à parte, como sugestão. Também não tire nota por o candidato tratar, de forma correta e breve, de um ponto ligado ao caso.
+3. Se houver contas (horas, prazos, valores), faça-as passo a passo, mostrando cada número, e confira o resultado antes de usá-lo.
+4. Confira se cada dispositivo citado (pelo candidato e por você) continua em vigor; se houver mudança recente de lei ou de jurisprudência (como súmulas canceladas), avise.
+5. Para cada ponto da grade, diga se o candidato acertou, acertou em parte, errou ou não tratou, citando o trecho dele.
+
+FORMATO DA SUA RESPOSTA:
+1. A grade provável, em tabela: ponto esperado, fundamento, peso, situação na resposta do candidato e nota parcial. Os pesos somam 10.
+2. A avaliação da linguagem (clareza, organização, correção gramatical) e o desconto, se houver.
+3. A nota final estimada (de 0 a 10) e se ela alcançaria o mínimo de 6,00.
+4. Os erros jurídicos e o que faltou, com a explicação correta e o fundamento.
+5. Uma sugestão de resposta modelo, dentro do limite de linhas.
+${fim}
+
+ENUNCIADO DO ESTUDO DE CASO:
+"""
+${enun.trim()}
+"""
+
+RESPOSTA DO CANDIDATO:
+"""
+${texto.trim()}
+"""`;
+}
+
 async function telaAdmin(c, sub) {
   if (!ehAdmin()) { c.innerHTML = '<div class="cartao vazio">Área restrita ao administrador.</div>'; return; }
   c.innerHTML = '<div class="vazio">Carregando o painel…</div>';
