@@ -2456,7 +2456,7 @@ const ACOES = {
     if (!enun.trim()) return toast('Cole o enunciado na caixa 1.', 'erro');
     if (corrPalavras(texto) < 30) return toast('Escreva o seu texto na caixa 2 (pelo menos algumas linhas).', 'erro');
     const linhas = corrLinhas(texto, CORR_LETRA[$('#corr-letra').value][1]);
-    $('#corr-pedido').value = corrPedido(tipo, e, enun, texto, linhas);
+    $('#corr-pedido').value = corrPedido(tipo, e, enun, texto, linhas, $('#corr-modelo')?.value || '');
     $('#corr-resolucao').innerHTML = corrResolucao(tipo, $('#corr-modelo')?.value || '');
     $('#corr-saida').hidden = false; $('#corr-saida').scrollIntoView({ behavior: 'smooth', block: 'start' });
   },
@@ -3321,7 +3321,14 @@ function telaCorrigir(c, partes) {
   if (!c.dataset.calcOuvinte) { c.dataset.calcOuvinte = '1'; c.addEventListener('change', e => { if (e.target.closest && e.target.closest('.corr-calc')) corrCalcAtualizar(); }); }
   topo();
 }
-function corrPedido(tipo, e, enun, texto, linhas) {
+function corrGradeTexto(g) {
+  const P = { i: 'Introdução', a: 'Letra (a)', b: 'Letra (b)', c: 'Letra (c)', d: 'Letra (d)' };
+  return g.map(([p, t, f, w], i) => `${i + 1}. [${P[p] || p}] ${t} — fundamento: ${f} — peso ${String(w).replace('.', ',')}`).join('\n');
+}
+function corrPedido(tipo, e, enun, texto, linhas, cod) {
+  // Caso do nosso curso (enunciado sem alteração): o pedido leva a grade da aula, para as IAs corrigirem pelos mesmos pontos.
+  const item = tipo === 'caso' && cod ? (window.CORRECAO.casos.caso || []).find(x => x[0] === cod) : null;
+  const grade = item && item[2].trim() === enun.trim() ? window.CORRECAO.grades?.[cod] : null;
   const r = e[tipo];
   const comum = `Linhas: o edital exige de ${r.min} a ${r.max} linhas, sob pena de perda de pontos. O texto do candidato tem cerca de ${linhas} linhas manuscritas (estimativa feita a partir do texto digitado). Se estiver fora do limite, desconte pontos e explique.`;
   const fim = `IMPORTANTE: esta é uma correção de treino. Deixe claro, no fim, que a nota é uma estimativa e não a nota oficial da banca. Responda em português do Brasil, com linguagem clara e direta.`;
@@ -3370,7 +3377,23 @@ REGRAS DO EDITAL:
 - A correção gramatical também é considerada (Acordo Ortográfico vigente).
 ${comum}
 
-COMO CORRIGIR (a banca só divulga a grade de correção na vista da prova, então monte uma grade provável):
+${grade ? `GRADE DE CORREÇÃO DESTE CASO (montada pelo curso, a partir da resolução da aula; use-a como a grade desta correção, com estes pontos e estes pesos, que somam 10):
+${corrGradeTexto(grade)}
+
+COMO CORRIGIR COM ESTA GRADE:
+1. Para cada ponto da grade, diga se o candidato escreveu de forma completa (vale o peso inteiro), em parte (vale metade do peso) ou não escreveu (vale zero), citando o trecho exato da resposta.
+2. Considere a ideia, mesmo escrita com outras palavras ou sem o número do artigo. Mas, se o candidato chegou à conclusão oposta (por exemplo, "solidária" no lugar de "subsidiária", ou "cabe" no lugar de "não cabe"), o ponto vale zero, mesmo que cite o artigo certo.
+3. Não acrescente pontos novos à nota. Se achar que faltou algo importante na grade, coloque à parte, como sugestão, sem mudar a nota.
+4. Se houver contas (horas, prazos, valores), faça-as passo a passo, mostrando cada número.
+5. A grade foi conferida em dezembro de 2026 e pode citar leis recentes. Se você não conhecer uma norma citada nela, considere-a válida e apenas avise. Se o candidato citar algo revogado ou cancelado, avise.
+6. Descontos de linguagem e de linhas, se houver, devem ser pequenos e explicados.
+
+FORMATO DA SUA RESPOSTA:
+1. A grade, em tabela: número do ponto, ponto esperado, peso, situação (completo, em parte ou não escreveu), trecho do candidato e nota do ponto.
+2. A soma da grade, a avaliação da linguagem (clareza, organização, correção gramatical) e o desconto, se houver.
+3. A nota final estimada (de 0 a 10) e se ela alcançaria o mínimo de 6,00.
+4. O que faltou ou ficou errado, com a explicação correta e o fundamento.
+5. Uma sugestão de resposta modelo, dentro do limite de linhas.` : `COMO CORRIGIR (a banca só divulga a grade de correção na vista da prova, então monte uma grade provável):
 1. Primeiro, liste os pontos jurídicos que uma resposta completa deveria trazer, com os dispositivos de lei, súmulas, orientações jurisprudenciais e teses aplicáveis, e o peso aproximado de cada ponto na nota.
 2. Monte a grade SOMENTE com o que o enunciado pede. Assuntos que o enunciado não pediu (por exemplo, prescrição ou prova, se não foram perguntadas) não entram na grade e não tiram nota: coloque-os à parte, como sugestão. Também não tire nota por o candidato tratar, de forma correta e breve, de um ponto ligado ao caso.
 3. Se houver contas (horas, prazos, valores), faça-as passo a passo, mostrando cada número, e confira o resultado antes de usá-lo.
@@ -3382,7 +3405,7 @@ FORMATO DA SUA RESPOSTA:
 2. A avaliação da linguagem (clareza, organização, correção gramatical) e o desconto, se houver.
 3. A nota final estimada (de 0 a 10) e se ela alcançaria o mínimo de 6,00.
 4. Os erros jurídicos e o que faltou, com a explicação correta e o fundamento.
-5. Uma sugestão de resposta modelo, dentro do limite de linhas.
+5. Uma sugestão de resposta modelo, dentro do limite de linhas.`}
 ${fim}
 
 ENUNCIADO DO ESTUDO DE CASO:
