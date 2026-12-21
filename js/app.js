@@ -562,18 +562,16 @@ const ROTAS = [
 ];
 const ehAdmin = () => !!(S.user && window.ADMIN_UID && S.user.uid === window.ADMIN_UID);
 function rotas() {
-  if (!ehAdmin()) return ROTAS;
-  /* "Corrija sua discursiva" (21/12/2026): em teste, aparece só para o administrador, logo abaixo do Curso de Discursiva */
+  /* "Corrija sua discursiva" (liberada a todos em 21/12/2026), logo abaixo do Curso de Discursiva */
   const l = [...ROTAS]; const i = l.findIndex(r => r[0] === 'discursiva');
   l.splice(i + 1, 0, ['corrigir', 'Corrija sua discursiva', IC.corrigir]);
-  return [...l, ['admin', 'Administrador', IC.admin]];
+  return ehAdmin() ? [...l, ['admin', 'Administrador', IC.admin]] : l;
 }
 function seloMenu(r) {
   if (r === 'contato' && S.respostasNovas) return `<span class="selo-menu">${S.respostasNovas}</span>`;
   if (r === 'novidades' && novidadeNaoVista()) return `<span class="selo-menu selo-novo">novo</span>`;
   if (r === 'intensivos' && INTENSIVOS.length && intEmProducao()) return `<span class="selo-menu selo-novo selo-producao">em produção</span>`;
-  if (r === 'corrigir') return `<span class="selo-menu selo-novo selo-producao">teste</span>`;
-  if (r === 'admin' && S.naoLidas) return `<span class="selo-menu">${S.naoLidas}</span>`;
+    if (r === 'admin' && S.naoLidas) return `<span class="selo-menu">${S.naoLidas}</span>`;
   return '';
 }
 function pilulaOnline() {
@@ -3177,11 +3175,11 @@ function cartaoAppInstalado(apps) {
     ${ult.length ? `<p class="pequeno texto2" style="margin:10px 0 0">Últimos: ${ult.map(a => `<b>${esc(a.u)}</b> (${{ site: 'site', link: 'link' }[a.origem] || '?'}${a.plat === 'iphone' ? ', iPhone' : a.plat === 'android' ? ', Android' : ''})`).join(' · ')}</p>` : ''}
   </section>`;
 }
-/* ================================================================== CORRIJA SUA DISCURSIVA (21/12/2026) — em teste, só para o administrador
+/* ================================================================== CORRIJA SUA DISCURSIVA (21/12/2026) — liberada a todos em 21/12/2026
    Etapa 1, gratuita: o site NÃO corrige. Ele monta um pedido de correção com as regras do edital escolhido
    (dados/correcao.js) e o aluno cola numa IA (Claude ou ChatGPT). Nada é enviado pelo site.
-   Só editais abertos: o edital sai da lista no dia seguinte à prova. Para liberar a todos: tirar as travas ehAdmin()
-   daqui e de rotas(). */
+   Só editais abertos: o edital sai da lista no dia seguinte à prova.
+   */
 const CORR_TIPOS = {
   redacao: { nome: 'Redação', ic: '📝', desc: 'Texto dissertativo-argumentativo sobre um tema geral, com textos de apoio.' },
   caso: { nome: 'Estudo de caso', ic: '⚖️', desc: 'Questão prática da área jurídica, respondida em texto corrido.' }
@@ -3250,10 +3248,9 @@ function corrCalcAtualizar() {
     ${corrResolucao('caso', sec.dataset.cod)}`;
 }
 function telaCorrigir(c, partes) {
-  if (!ehAdmin()) { location.hash = '#/questoes'; return; }
   const tipo = CORR_TIPOS[partes?.[0]] ? partes[0] : '';
   const eds = corrEditais();
-  const selo = '<span class="selo-teste">só administrador · em teste</span>';
+  const selo = '';
   if (!tipo) {
     c.innerHTML = `${faixaDemo()}${corrTrilha()}
       <div class="cabecalho-pagina"><div><h1>Corrija sua <span class="marca">discursiva</span> ${selo}</h1>
