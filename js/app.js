@@ -2457,7 +2457,16 @@ const ACOES = {
     if (corrPalavras(texto) < 30) return toast('Escreva o seu texto na caixa 2 (pelo menos algumas linhas).', 'erro');
     const linhas = corrLinhas(texto, CORR_LETRA[$('#corr-letra').value][1]);
     $('#corr-pedido').value = corrPedido(tipo, e, enun, texto, linhas);
+    $('#corr-resolucao').innerHTML = corrResolucao(tipo, $('#corr-modelo')?.value || '');
     $('#corr-saida').hidden = false; $('#corr-saida').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  },
+  'corr-limpar': el => {
+    const t = $(el.dataset.alvo); if (!t) return;
+    if (t.value.trim() && !confirm('Apagar todo o texto desta caixa?')) return;
+    t.value = '';
+    if (el.dataset.alvo === '#corr-enun' && $('#corr-modelo')) $('#corr-modelo').value = '';
+    $('#corr-saida').hidden = true;
+    t.dispatchEvent(new Event('input')); t.focus();
   },
   'corr-copiar': el => {
     const txt = $('#corr-pedido').value; const url = { claude: 'https://claude.ai/new', chatgpt: 'https://chatgpt.com/' }[el.dataset.ia];
@@ -3176,7 +3185,7 @@ function corrEditais() { const h = hojeISO(); return (window.CORRECAO?.editais |
 function corrChave(tipo) { return 'cdc_corr_' + (S.user?.uid || 'x') + '_' + tipo; }
 function corrRascunho(tipo) { try { return JSON.parse(localStorage.getItem(corrChave(tipo))) || {}; } catch (e) { return {}; } }
 function corrGuardar(tipo) {
-  const r = { edital: $('#corr-edital')?.value, letra: $('#corr-letra')?.value, enun: $('#corr-enun')?.value, texto: $('#corr-texto')?.value };
+  const r = { edital: $('#corr-edital')?.value, letra: $('#corr-letra')?.value, modelo: $('#corr-modelo')?.value || '', enun: $('#corr-enun')?.value, texto: $('#corr-texto')?.value };
   try { localStorage.setItem(corrChave(tipo), JSON.stringify(r)); } catch (e) { }
 }
 function corrLinhas(texto, porLinha) {   // estimativa de linhas manuscritas: cada parágrafo começa numa linha nova
@@ -3186,6 +3195,18 @@ function corrPalavras(texto) { return (texto.match(/\S+/g) || []).length; }
 function corrTrilha(tipo) {
   const p = [`<a href="#/corrigir">Corrija sua discursiva</a>`]; if (tipo) p.push(`<b>${CORR_TIPOS[tipo].nome}</b>`);
   return `<div class="trilha-crono"><a class="btn btn-peq" href="${tipo ? '#/corrigir' : '#/questoes'}">← Voltar</a><nav aria-label="Você está em">${p.join(' <span>›</span> ')}</nav></div>`;
+}
+function corrListaCurso(tipo, sel) {   // opcional: enunciados do nosso curso
+  const l = window.CORRECAO?.casos?.[tipo] || []; if (!l.length) return '';
+  const nome = tipo === 'caso' ? 'um caso' : 'uma proposta';
+  return `<label class="campo corr-curso"><span>📚 Quer treinar com ${nome} do nosso curso? <small class="texto2">(opcional)</small></span>
+    <select id="corr-modelo"><option value="">Não, vou colar ou escrever o meu enunciado</option>${l.map(([cod, t]) => `<option value="${cod}" ${sel === cod ? 'selected' : ''}>${esc(t)} (aula ${cod.slice(-4)})</option>`).join('')}</select></label>`;
+}
+function corrResolucao(tipo, cod) {   // link para a aula com a resolução, só se o vídeo já estiver liberado
+  if (!cod) return '';
+  const a = intDados().aulas[cod]; if (!a || !intLiberado(a)) return '';
+  const mat = cod.split('-')[0]; const cg = mat === 'DISCR' ? 't' : 'a';
+  return `<p class="corr-resol">🎬 Depois de corrigir, compare com a resolução na aula <b>${esc(a[0])}</b> (${cod}). <a href="#/trtsbrasil/${cg}/${mat}">Abrir a aula ▶</a></p>`;
 }
 function telaCorrigir(c, partes) {
   if (!ehAdmin()) { location.hash = '#/questoes'; return; }
@@ -3213,9 +3234,10 @@ function telaCorrigir(c, partes) {
         <label class="campo"><span>Tamanho da sua letra</span><select id="corr-letra">${Object.entries(CORR_LETRA).map(([k, [n, q]]) => `<option value="${k}" ${(r.letra || 'm') === k ? 'selected' : ''}>${n} (≈ ${q} letras por linha)</option>`).join('')}</select></label>
       </div>
       <p class="texto2 pequeno corr-info" id="corr-info"></p>
-      <label class="campo"><span>1. ${tipo === 'caso' ? 'Enunciado do estudo de caso' : 'Proposta da redação (tema e textos de apoio)'}</span>
+      ${corrListaCurso(tipo, r.modelo)}
+      <label class="campo"><span class="corr-rot">1. ${tipo === 'caso' ? 'Enunciado do estudo de caso' : 'Proposta da redação (tema e textos de apoio)'} <button type="button" class="btn btn-peq corr-limpar" data-acao="corr-limpar" data-alvo="#corr-enun">🧹 Limpar</button></span>
         <textarea id="corr-enun" rows="6" placeholder="Cole aqui o enunciado completo, como está na prova.">${esc(r.enun || '')}</textarea></label>
-      <label class="campo"><span>2. ${tipo === 'caso' ? 'A sua resposta' : 'A sua redação'}</span>
+      <label class="campo"><span class="corr-rot">2. ${tipo === 'caso' ? 'A sua resposta' : 'A sua redação'} <button type="button" class="btn btn-peq corr-limpar" data-acao="corr-limpar" data-alvo="#corr-texto">🧹 Limpar</button></span>
         <textarea id="corr-texto" rows="14" placeholder="Digite ou cole aqui o seu texto, com os parágrafos separados por uma linha.">${esc(r.texto || '')}</textarea></label>
       <div class="corr-contador" id="corr-contador"></div>
       <div class="corr-acoes"><button type="button" class="btn btn-ouro" data-acao="corr-gerar">✨ Gerar pedido de correção</button>
@@ -3231,6 +3253,7 @@ function telaCorrigir(c, partes) {
         <button type="button" class="btn" data-acao="corr-copiar" data-ia="">📋 Só copiar</button>
       </div>
       <textarea id="corr-pedido" rows="12" readonly></textarea>
+      <div id="corr-resolucao"></div>
     </section>`}
     ${rodape()}`;
   const atualizar = () => {
@@ -3243,6 +3266,15 @@ function telaCorrigir(c, partes) {
     corrGuardar(tipo);
   };
   if ($('#corr-texto')) { ['#corr-edital', '#corr-letra', '#corr-enun', '#corr-texto'].forEach(s => $(s).addEventListener('input', atualizar)); atualizar(); }
+  const selM = $('#corr-modelo');
+  if (selM) selM.addEventListener('change', () => {
+    const item = (window.CORRECAO.casos[tipo] || []).find(x => x[0] === selM.value); const en = $('#corr-enun');
+    if (item) {
+      if (en.value.trim() && en.value.trim() !== item[2].trim() && !confirm('Trocar o enunciado que está na caixa 1 pelo do curso?')) { selM.value = ''; return; }
+      en.value = item[2];
+    } else if ((window.CORRECAO.casos[tipo] || []).some(x => x[2].trim() === en.value.trim())) en.value = '';
+    $('#corr-saida').hidden = true; atualizar();
+  });
   topo();
 }
 function corrPedido(tipo, e, enun, texto, linhas) {

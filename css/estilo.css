@@ -919,3 +919,8 @@ section:has(#sim-reais:checked) .cartao-sim .comp-gerais { opacity: .4; }
 .menu nav a .selo-menu.selo-producao { flex-shrink: 0; }
 @media (min-width: 901px) { .corr-linha { grid-template-columns: 1fr 1.5fr 1.1fr; } }
 .corr-aviso { margin: 0 0 12px; padding: 10px 12px; border-radius: 10px; border: 1px solid rgba(201,138,30,.55); background: rgba(201,138,30,.12); font-size: .92rem; line-height: 1.45; }
+.corr-curso select { max-width: 100%; }
+.corr-resol { margin: 12px 0 0; padding: 10px 12px; border-radius: 10px; background: rgba(63,134,201,.14); border: 1px solid rgba(63,134,201,.5); font-size: .92rem; }
+.corr-resol a { color: var(--ouro); font-weight: 700; margin-left: 6px; }
+.corr-form .campo > span.corr-rot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; }
+.corr-limpar { font-size: .8rem; padding: 4px 10px; min-height: 0; }
