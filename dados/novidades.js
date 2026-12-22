@@ -8,7 +8,7 @@ window.NOVIDADES = [
     t: "Direitos Humanos: mais 17 aulas",
     p: [
       "Entraram mais 17 aulas de Direitos Humanos, da interpretação dos tratados à visão geral do sistema interamericano. No Curso TRTs Brasil, já são 22 aulas no ar.",
-      "No Curso TRT-23 pós-edital, as 8 aulas de Direitos Humanos já estão todas disponíveis, para Analista e Técnico."
+      "No Curso TRT-23 pós-edital, as 7 aulas de Direitos Humanos já estão todas disponíveis, para Analista e Técnico. A aula sobre a Convenção sobre os Direitos das Pessoas com Deficiência está na matéria Pessoa com Deficiência, como no edital."
     ]
   },
   {
