@@ -1779,6 +1779,9 @@ function intBanca(pv) { return pv.banca ? ' · banca ' + esc(pv.banca) : ''; }
 function intNome(pv) { return pv.geral ? 'Curso TRTs Brasil' : `Curso ${pv.nome} pós-edital`; }
 function intNomeHtml(pv, cls) { return pv.geral ? `Curso <span class="${cls}">TRTs Brasil</span>` : `Curso <span class="${cls}">${pv.nome}</span> pós-edital`; }
 function intLiberado(a) { return !!a[1] && Date.now() >= Date.parse((a[2] || '2000-01-01') + 'T' + (a[3] || '00:00') + ':00-03:00'); }
+function intMat(p, cg, k, cor) {   // [nome, cor] da matéria; o nome pode ser próprio do curso e do cargo (dados/intensivos.js, nomes)
+  const D = intDados(); const m = D.mats[k] || [k, cor]; return [(((D.nomes || {})[p] || {})[cg] || {})[k] || m[0], m[1]];
+}
 function intMats(p, cg) { return ((intDados().cursos[p] || {})[cg] || []).map(x => x[0]); }
 function intSoAdmin(p, cg, s) {   // lista em conferência: só o administrador vê (dados/intensivos.js, soAdmin)
   const l = (((intDados().soAdmin || {})[p] || {})[cg] || {})[s]; return l && ehAdmin() ? l : null;
@@ -1834,7 +1837,7 @@ function telaCursoCargo(c, pv, cg, s) {
       <span class="cargo-reta-ic">${x === 'a' ? '⚖️' : '📋'}</span>
       <span><b>${x === 'a' ? 'Analista' : 'Técnico'}</b><small>${INT_CARGO_NOME[x]} · ${num(intTodos(pv.p, x).length)} aulas</small></span>
       ${!cg && salvo === x ? '<em>sua última escolha</em>' : ''}</a>`;
-  const D = intDados(); const mats = cg ? intMats(pv.p, cg) : []; const vistas = assistidas();
+  const mats = cg ? intMats(pv.p, cg) : []; const vistas = assistidas();
   const texto = pv.geral
     ? `O que costuma cair nos editais dos TRTs para o seu cargo, matéria por matéria, para você se preparar antes de o seu edital sair. Quando o edital sair, confira o que ele pede. O Regimento Interno e o Código de Ética de cada tribunal não entram aqui. As aulas entram no canal aos poucos: as que já estão no ar aparecem com o botão “Assistir”; as outras aparecem como “Em produção”.`
     : `Todo o conteúdo do edital do ${pv.nome} para o seu cargo, matéria por matéria. As aulas entram no canal aos poucos: as que já estão no ar aparecem com o botão “Assistir”; as outras aparecem como “Em produção”. As aulas marcadas como <span class="selo-comp">complemento</span> são um reforço: o assunto não aparece com esse nome no edital, mas ajuda a entender uma matéria que cai na prova.`;
@@ -1849,7 +1852,7 @@ function telaCursoCargo(c, pv, cg, s) {
       <p class="texto2 pequeno" style="margin:0">${texto}</p>
     </section>
     ${cg ? `<div class="grade-aulas">${mats.map(k => {
-      const l = intItens(pv.p, cg, k); const vis = l.filter(a => a.id && vistas[a.id]).length; const [nome, cor] = D.mats[k] || [k, pv.cor];
+      const l = intItens(pv.p, cg, k); const vis = l.filter(a => a.id && vistas[a.id]).length; const [nome, cor] = intMat(pv.p, cg, k, pv.cor);
       return `<a class="cartao cartao-mat-aulas cartao-reta" style="--cor-reta:${cor}" href="${base}/${cg}/${k}">
         <span class="qtd-aulas">${l.length} aula${l.length === 1 ? '' : 's'}</span>
         <h3>${esc(nome)}</h3>
@@ -1896,7 +1899,7 @@ function cartaoRetaDisc(pv, cg, vistas) {
     </a></div>`;
 }
 function telaIntensivoMateria(c, pv, cg, k, disc, reta) {   // reta = prova da Reta Final de onde a tela foi aberta
-  const [nome, cor] = intDados().mats[k] || [k, pv.cor]; const l = intItens(pv.p, cg, k); const vistas = assistidas();
+  const [nome, cor] = intMat(pv.p, cg, k, pv.cor); const l = intItens(pv.p, cg, k); const vistas = assistidas();
   const f = l.filter(a => a.id && vistas[a.id]).length; const prox = l.find(a => a.lib && !vistas[a.id]);
   c.innerHTML = `${faixaDemo()}
     ${reta ? `<p class="voltar-aulas"><a href="#/aulas/reta/${reta.p}/${cg}">← Reta Final ${reta.nome} · ${cg === 'a' ? 'Analista' : 'Técnico'}</a></p>
@@ -2055,6 +2058,12 @@ function migrarCrono(o) {
     const x = o[k]; if (!x || !x.cfg || k.includes('-') || k === 'teoria' || k === 'questoes' || k.startsWith('_')) continue;
     const novo = k + '-' + (x.cfg.cargo === 't' ? 't' : 'a'); if (!o[novo]) o[novo] = x; delete o[k];
   }
+  /* 22/12/2026: no Técnico do TRT-23, ADMPUB virou GPES + ADMPUB. O cronograma criado antes, com ADMPUB marcada, ganha GPES (senão perderia 6 aulas). */
+  const c = o?.['i23-t']?.cfg;
+  if (c && c.nomesMats && !c.nomesMats.GPES) {
+    if ((c.mats || []).includes('ADMPUB')) c.mats.push('GPES');
+    c.nomesMats.GPES = 'Gestão de Pessoas'; c.nomesMats.ADMPUB = 'Administração Pública';
+  }
   delete o._ult; return o;
 }
 const slotCrono = cfg => cfg.curso + '-' + cfg.cargo;
@@ -2139,7 +2148,7 @@ function cronoCurso(id) { return cronoCursos().find(c => c.id === id) || null; }
 function cronoMats(cur, cg) {
   if (!cur) return [];
   if (cur.tipo === 'reta') return retaMatsDe(cur.p, cg).map(mt => ({ k: mt.k, nome: mt.nome, cor: mt.cor }));
-  const D = intDados(); return intMats(cur.p, cg).map(k => ({ k, nome: (D.mats[k] || [k])[0], cor: (D.mats[k] || [k, cur.cor])[1] }));
+  return intMats(cur.p, cg).map(k => { const [nome, cor] = intMat(cur.p, cg, k, cur.cor); return { k, nome, cor }; });
 }
 function nomeMatCrono(cfg, k) { const cur = cronoCurso(cfg.curso); return (cronoMats(cur, cfg.cargo).find(m => m.k === k) || {}).nome || cfg.nomesMats?.[k] || k; }
 const durMinutos = d => { const x = /^(\d+):(\d{2})$/.exec(d || ''); return x ? +x[1] + +x[2] / 60 : 0; };
