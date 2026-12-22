@@ -946,3 +946,14 @@ section:has(#sim-reais:checked) .cartao-sim .comp-gerais { opacity: .4; }
 .calc-nota small { color: var(--texto2); width: 100%; }
 .calc-faltou { margin-top: 10px; font-size: .92rem; }
 .calc-faltou ul { margin: 6px 0 0; padding-left: 20px; }
+.reta-disc-tit { margin: 22px 0 10px; }
+/* celular: os cartões de matéria cabem na tela (antes, a coluna da direita saía cortada) */
+@media (max-width: 640px) {
+  .grade-aulas { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .grade-aulas > * { min-width: 0; }
+  .grade-aulas h3 { overflow-wrap: break-word; }
+  .cartao-mat-aulas { grid-template-columns: minmax(0, 1fr); grid-template-areas: "nome" "qtd" "sub" "prog" "cont"; }
+  .cartao-mat-aulas .qtd-aulas { padding-top: 0; }
+  .cartao-mat-aulas .prog-aulas { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+  .cartao-mat-aulas .prog-aulas span { white-space: normal; }
+}

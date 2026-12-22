@@ -1714,7 +1714,7 @@ function telaTutorial(c) {
     <section class="cartao"><h3 style="margin-top:0">Por onde começar</h3>
       <ul class="tutorial-passos">
         <li><b>Questões:</b> escolha a matéria e o assunto e resolva com o comentário de cada alternativa.</li>
-        <li><b>Reta Final:</b> vídeos curtos por tema para cada prova (hoje, TRT-8 e TRT-4), cada uma com a sua cor.</li>
+        <li><b>Reta Final:</b> vídeos curtos por tema e a discursiva do seu cargo, para cada prova (hoje, TRT-8 e TRT-4), cada uma com a sua cor.</li>
         <li><b>Videoaulas:</b> as matérias completas, com todas as aulas do canal na sequência.</li>
         <li><b>Curso de Discursiva:</b> um curso de Redação e um de Estudo de Caso, com textos resolvidos passo a passo.</li>
         <li><b>Cursos pós-edital:</b> cursos completos para concursos com edital publicado, com todo o conteúdo do edital, de forma enxuta e direta ao ponto (hoje, o TRT-23).</li>
@@ -1876,13 +1876,30 @@ function telaDiscursiva(c, sub) {
     ${rodape()}`;
   topo();
 }
-function telaIntensivoMateria(c, pv, cg, k, disc) {
+/* Discursiva dentro da Reta Final (22/12/2026): Redação (Técnico) e Estudo de Caso (Analista), com as mesmas aulas do acervo.
+   Lista em dados/intensivos.js, cursos.reta. Rota: #/aulas/reta/8/t/DISCR · #/aulas/reta/8/a/DISCE */
+const RETA_DISC = { a: 'DISCE', t: 'DISCR' };
+function cartaoRetaDisc(pv, cg, vistas) {
+  const k = RETA_DISC[cg]; const l = intItens('reta', cg, k); if (!l.length) return '';
+  const vis = l.filter(a => a.id && vistas[a.id]).length;
+  return `<h3 class="reta-disc-tit">✍️ Discursiva</h3>
+    <div class="grade-aulas"><a class="cartao cartao-mat-aulas cartao-reta" style="--cor-reta:${intDados().mats[k][1]}" href="#/aulas/reta/${pv.p}/${cg}/${k}">
+      <span class="qtd-aulas">${l.length} aulas</span>
+      <h3>${k === 'DISCR' ? 'Redação' : 'Estudo de Caso'}</h3>
+      <p class="sub-aulas">curso completo, das regras da prova ${k === 'DISCR' ? 'às redações resolvidas' : 'aos casos resolvidos'}</p>
+      ${barraProg(vis, l.length)}
+      <span class="btn btn-peq btn-ouro">${vis && vis < l.length ? 'Continuar ▶' : 'Ver aulas ▶'}</span>
+    </a></div>`;
+}
+function telaIntensivoMateria(c, pv, cg, k, disc, reta) {   // reta = prova da Reta Final de onde a tela foi aberta
   const [nome, cor] = intDados().mats[k] || [k, pv.cor]; const l = intItens(pv.p, cg, k); const vistas = assistidas();
   const f = l.filter(a => a.id && vistas[a.id]).length; const prox = l.find(a => a.lib && !vistas[a.id]);
   c.innerHTML = `${faixaDemo()}
-    ${disc ? '<p class="voltar-aulas"><a href="#/aulas/discursiva">← Curso de Discursiva</a></p>' : `<p class="voltar-aulas"><a href="${intBase(pv)}/${cg}">← ${intNome(pv)} · ${cg === 'a' ? 'Analista' : 'Técnico'}</a></p>
+    ${reta ? `<p class="voltar-aulas"><a href="#/aulas/reta/${reta.p}/${cg}">← Reta Final ${reta.nome} · ${cg === 'a' ? 'Analista' : 'Técnico'}</a></p>
+    <div class="faixa-prova-topo" style="--cor-prova:${reta.cor}"><b>Reta Final ${reta.nome}</b><span>Prova: ${reta.data}</span>${seloFaltam(reta)}</div>`
+    : disc ? '<p class="voltar-aulas"><a href="#/aulas/discursiva">← Curso de Discursiva</a></p>' : `<p class="voltar-aulas"><a href="${intBase(pv)}/${cg}">← ${intNome(pv)} · ${cg === 'a' ? 'Analista' : 'Técnico'}</a></p>
     <div class="faixa-prova-topo" style="--cor-prova:${pv.cor}"><b>${intNome(pv)}</b>${pv.geral ? '<span>Prepare-se antes do edital sair</span>' : `<span>Prova: ${pv.data}</span>${seloFaltam(pv)}`}</div>`}
-    <div class="cabecalho-pagina"><div><h1>${disc ? 'Curso de Discursiva: ' + (k === 'DISCR' ? 'Redação' : 'Estudo de Caso') : esc(nome)}</h1>
+    <div class="cabecalho-pagina"><div><h1>${disc ? (reta ? 'Discursiva: ' : 'Curso de Discursiva: ') + (k === 'DISCR' ? 'Redação' : 'Estudo de Caso') : esc(nome)}</h1>
       <p>${disc ? (k === 'DISCR' ? 'Das regras da prova à redação pronta' : 'Das regras da prova à resposta pronta') : INT_CARGO_NOME[cg]} · ${l.length} aula${l.length === 1 ? '' : 's'}</p></div>
 </div>
     <section class="cartao" style="margin-bottom:16px">${barraProg(f, l.length)}</section>
@@ -1944,6 +1961,7 @@ function telaReta(c, partes) {
     return topo();
   }
   if (cg && !RETA_CARGO_NOME[cg]) { location.hash = '#/aulas/reta/' + pv.p; return; }
+  if (cg && k && k === RETA_DISC[cg] && !pv.emBreve) return telaIntensivoMateria(c, { p: 'reta' }, cg, k, true, pv);
   if (cg && k && retaMatsDe(pv.p, cg).some(x => x.k === k)) return telaRetaMateria(c, k, pv.p, cg);
   if (cg) { try { localStorage.setItem('cdc_reta_cargo', cg); } catch (e) { } }
   const salvo = cg || retaCargoSalvo();
@@ -1972,7 +1990,7 @@ function telaReta(c, partes) {
         ${barraProg(vis, l.length)}
         <span class="btn btn-peq btn-ouro">${vis && vis < l.length ? 'Continuar ▶' : 'Ver temas ▶'}</span>
       </a>`;
-    }).join('')}</div>` : ''}
+    }).join('')}</div>${cartaoRetaDisc(pv, cg, vistas)}` : ''}
     ${rodape()}`;
   topo();
 }

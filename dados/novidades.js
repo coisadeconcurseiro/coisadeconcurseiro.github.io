@@ -4,6 +4,14 @@
    A tarja aparece para quem ainda não viu a novidade mais recente (marcação guardada no aparelho). */
 window.NOVIDADES = [
   {
+    id: "2026-12-22-0045", data: "2026-12-22", hora: "0h45",
+    t: "Discursiva na Reta Final TRT-8 e TRT-4",
+    p: [
+      "A Reta Final do TRT-8 e do TRT-4 agora também tem a discursiva do seu cargo: Redação (35 aulas) para Técnico e Estudo de Caso (38 aulas) para Analista.",
+      "Fica no fim da lista de matérias. São as mesmas aulas do Curso de Discursiva: a aula marcada num lugar vale em todos."
+    ]
+  },
+  {
     id: "2026-12-22-0030", data: "2026-12-22", hora: "0h30",
     t: "Curso novo de Estudo de Caso: 38 aulas",
     p: [
