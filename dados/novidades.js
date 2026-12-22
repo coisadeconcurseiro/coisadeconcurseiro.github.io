@@ -4,6 +4,16 @@
    A tarja aparece para quem ainda não viu a novidade mais recente (marcação guardada no aparelho). */
 window.NOVIDADES = [
   {
+    id: "2026-12-22-0030", data: "2026-12-22", hora: "0h30",
+    t: "Curso novo de Estudo de Caso: 38 aulas",
+    p: [
+      "Em \"Curso de Discursiva\", o Estudo de Caso agora é um curso novo e completo: 11 aulas de técnica e 27 casos resolvidos passo a passo.",
+      "Ele também está no Curso TRTs Brasil e no Curso TRT-23 pós-edital, para Analista Judiciário – Área Judiciária.",
+      "Ele substitui o curso anterior, de 21 casos, que continua disponível no canal do YouTube. Como os vídeos são outros, a contagem de aulas assistidas começa do zero.",
+      "Em \"Corrija sua discursiva\", depois de treinar um dos 27 casos, você já pode abrir a aula com a resolução dele."
+    ]
+  },
+  {
     id: "2026-12-21-2215", data: "2026-12-21", hora: "22h15",
     t: "41 aulas novas nos cursos",
     p: [

@@ -845,7 +845,6 @@ function textoRetaAtalho() {
 }
 function atalhosSite() {
   const nAulas = ORDEM_AULAS.reduce((t, x) => t + (MAT[x] ? listaAulas(x).length : 0), 0);
-  const nDisc = window.DISCURSIVA ? retaItens('DISC').length - 1 : 0;
   /* faixa fina (20/12/2026): só ícone e nome, numa linha; a frase de baixo vira dica ao passar o mouse */
   const a = (href, ic, t, sub) => `<a class="atalho" href="${href}" data-atalho="${href}" title="${esc(String(sub).replace(/<[^>]+>/g, ''))}"><span class="atalho-ic">${ic}</span><b>${t}</b></a>`;
   return `<nav class="atalhos" aria-label="Atalhos do site">
@@ -853,7 +852,7 @@ function atalhosSite() {
     ${a('#/aulas/reta', IC.reta, 'Reta Final', textoRetaAtalho())}
     ${a('#/intensivos', IC.intensivo, 'Cursos pós-edital', INTENSIVOS.map(x => x.nome).join(', ') + (intEmProducao() ? ' · em produção' : ' · aulas no ar'))}
     ${a('#/trtsbrasil', IC.brasil, 'Curso TRTs Brasil', 'prepare-se antes do edital sair')}
-    ${nDisc ? a('#/aulas/discursiva', IC.disc, 'Discursiva', `Redação e estudo de caso`) : ''}
+    ${a('#/aulas/discursiva', IC.disc, 'Discursiva', 'Redação e estudo de caso')}
     ${a('#/simulados', IC.simulados, 'Simulados', '40 ou 60 questões, no peso da prova')}
   </nav>`;
 }
@@ -1506,7 +1505,7 @@ function barraProg(feitas, total) {
 async function telaAulas(c, partes) {
   const m = partes[0];
   if (m === 'reta') return telaReta(c, partes.slice(1));
-  if (m === 'discursiva' && window.DISCURSIVA) return telaDiscursiva(c, partes[1]);
+  if (m === 'discursiva') return telaDiscursiva(c, partes[1]);
   if (m && MAT[m]) return telaAulasMateria(c, m);
   const vistas = assistidas();
   const mats = ORDEM_AULAS.filter(x => MAT[x] && listaAulas(x).length);
@@ -1677,7 +1676,8 @@ function catalogoVideos() {
     for (const [id, titulo] of lista) if (id && !c[id]) c[id] = { titulo: titulo || id, curso: m === 'NLEG' ? 'Regimento TRT-8' : 'Aulas · ' + (MAT[m]?.curto || m) };
   }
   for (const mt of retaMats()) for (const v of mt.temas) if (v[2] && !c[v[2]]) c[v[2]] = { titulo: v[1], curso: 'Reta Final · ' + mt.nome };
-  if (window.DISCURSIVA) for (const v of window.DISCURSIVA.temas) if (v[2] && !c[v[2]]) c[v[2]] = { titulo: v[1], curso: 'Discursiva' };
+  if (window.DISCURSIVA) for (const v of window.DISCURSIVA.temas) if (v[2] && !c[v[2]]) c[v[2]] = { titulo: v[1], curso: 'Discursiva (curso antigo)' };
+  for (const [cod, a] of Object.entries(intDados().aulas)) if (a[1] && !c[a[1]]) c[a[1]] = { titulo: a[0], curso: (intDados().mats[cod.split('-')[0]] || ['Cursos'])[0] };
   for (const [qid, v] of Object.entries(window.VIDEOS || {})) if (v && v.yt && !c[v.yt]) c[v.yt] = { titulo: v.titulo || qid, curso: 'Resolução · ' + qid };
   if (!c[TUTORIAL_YT]) c[TUTORIAL_YT] = { titulo: 'Tutorial do site', curso: 'Como usar o site' };
   if (!c[CORRIGIR_YT]) c[CORRIGIR_YT] = { titulo: 'Corrija sua discursiva', curso: 'Como usar o site' };
@@ -1856,10 +1856,11 @@ function telaCursoCargo(c, pv, cg, s) {
     ${rodape()}`;
   topo();
 }
-/* Curso de Discursiva (21/12/2026): dois cursos na mesma aba. Rotas: #/aulas/discursiva (escolher) · /caso (Estudo de Caso FCC) · /redacao
-   A Redação usa as mesmas aulas do Curso TRTs Brasil (DISCR, dados/intensivos.js): marcar assistida num lugar vale nos dois. */
+/* Curso de Discursiva (21/12/2026): dois cursos na mesma aba. Rotas: #/aulas/discursiva (escolher) · /caso · /redacao
+   Usam as mesmas aulas do Curso TRTs Brasil (DISCR e DISCE, dados/intensivos.js). Em 22/12/2026, o curso antigo de Estudo de Caso (21 casos,
+   dados/discursiva.js) saiu do site a pedido do José e ficou só no YouTube; o arquivo continua só para o painel mostrar os títulos do histórico: marcar assistida num lugar vale nos dois. */
 function telaDiscursiva(c, sub) {
-  if (sub === 'caso') return telaRetaMateria(c, 'DISC');
+  if (sub === 'caso') return telaIntensivoMateria(c, TRTS_BRASIL, 'a', 'DISCE', true);
   if (sub === 'redacao') return telaIntensivoMateria(c, TRTS_BRASIL, 't', 'DISCR', true);
   const vistas = assistidas();
   const cartao = (href, ic, nome, txt, l) => { const f = l.filter(a => a.id && vistas[a.id]).length;
@@ -1869,7 +1870,7 @@ function telaDiscursiva(c, sub) {
       <p>Dois cursos, um para cada tipo de prova. Confira no edital do seu concurso qual é a do seu cargo.</p></div></div>
     <div class="corr-tipos">
       ${cartao('#/aulas/discursiva/redacao', '📝', 'Redação', 'Regras da prova, técnica e 15 redações resolvidas passo a passo.', intItens('br', 't', 'DISCR'))}
-      ${cartao('#/aulas/discursiva/caso', '⚖️', 'Estudo de caso', 'Casos da área jurídica resolvidos do enunciado à resposta final.', retaItens('DISC'))}
+      ${cartao('#/aulas/discursiva/caso', '⚖️', 'Estudo de caso', 'Técnica de resposta e 27 casos da área jurídica resolvidos passo a passo.', intItens('br', 'a', 'DISCE'))}
     </div>
     <p class="texto2 pequeno">Já escreveu o seu texto? Use o <a href="#/corrigir">Corrija sua discursiva</a>.</p>
     ${rodape()}`;
@@ -1881,8 +1882,8 @@ function telaIntensivoMateria(c, pv, cg, k, disc) {
   c.innerHTML = `${faixaDemo()}
     ${disc ? '<p class="voltar-aulas"><a href="#/aulas/discursiva">← Curso de Discursiva</a></p>' : `<p class="voltar-aulas"><a href="${intBase(pv)}/${cg}">← ${intNome(pv)} · ${cg === 'a' ? 'Analista' : 'Técnico'}</a></p>
     <div class="faixa-prova-topo" style="--cor-prova:${pv.cor}"><b>${intNome(pv)}</b>${pv.geral ? '<span>Prepare-se antes do edital sair</span>' : `<span>Prova: ${pv.data}</span>${seloFaltam(pv)}`}</div>`}
-    <div class="cabecalho-pagina"><div><h1>${disc ? 'Curso de Discursiva: Redação' : esc(nome)}</h1>
-      <p>${disc ? 'Das regras da prova à redação pronta' : INT_CARGO_NOME[cg]} · ${l.length} aula${l.length === 1 ? '' : 's'}</p></div>
+    <div class="cabecalho-pagina"><div><h1>${disc ? 'Curso de Discursiva: ' + (k === 'DISCR' ? 'Redação' : 'Estudo de Caso') : esc(nome)}</h1>
+      <p>${disc ? (k === 'DISCR' ? 'Das regras da prova à redação pronta' : 'Das regras da prova à resposta pronta') : INT_CARGO_NOME[cg]} · ${l.length} aula${l.length === 1 ? '' : 's'}</p></div>
 </div>
     <section class="cartao" style="margin-bottom:16px">${barraProg(f, l.length)}</section>
     ${continuarHTML(l, vistas, a => 'aula ' + a.tema)}
