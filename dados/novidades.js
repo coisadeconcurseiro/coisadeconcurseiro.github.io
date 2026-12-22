@@ -4,6 +4,14 @@
    A tarja aparece para quem ainda não viu a novidade mais recente (marcação guardada no aparelho). */
 window.NOVIDADES = [
   {
+    id: "2026-12-22-0125", data: "2026-12-22", hora: "1h25",
+    t: "Direitos Humanos: mais 17 aulas",
+    p: [
+      "Entraram mais 17 aulas de Direitos Humanos, da interpretação dos tratados à visão geral do sistema interamericano. No Curso TRTs Brasil, já são 22 aulas no ar.",
+      "No Curso TRT-23 pós-edital, as 8 aulas de Direitos Humanos já estão todas disponíveis, para Analista e Técnico."
+    ]
+  },
+  {
     id: "2026-12-22-0045", data: "2026-12-22", hora: "0h45",
     t: "Discursiva na Reta Final TRT-8 e TRT-4",
     p: [
