@@ -1780,8 +1780,12 @@ function intNome(pv) { return pv.geral ? 'Curso TRTs Brasil' : `Curso ${pv.nome}
 function intNomeHtml(pv, cls) { return pv.geral ? `Curso <span class="${cls}">TRTs Brasil</span>` : `Curso <span class="${cls}">${pv.nome}</span> pós-edital`; }
 function intLiberado(a) { return !!a[1] && Date.now() >= Date.parse((a[2] || '2000-01-01') + 'T' + (a[3] || '00:00') + ':00-03:00'); }
 function intMats(p, cg) { return ((intDados().cursos[p] || {})[cg] || []).map(x => x[0]); }
+function intSoAdmin(p, cg, s) {   // lista em conferência: só o administrador vê (dados/intensivos.js, soAdmin)
+  const l = (((intDados().soAdmin || {})[p] || {})[cg] || {})[s]; return l && ehAdmin() ? l : null;
+}
 function intItens(p, cg, s) {
-  const D = intDados(); const lin = ((D.cursos[p] || {})[cg] || []).find(x => x[0] === s); if (!lin) return [];
+  const D = intDados(); let lin = ((D.cursos[p] || {})[cg] || []).find(x => x[0] === s); if (!lin) return [];
+  const conf = intSoAdmin(p, cg, s); if (conf) lin = [s, ...conf];
   return lin.slice(1).map((c, i) => {
     const comp = c.endsWith('*'); const cod = comp ? c.slice(0, -1) : c; const a = D.aulas[cod] || [cod];
     return { cod, tema: i + 1, titulo: a[0], id: a[1] || '', data: a[2] || '', hora: a[3] || '', dur: a[4] || '', comp, lib: intLiberado(a) };
@@ -1902,6 +1906,7 @@ function telaIntensivoMateria(c, pv, cg, k, disc, reta) {   // reta = prova da R
     <div class="cabecalho-pagina"><div><h1>${disc ? (reta ? 'Discursiva: ' : 'Curso de Discursiva: ') + (k === 'DISCR' ? 'Redação' : 'Estudo de Caso') : esc(nome)}</h1>
       <p>${disc ? (k === 'DISCR' ? 'Das regras da prova à redação pronta' : 'Das regras da prova à resposta pronta') : INT_CARGO_NOME[cg]} · ${l.length} aula${l.length === 1 ? '' : 's'}</p></div>
 </div>
+    ${intSoAdmin(pv.p, cg, k) ? '<p class="aviso-demo">👁️ Em conferência: só você, administrador, vê esta lista. Os alunos continuam vendo a lista anterior.</p>' : ''}
     <section class="cartao" style="margin-bottom:16px">${barraProg(f, l.length)}</section>
     ${continuarHTML(l, vistas, a => 'aula ' + a.tema)}
     <div class="lista-aulas lista-reta" data-int="${esc(pv.p + '|' + cg + '|' + k)}" style="--cor-reta:${cor}">${l.map(a => {
