@@ -4,6 +4,17 @@
    A tarja aparece para quem ainda não viu a novidade mais recente (marcação guardada no aparelho). */
 window.NOVIDADES = [
   {
+    id: "2026-12-21-2215", data: "2026-12-21", hora: "22h15",
+    t: "41 aulas novas nos cursos",
+    p: [
+      "Discursiva – Redação completa: 35 aulas, da leitura da proposta à revisão final, com 15 redações resolvidas passo a passo.",
+      "O item \"Curso de Discursiva\" do menu agora tem dois cursos: Redação e Estudo de Caso. A Redação também está no Curso TRTs Brasil e no Curso TRT-23 pós-edital (Técnico), e a aula marcada num lugar vale em todos.",
+      "Direitos Humanos começou: as 5 primeiras aulas já estão no Curso TRTs Brasil.",
+      "Direito Administrativo: entrou a aula sobre poder regulamentar.",
+      "Em \"Corrija sua discursiva\", o botão \"Veja como funciona\" abre um vídeo de 3 minutos que explica tudo."
+    ]
+  },
+  {
     id: "2026-12-21-1240", data: "2026-12-21", hora: "12h40",
     t: "Novo: Corrija sua discursiva",
     p: [

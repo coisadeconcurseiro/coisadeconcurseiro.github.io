@@ -556,6 +556,7 @@ function questaoHTML(q, { num, total, marcada = null, respondida = false, modo =
 
 /* ------------------------------------------------------------------ menu */
 const TUTORIAL_YT = 'gZjjQioF_qQ';   // vídeo "tutorial completo do site" no canal (troque aqui se gravar outro)
+const CORRIGIR_YT = 'IyVmJ8b6ygg';   // vídeo que explica o "Corrija sua discursiva" (21/12/2026)
 const ROTAS = [
   ['questoes', 'Questões', IC.questoes], ['reta', 'Reta Final', IC.reta, '#/aulas/reta'], ['aulas', 'Videoaulas', IC.aulas], ['discursiva', 'Curso de Discursiva', IC.disc, '#/aulas/discursiva'], ['intensivos', 'Cursos pós-edital', IC.intensivo], ['trtsbrasil', 'Curso TRTs Brasil', IC.brasil], ['cronograma', 'Cronograma', IC.crono], ['simulados', 'Simulados', IC.simulados], ['cadernos', 'Meus cadernos', IC.cadernos],
   ['raio-x', 'Raio-X', IC.raiox], ['ranking', 'Ranking', IC.ranking], ['contato', 'Fale comigo', IC.contato], ['tutorial', 'Como usar o site', IC.tutorial], ['novidades', 'Novidades', IC.novidades], ['conta', 'Minha conta', IC.conta]
@@ -852,7 +853,7 @@ function atalhosSite() {
     ${a('#/aulas/reta', IC.reta, 'Reta Final', textoRetaAtalho())}
     ${a('#/intensivos', IC.intensivo, 'Cursos pós-edital', INTENSIVOS.map(x => x.nome).join(', ') + (intEmProducao() ? ' · em produção' : ' · aulas no ar'))}
     ${a('#/trtsbrasil', IC.brasil, 'Curso TRTs Brasil', 'prepare-se antes do edital sair')}
-    ${nDisc ? a('#/aulas/discursiva', IC.disc, 'Discursiva', `${nDisc} estudos de caso`) : ''}
+    ${nDisc ? a('#/aulas/discursiva', IC.disc, 'Discursiva', `Redação e estudo de caso`) : ''}
     ${a('#/simulados', IC.simulados, 'Simulados', '40 ou 60 questões, no peso da prova')}
   </nav>`;
 }
@@ -1505,7 +1506,7 @@ function barraProg(feitas, total) {
 async function telaAulas(c, partes) {
   const m = partes[0];
   if (m === 'reta') return telaReta(c, partes.slice(1));
-  if (m === 'discursiva' && window.DISCURSIVA) return telaRetaMateria(c, 'DISC');
+  if (m === 'discursiva' && window.DISCURSIVA) return telaDiscursiva(c, partes[1]);
   if (m && MAT[m]) return telaAulasMateria(c, m);
   const vistas = assistidas();
   const mats = ORDEM_AULAS.filter(x => MAT[x] && listaAulas(x).length);
@@ -1679,6 +1680,7 @@ function catalogoVideos() {
   if (window.DISCURSIVA) for (const v of window.DISCURSIVA.temas) if (v[2] && !c[v[2]]) c[v[2]] = { titulo: v[1], curso: 'Discursiva' };
   for (const [qid, v] of Object.entries(window.VIDEOS || {})) if (v && v.yt && !c[v.yt]) c[v.yt] = { titulo: v.titulo || qid, curso: 'Resolução · ' + qid };
   if (!c[TUTORIAL_YT]) c[TUTORIAL_YT] = { titulo: 'Tutorial do site', curso: 'Como usar o site' };
+  if (!c[CORRIGIR_YT]) c[CORRIGIR_YT] = { titulo: 'Corrija sua discursiva', curso: 'Como usar o site' };
   return c;
 }
 function fmtTempoVideo(s) {
@@ -1688,14 +1690,19 @@ function fmtTempoVideo(s) {
   return (s / 3600).toFixed(1).replace('.', ',') + ' h';
 }
 
-function playerTutorial() {
-  return `<button type="button" class="tutorial-capa" data-acao="tutorial-play" aria-label="Assistir ao tutorial do site">
-    <img src="https://i.ytimg.com/vi/${TUTORIAL_YT}/hqdefault.jpg" alt="" loading="lazy" onerror="this.remove()"><span class="tutorial-play">▶</span></button>`;
+function playerTutorial(yt = TUTORIAL_YT, nome = 'Tutorial do site') {
+  return `<button type="button" class="tutorial-capa" data-acao="tutorial-play" data-yt="${yt}" data-nome="${esc(nome)}" aria-label="Assistir: ${esc(nome)}">
+    <img src="https://i.ytimg.com/vi/${yt}/hqdefault.jpg" alt="" loading="lazy" onerror="this.remove()"><span class="tutorial-play">▶</span></button>`;
 }
 function abrirTutorial(origem) {
   gaEvento('tutorial_aberto', { origem });
   return modal({ titulo: 'Como usar o site (5 min)', corpo: `<div class="tutorial-video">${playerTutorial()}</div>
     <p class="texto2 pequeno" style="margin:10px 0 0">Você encontra este vídeo de novo quando quiser no menu, em <b>Como usar o site</b>.</p>`,
+    botoes: [{ rot: 'Fechar', cls: 'btn-texto', valor: false }] });
+}
+function abrirVideoCorrigir() {   // vídeo que explica a tela "Corrija sua discursiva"
+  gaEvento('tutorial_aberto', { origem: 'corrigir' });
+  return modal({ titulo: 'Corrija sua discursiva: como funciona (3 min)', corpo: `<div class="tutorial-video">${playerTutorial(CORRIGIR_YT, 'Corrija sua discursiva')}</div>`,
     botoes: [{ rot: 'Fechar', cls: 'btn-texto', valor: false }] });
 }
 function telaTutorial(c) {
@@ -1709,7 +1716,7 @@ function telaTutorial(c) {
         <li><b>Questões:</b> escolha a matéria e o assunto e resolva com o comentário de cada alternativa.</li>
         <li><b>Reta Final:</b> vídeos curtos por tema para cada prova (hoje, TRT-8 e TRT-4), cada uma com a sua cor.</li>
         <li><b>Videoaulas:</b> as matérias completas, com todas as aulas do canal na sequência.</li>
-        <li><b>Curso de Discursiva:</b> estudos de caso da FCC resolvidos passo a passo.</li>
+        <li><b>Curso de Discursiva:</b> um curso de Redação e um de Estudo de Caso, com textos resolvidos passo a passo.</li>
         <li><b>Cursos pós-edital:</b> cursos completos para concursos com edital publicado, com todo o conteúdo do edital, de forma enxuta e direta ao ponto (hoje, o TRT-23).</li>
         <li><b>Curso TRTs Brasil:</b> para Analista e Técnico de TRT se prepararem antes de o edital sair.</li>
         <li><b>Cronograma:</b> escolha um curso e o seu cargo, marque o que quer estudar e seus dias e horários, e o site monta o plano. Dá para ter um cronograma em cada curso, e a aula feita conta em todos.</li>
@@ -1849,14 +1856,33 @@ function telaCursoCargo(c, pv, cg, s) {
     ${rodape()}`;
   topo();
 }
-function telaIntensivoMateria(c, pv, cg, k) {
+/* Curso de Discursiva (21/12/2026): dois cursos na mesma aba. Rotas: #/aulas/discursiva (escolher) · /caso (Estudo de Caso FCC) · /redacao
+   A Redação usa as mesmas aulas do Curso TRTs Brasil (DISCR, dados/intensivos.js): marcar assistida num lugar vale nos dois. */
+function telaDiscursiva(c, sub) {
+  if (sub === 'caso') return telaRetaMateria(c, 'DISC');
+  if (sub === 'redacao') return telaIntensivoMateria(c, TRTS_BRASIL, 't', 'DISCR', true);
+  const vistas = assistidas();
+  const cartao = (href, ic, nome, txt, l) => { const f = l.filter(a => a.id && vistas[a.id]).length;
+    return `<a class="cartao corr-tipo" href="${href}"><span class="corr-ic">${ic}</span><span><b>${nome}</b><small>${txt}</small><small>${f} de ${l.length} assistidas</small></span><span class="btn btn-peq btn-ouro">Abrir ▶</span></a>`; };
+  c.innerHTML = `${faixaDemo()}
+    <div class="cabecalho-pagina"><div><h1>Curso de <span class="marca">Discursiva</span></h1>
+      <p>Dois cursos, um para cada tipo de prova. Confira no edital do seu concurso qual é a do seu cargo.</p></div></div>
+    <div class="corr-tipos">
+      ${cartao('#/aulas/discursiva/redacao', '📝', 'Redação', 'Regras da prova, técnica e 15 redações resolvidas passo a passo.', intItens('br', 't', 'DISCR'))}
+      ${cartao('#/aulas/discursiva/caso', '⚖️', 'Estudo de caso', 'Casos da área jurídica resolvidos do enunciado à resposta final.', retaItens('DISC'))}
+    </div>
+    <p class="texto2 pequeno">Já escreveu o seu texto? Use o <a href="#/corrigir">Corrija sua discursiva</a>.</p>
+    ${rodape()}`;
+  topo();
+}
+function telaIntensivoMateria(c, pv, cg, k, disc) {
   const [nome, cor] = intDados().mats[k] || [k, pv.cor]; const l = intItens(pv.p, cg, k); const vistas = assistidas();
   const f = l.filter(a => a.id && vistas[a.id]).length; const prox = l.find(a => a.lib && !vistas[a.id]);
   c.innerHTML = `${faixaDemo()}
-    <p class="voltar-aulas"><a href="${intBase(pv)}/${cg}">← ${intNome(pv)} · ${cg === 'a' ? 'Analista' : 'Técnico'}</a></p>
-    <div class="faixa-prova-topo" style="--cor-prova:${pv.cor}"><b>${intNome(pv)}</b>${pv.geral ? '<span>Prepare-se antes do edital sair</span>' : `<span>Prova: ${pv.data}</span>${seloFaltam(pv)}`}</div>
-    <div class="cabecalho-pagina"><div><h1>${esc(nome)}</h1>
-      <p>${INT_CARGO_NOME[cg]} · ${l.length} aula${l.length === 1 ? '' : 's'}</p></div>
+    ${disc ? '<p class="voltar-aulas"><a href="#/aulas/discursiva">← Curso de Discursiva</a></p>' : `<p class="voltar-aulas"><a href="${intBase(pv)}/${cg}">← ${intNome(pv)} · ${cg === 'a' ? 'Analista' : 'Técnico'}</a></p>
+    <div class="faixa-prova-topo" style="--cor-prova:${pv.cor}"><b>${intNome(pv)}</b>${pv.geral ? '<span>Prepare-se antes do edital sair</span>' : `<span>Prova: ${pv.data}</span>${seloFaltam(pv)}`}</div>`}
+    <div class="cabecalho-pagina"><div><h1>${disc ? 'Curso de Discursiva: Redação' : esc(nome)}</h1>
+      <p>${disc ? 'Das regras da prova à redação pronta' : INT_CARGO_NOME[cg]} · ${l.length} aula${l.length === 1 ? '' : 's'}</p></div>
 </div>
     <section class="cartao" style="margin-bottom:16px">${barraProg(f, l.length)}</section>
     ${continuarHTML(l, vistas, a => 'aula ' + a.tema)}
@@ -1954,7 +1980,7 @@ function telaRetaMateria(c, k, p, cg) {
   const f = l.filter(a => a.id && vistas[a.id]).length;
   const prox = l.find(a => a.lib && !vistas[a.id]);
   c.innerHTML = `${faixaDemo()}
-    ${disc ? '' : `<p class="voltar-aulas">${p && cg ? `<a href="#/aulas/reta/${p}/${cg}">← Reta Final ${retaProva(p).nome} · ${cg === 'a' ? 'Analista' : 'Técnico'}</a>` : '<a href="#/aulas/reta">← Reta Final</a>'}</p>`}
+    ${disc ? '<p class="voltar-aulas"><a href="#/aulas/discursiva">← Curso de Discursiva</a></p>' : `<p class="voltar-aulas">${p && cg ? `<a href="#/aulas/reta/${p}/${cg}">← Reta Final ${retaProva(p).nome} · ${cg === 'a' ? 'Analista' : 'Técnico'}</a>` : '<a href="#/aulas/reta">← Reta Final</a>'}</p>`}
     ${!disc && p ? `<div class="faixa-prova-topo" style="--cor-prova:${retaProva(p).cor}"><b>Reta Final ${retaProva(p).nome}</b><span>Prova: ${retaProva(p).data}</span>${seloFaltam(retaProva(p))}</div>` : ''}
     <div class="cabecalho-pagina"><div><h1>${esc(mt.nome)}</h1>
       <p>${disc ? `Para Analista Judiciário – Área Judiciária em TRT com banca FCC. Em cada aula, um estudo de caso resolvido do enunciado à resposta final, com o método de 5 passos. ${l.length - 1} aulas e a apresentação.`
@@ -2448,6 +2474,7 @@ const ACOES = {
     it.classList.add('destaque'); it.scrollIntoView({ behavior: 'smooth', block: 'center' });
     setTimeout(() => it.classList.remove('destaque'), 4000);
   },
+  'corr-video': () => abrirVideoCorrigir(),
   'corr-gerar': () => {
     const tipo = $('.corr-form').dataset.tipo; const e = corrEditais().find(x => x.id === $('#corr-edital').value);
     const enun = $('#corr-enun').value, texto = $('#corr-texto').value;
@@ -2572,7 +2599,7 @@ const ACOES = {
   'tutorial': () => abrirTutorial('login'),
   'tutorial-play': el => {
     const caixa = el.closest('.tutorial-video'); if (!caixa) return;
-    caixa.innerHTML = iframeYT(TUTORIAL_YT, 'Tutorial do site');
+    caixa.innerHTML = iframeYT(el.dataset.yt || TUTORIAL_YT, el.dataset.nome || 'Tutorial do site');
     vigiarVideos();
     gaEvento('tutorial_play', {});
   },
@@ -3254,7 +3281,8 @@ function telaCorrigir(c, partes) {
   if (!tipo) {
     c.innerHTML = `${faixaDemo()}${corrTrilha()}
       <div class="cabecalho-pagina"><div><h1>Corrija sua <span class="marca">discursiva</span> ${selo}</h1>
-        <p>Escreva a sua redação ou o seu estudo de caso, e o site monta um pedido de correção com as regras do edital. Você cola o pedido numa IA (Claude ou ChatGPT) e recebe a nota estimada e os comentários.</p></div></div>
+        <p>Escreva a sua redação ou o seu estudo de caso, e o site monta um pedido de correção com as regras do edital. Você cola o pedido numa IA (Claude ou ChatGPT) e recebe a nota estimada e os comentários.</p>
+        <p><button type="button" class="btn btn-peq" data-acao="corr-video">▶ Veja como funciona (3 min)</button></p></div></div>
       <div class="corr-tipos">${Object.entries(CORR_TIPOS).map(([k, t]) => `<a class="cartao corr-tipo" href="#/corrigir/${k}"><span class="corr-ic">${t.ic}</span><span><b>${t.nome}</b><small>${t.desc}</small></span><span class="btn btn-peq btn-ouro">Escolher ▶</span></a>`).join('')}</div>
       <p class="texto2 pequeno">Só aparecem os editais com inscrições ou prova em andamento. Quer aprender o método antes? Veja o <a href="#/aulas/discursiva">Curso de Discursiva</a>.</p>
       ${rodape()}`;
