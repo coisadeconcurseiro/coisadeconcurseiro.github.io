@@ -32,5 +32,5 @@ window.SITE = {
   concurso: "TRT-8 2026 · FCC · Analista Judiciário – Área Judiciária",
   canal: "https://www.youtube.com/@coisadeconcurseiro",
   canalNome: "@coisadeconcurseiro",
-  aviso: "Iniciativa independente e gratuita, sem vínculo oficial com tribunais."
+  aviso: "Iniciativa independente, sem vínculo oficial com tribunais."
 };

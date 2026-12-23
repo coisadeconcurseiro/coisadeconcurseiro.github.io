@@ -733,7 +733,7 @@ function telaInstalarPublica() {
   t.innerHTML = `
     <div class="login-lado">
       <div class="wordmark"><img src="img/logo-192.png" width="92" height="92" alt="Logotipo Coisa de Concurseiro"><div><div class="coisa">COISA DE</div><div class="concurseiro">Concurseiro</div></div></div>
-      <p class="lema"><b style="color:#E9CD82">Videoaulas e questões</b> comentadas para concursos.<br>Teoria e prática, tudo gratuito, do ${esc(SITE.projeto)}.</p>
+      <p class="lema"><b style="color:#E9CD82">Videoaulas e questões</b> comentadas para concursos.<br>Teoria e prática, com videoaulas e questões gratuitas, do ${esc(SITE.projeto)}.</p>
       <div class="rodape-login">${esc(SITE.aviso)} · <a href="${SITE.canal}" target="_blank" rel="noopener">${esc(SITE.canalNome)}</a></div>
     </div>
     <div class="login-form"><div class="login-caixa caixa-instalar">
@@ -809,10 +809,10 @@ function telaNovidades(c) {
    Item "Apostilas em PDF" no menu (sem faixas, decisão de 23/12/2026) + página #/apostilas (abre com ou sem login) + "Quero ser avisado" (#/apostilas/avisar).
    Aviso: avisoapostilas/{uid} = { u, cargo: 'a' | 't' | 'at', aceite: true, em }. Cancelar apaga o registro. O e-mail não é copiado: fica só no Firebase Authentication.
    Não informar preço nem data; não usar brasão nem marca do tribunal ou da banca.
-   APOST_LIBERADA = false: só o administrador vê (item do menu, página, pedido de aviso, texto de privacidade), e a tela de entrada fica como antes.
+   APOST_LIBERADA = false: só o administrador vê (item do menu, página, pedido de aviso, texto de privacidade).
    Para liberar a todos, só com o "pode liberar para todos" do José: trocar para true, pôr a data em APOST_DESDE, publicar a Novidade pronta (dados/novidades.js) e mudar os ?v=. */
-const APOST_LIBERADA = false;
-const APOST_DESDE = '';   // dia da liberação para todos (AAAA-MM-DD, Brasília): a etiqueta "novo" do menu sai sozinha 30 dias depois
+const APOST_LIBERADA = true;
+const APOST_DESDE = '2026-12-23';   // dia da liberação para todos (AAAA-MM-DD, Brasília): a etiqueta "novo" do menu sai sozinha 30 dias depois
 const apostNova = () => !APOST_DESDE || Date.now() < Date.parse(APOST_DESDE + 'T00:00:00-03:00') + 30 * 864e5;
 const apostVisivel = () => APOST_LIBERADA || ehAdmin();
 const APOST_CARGO = { a: 'Analista (Área Judiciária)', t: 'Técnico (Área Administrativa)', at: 'Analista e Técnico' };
@@ -901,7 +901,7 @@ function telaApostilasPublica() {
   const t = $('#tela-login'); t.hidden = false; $('#layout').hidden = true;
   t.innerHTML = `<div class="apost-publica"><header class="apost-topo"><a class="wordmark" href="#/"><img src="img/logo-192.png" width="52" height="52" alt="Logotipo Coisa de Concurseiro"><span><span class="coisa">COISA DE</span><span class="concurseiro">Concurseiro</span></span></a>
       <a class="btn btn-peq" href="#/">Entrar no site</a></header>
-    ${apostilasHTML(chamadaAvisoHTML())}${rodape(true)}</div>`;
+    ${apostilasHTML(chamadaAvisoHTML())}${rodape()}</div>`;
   window.scrollTo(0, 0);
 }
 function avisoFormHTML(reg) {
@@ -921,7 +921,7 @@ function avisoFeitoHTML(reg) {
 async function telaApostilas(c, partes) {
   if (!apostVisivel()) { location.hash = '#/questoes'; return; }
   const abrir = partes[0] === 'avisar';
-  c.innerHTML = `${faixaDemo()}<p class="voltar-aulas"><a href="#/questoes">← Página inicial</a></p>${apostilasHTML('')}${rodape(true)}`;
+  c.innerHTML = `${faixaDemo()}<p class="voltar-aulas"><a href="#/questoes">← Página inicial</a></p>${apostilasHTML('')}${rodape()}`;
   topo();
   const cx = $('#apost-avisar', c); let reg = null, falhou = false;
   try { reg = await S.backend.lerAvisoApost(); } catch (e) { console.warn('apostilas', e); falhou = true; }
@@ -974,8 +974,8 @@ function cartaoAvisosApost(l) {
 }
 
 /* ------------------------------------------------------------------ roteador */
-function rodape(apost) {   // apost: na página das apostilas, a frase vai sem "e gratuita"
-  return `<footer class="rodape-site"><span>© ${new Date().getFullYear()} ${esc(SITE.nome)} · ${esc(SITE.projeto)}</span><span>${esc(apost ? SITE.aviso.replace(' e gratuita', '') : SITE.aviso)}</span><a href="${SITE.canal}" target="_blank" rel="noopener">${esc(SITE.canalNome)}</a></footer>`;
+function rodape() {
+  return `<footer class="rodape-site"><span>© ${new Date().getFullYear()} ${esc(SITE.nome)} · ${esc(SITE.projeto)}</span><span>${esc(SITE.aviso)}</span><a href="${SITE.canal}" target="_blank" rel="noopener">${esc(SITE.canalNome)}</a></footer>`;
 }
 function faixaDemo() {
   return S.backend?.modo === 'demo' ? `<div class="faixa-demo"><b>Modo demonstração:</b> o Firebase ainda não foi configurado, então contas e progresso ficam só neste navegador. Veja o GUIA_PUBLICACAO.md.</div>` : '';
@@ -1882,7 +1882,7 @@ function telaTutorial(c) {
   c.innerHTML = `${faixaDemo()}
     <div class="cabecalho-pagina"><div><h1>Como usar <span class="marca">o site</span></h1>
       <p>Um tutorial de 5 minutos mostrando tudo o que o site oferece, passo a passo.</p></div>
-      <span class="dica">tudo grátis :)</span></div>
+      <span class="dica">é rapidinho :)</span></div>
     <section class="cartao tutorial-cartao"><div class="tutorial-video">${playerTutorial()}</div></section>
     <section class="cartao"><h3 style="margin-top:0">Por onde começar</h3>
       <ul class="tutorial-passos">
@@ -3125,7 +3125,7 @@ function telaLogin(aba = 'entrar') {
   t.innerHTML = `
     <div class="login-lado">
       <div class="wordmark"><img src="img/logo-192.png" width="92" height="92" alt="Logotipo Coisa de Concurseiro"><div><div class="coisa">COISA DE</div><div class="concurseiro">Concurseiro</div></div></div>
-      <p class="lema"><b style="color:#E9CD82">Videoaulas e questões</b> comentadas para concursos.<br>Teoria e prática, ${APOST_LIBERADA ? 'com videoaulas e questões gratuitas' : 'tudo gratuito'}, do ${esc(SITE.projeto)}.</p>
+      <p class="lema"><b style="color:#E9CD82">Videoaulas e questões</b> comentadas para concursos.<br>Teoria e prática, com videoaulas e questões gratuitas, do ${esc(SITE.projeto)}.</p>
       <ul>
         <li><span class="selo-check">✓</span><span><b>Videoaulas das matérias</b>, com a Reta Final, os cursos pós-edital, o Curso TRTs Brasil, o Curso de Discursiva e um cronograma de estudo.</span></li>
         <li><span class="selo-check">✓</span><span><b>${num(B.questoes.length)} questões</b> comentadas alternativa por alternativa, nos ${TOTAL_TOPICOS} tópicos do edital.</span></li>
@@ -3135,7 +3135,7 @@ function telaLogin(aba = 'entrar') {
       </ul>
       <button type="button" class="btn-tutorial-login" data-acao="tutorial">▶ Veja como o site funciona <small>(5 min)</small></button>
       <span class="dica">estude comigo: teoria e questão, tudo aqui!</span>
-      <div class="rodape-login">${esc(APOST_LIBERADA ? SITE.aviso.replace(' e gratuita', '') : SITE.aviso)} · <a href="${SITE.canal}" target="_blank" rel="noopener">${esc(SITE.canalNome)}</a></div>
+      <div class="rodape-login">${esc(SITE.aviso)} · <a href="${SITE.canal}" target="_blank" rel="noopener">${esc(SITE.canalNome)}</a></div>
     </div>
     <div class="login-form"><div class="login-caixa">
       ${S.backend.modo === 'demo' ? '<div class="aviso-demo"><b>Modo demonstração.</b> O Firebase ainda não foi configurado: a conta fica só neste navegador.</div>' : ''}

@@ -3,19 +3,17 @@
    data (AAAA-MM-DD), hora ("21h35" ou "" se não souber), t (título curto), p (lista de frases),
    b (opcional: botão no fim, [texto, endereço], ex. ["Conhecer as apostilas", "#/apostilas"]).
    A tarja aparece para quem ainda não viu a novidade mais recente (marcação guardada no aparelho). */
-/* PRONTA, FORA DO AR: novidade das apostilas. Só entra na lista abaixo (no topo, com id, data e hora do dia)
-   quando o José disser "pode liberar para todos". O site não lê esta variável. */
-window.NOVIDADE_PRONTA = {
-  id: "", data: "", hora: "",
-  t: "Vem aí: apostilas em PDF para o TRT 23",
-  p: [
-    "Muitos alunos me pediram, e estou preparando: apostilas em PDF para quem prefere estudar lendo, para Analista e para Técnico.",
-    "Baixe a amostra grátis: uma aula completa sobre justa causa, com teoria, revisão e questões comentadas.",
-    "O curso em vídeo e as questões do site seguem gratuitos e continuam recebendo novidades."
-  ],
-  b: ["Ver a amostra grátis", "#/apostilas"]
-};
 window.NOVIDADES = [
+  {
+    id: "2026-12-23-1122", data: "2026-12-23", hora: "11h22",
+    t: "Vem aí: apostilas em PDF para o TRT 23",
+    p: [
+      "Muitos alunos me pediram, e estou preparando: apostilas em PDF para quem prefere estudar lendo, para Analista e para Técnico.",
+      "Baixe a amostra grátis: uma aula completa sobre justa causa, com teoria, revisão e questões comentadas.",
+      "O curso em vídeo e as questões do site seguem gratuitos e continuam recebendo novidades."
+    ],
+    b: ["Ver a amostra grátis", "#/apostilas"]
+  },
   {
     id: "2026-12-22-0125", data: "2026-12-22", hora: "1h25",
     t: "Direitos Humanos: mais 17 aulas",
