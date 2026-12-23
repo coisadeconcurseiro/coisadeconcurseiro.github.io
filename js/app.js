@@ -822,10 +822,10 @@ const APOST_ITENS = [
   ['✍️', 'Questões', 'Inéditas, com folha de respostas para imprimir e gabarito geral. Todas as alternativas são comentadas, com o porquê e o fundamento.']
 ];
 /* Amostra grátis: 1 PDF por cargo, na pasta amostras/. Vazio = arquivo ainda não chegou ("Em preparação", só para o administrador).
-   tam = tamanho do PDF que aparece embaixo do botão. Só liberar as apostilas para todos com os 2 arquivos no lugar. */
+   tam = páginas e tamanho, em letra pequena embaixo do botão. Só liberar as apostilas para todos com os 2 arquivos no lugar. */
 const APOST_AMOSTRA = {
-  a: { pdf: '', tam: '' },
-  t: { pdf: '', tam: '' }
+  a: { pdf: 'amostras/Direito_do_Trabalho_TRT23_Analista_Amostra_Gratis_Justa_Causa.pdf', tam: '35 páginas · 1,5 MB' },
+  t: { pdf: 'amostras/Direito_do_Trabalho_TRT23_Tecnico_Amostra_Gratis_Justa_Causa.pdf', tam: '31 páginas · 1,5 MB' }
 };
 const amostraPronta = k => !!APOST_AMOSTRA[k].pdf;
 const amostrasProntas = () => amostraPronta('a') && amostraPronta('t');

@@ -330,6 +330,17 @@ service cloud.firestore {
       allow delete: if dono(uid) || isAdmin();
     }
 
+    // ---------------------------------------------------------------- downloads da amostra das apostilas: só totais, sem dados pessoais; funciona sem login
+    function somaAmostra(d) { return d.get('a_pdf', 0) + d.get('t_pdf', 0); }
+    match /contagem/{id} {
+      allow get, delete: if isAdmin();
+      allow create: if id == 'amostras' && request.resource.data.keys().hasOnly(['a_pdf', 't_pdf'])
+        && request.resource.data.size() == 1 && somaAmostra(request.resource.data) == 1;
+      allow update: if id == 'amostras' && request.resource.data.keys().hasOnly(['a_pdf', 't_pdf'])
+        && request.resource.data.diff(resource.data).affectedKeys().size() == 1
+        && somaAmostra(request.resource.data) == somaAmostra(resource.data) + 1;
+    }
+
     // qualquer outro caminho: bloqueado
     match /{caminho=**} {
       allow read, write: if false;
