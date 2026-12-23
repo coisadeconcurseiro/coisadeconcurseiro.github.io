@@ -836,12 +836,11 @@ function amostraHTML() {
     <div class="amostra-cartoes">${['a', 't'].map(k => { const x = APOST_AMOSTRA[k];
       return `<article class="cartao"><h3>${APOST_CARGO[k]}</h3>${amostraPronta(k) ? `<div class="amostra-pdf"><a class="btn btn-ouro" href="${esc(x.pdf)}" download data-amostra="${k}_pdf">⬇ Baixar amostra grátis (PDF)</a><small>${esc(x.tam)}</small></div>` : '<span class="selo-breve selo-producao-aula">🛠️ Em preparação</span>'}</article>`; }).join('')}</div></section>`;
 }
-/* quadro dourado logo abaixo da amostra. naLista = já pediu o aviso (sem botão) */
-function chamadaAvisoHTML(naLista) {
-  return `<span class="chamada-sino" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 2a1.5 1.5 0 0 0-1.5 1.5v.7A6.5 6.5 0 0 0 5.5 10.500v4.300L3.700 17.300A.8.8 0 0 0 4.300 18.600h15.400a.8.8 0 0 0 .6-1.300L18.500 14.800v-4.300a6.500 6.500 0 0 0-5-6.300v-.7A1.500 1.500 0 0 0 12 2z"/><path d="M9.300 20a2.800 2.800 0 0 0 5.400 0z"/></svg></span>
-    <div class="chamada-texto">${naLista ? '<h2>Você já está na lista de avisos</h2>' : `<h2>Quer saber quando as apostilas ficarem prontas?</h2>
-      <p>Deixe seu aviso e receba um e-mail no lançamento.</p>
-      <a class="btn chamada-btn" href="#/apostilas/avisar" data-acao="apost-avisar">Quero ser avisado</a>`}</div>`;
+/* o aviso fica num lugar só (#apost-avisar), logo abaixo da amostra: convite dourado, formulário ou linha discreta de quem já está na lista */
+function chamadaAvisoHTML() {
+  return `<section class="apost-chamada"><span class="chamada-sino" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 2a1.5 1.5 0 0 0-1.5 1.5v.7A6.5 6.5 0 0 0 5.5 10.500v4.300L3.700 17.300A.8.8 0 0 0 4.300 18.600h15.400a.8.8 0 0 0 .6-1.300L18.500 14.800v-4.300a6.500 6.500 0 0 0-5-6.300v-.7A1.500 1.500 0 0 0 12 2z"/><path d="M9.300 20a2.800 2.800 0 0 0 5.400 0z"/></svg></span>
+    <div class="chamada-texto"><h2>Quer saber quando as apostilas ficarem prontas?</h2><p>Deixe seu aviso e receba um e-mail no lançamento.</p></div>
+    <a class="btn chamada-btn" href="#/apostilas/avisar" data-acao="apost-avisar">Quero ser avisado</a></section>`;
 }
 /* contagem sem dados pessoais: só soma 1 no total de cada amostra (contagem/amostras). Depois da liberação, os cliques do administrador não contam. */
 function contarAmostra(k) {
@@ -852,24 +851,22 @@ function contarAmostra(k) {
 document.addEventListener('click', e => { const a = e.target.closest('[data-amostra]'); if (a) contarAmostra(a.dataset.amostra); });
 const naApostilas = h => /^#\/apostilas(\/|$)/.test(h || '');
 const querAvisar = () => APOST_LIBERADA && /^#\/apostilas\/avisar/.test(location.hash);
-function apostilasHTML(avisar, chamada) {   // chamada: null = ainda não se sabe se está na lista; false = não está
+function apostilasHTML(avisar) {
   return `<div class="cabecalho-pagina"><div><h1>Apostilas para o <span class="marca">TRT 23</span></h1>
       <p class="apost-abertura">Estou preparando um material em PDF organizado pelo edital, para Analista (Área Judiciária) e Técnico (Área Administrativa). Cada matéria tem quatro volumes, um para cada momento do seu estudo.</p></div></div>
     ${amostraHTML()}
-    <section class="apost-chamada${chamada == null ? ' esperando' : ''}" id="apost-chamada">${chamadaAvisoHTML(!!chamada)}</section>
-    <div class="apost-itens">${APOST_ITENS.map(([ic, t, d], i) => `<article class="cartao apost-item"><span class="apost-ic" aria-hidden="true">${ic}</span><div><h2>${i + 1}. ${t}</h2><p>${d}</p></div></article>`).join('')}</div>
-    <section class="cartao apost-final"><p>As apostilas completas estão em produção. Quer saber quando ficarem prontas? Deixe seu aviso aqui embaixo. As videoaulas e as questões do site seguem gratuitas.</p></section>
     <div id="apost-avisar">${avisar}</div>
+    <div class="apost-itens">${APOST_ITENS.map(([ic, t, d], i) => `<article class="cartao apost-item"><span class="apost-ic" aria-hidden="true">${ic}</span><div><h2>${i + 1}. ${t}</h2><p>${d}</p></div></article>`).join('')}</div>
+    <section class="cartao apost-final"><p>As apostilas completas estão em produção. As videoaulas e as questões do site seguem gratuitas.</p></section>
     <p class="apost-vinculo">Material sem vínculo com o tribunal.</p>`;
 }
-const botaoAvisar = () => `<a class="btn btn-ouro apost-btn" href="#/apostilas/avisar">🔔 Quero ser avisado</a>`;
 /* sem login: a mesma página, sem o menu */
 function telaApostilasPublica() {
   gaPagina('/apostilas');
   const t = $('#tela-login'); t.hidden = false; $('#layout').hidden = true;
   t.innerHTML = `<div class="apost-publica"><header class="apost-topo"><a class="wordmark" href="#/"><img src="img/logo-192.png" width="52" height="52" alt="Logotipo Coisa de Concurseiro"><span><span class="coisa">COISA DE</span><span class="concurseiro">Concurseiro</span></span></a>
       <a class="btn btn-peq" href="#/">Entrar no site</a></header>
-    ${apostilasHTML(botaoAvisar(), false)}${rodape(true)}</div>`;
+    ${apostilasHTML(chamadaAvisoHTML())}${rodape(true)}</div>`;
   window.scrollTo(0, 0);
 }
 function avisoFormHTML(reg) {
@@ -883,23 +880,20 @@ function avisoFormHTML(reg) {
     </form></section>`;
 }
 function avisoFeitoHTML(reg) {
-  return `<section class="cartao cartao-ouro apost-form"><h2>✓ Você está na lista de avisos</h2>
-    <p>Cargo: <b>${APOST_CARGO[reg.cargo] || ''}</b><br>Desde: <b>${fmtData(reg.em)}</b><br>E-mail: <b>${esc(S.user.email)}</b></p>
-    <div class="botoes"><button type="button" class="btn" data-apost-mudar>Mudar o cargo</button><button type="button" class="btn btn-perigo" data-apost-cancelar>Cancelar os avisos</button></div></section>`;
+  return `<p class="apost-nalista"><span><b>✓ Você já está na lista de avisos</b> · ${APOST_CARGO[reg.cargo] || ''}</span>
+    <span class="nalista-acoes"><button type="button" class="btn btn-texto" data-apost-mudar>Mudar o cargo</button><button type="button" class="btn btn-texto" data-apost-cancelar>Cancelar</button></span></p>`;
 }
 async function telaApostilas(c, partes) {
   if (!apostVisivel()) { location.hash = '#/questoes'; return; }
   const abrir = partes[0] === 'avisar';
-  c.innerHTML = `${faixaDemo()}<p class="voltar-aulas"><a href="#/questoes">← Página inicial</a></p>${apostilasHTML('<div class="texto2">Carregando…</div>', null)}${rodape(true)}`;
+  c.innerHTML = `${faixaDemo()}<p class="voltar-aulas"><a href="#/questoes">← Página inicial</a></p>${apostilasHTML('')}${rodape(true)}`;
   topo();
   const cx = $('#apost-avisar', c); let reg = null, falhou = false;
   try { reg = await S.backend.lerAvisoApost(); } catch (e) { console.warn('apostilas', e); falhou = true; }
   if (!cx.isConnected) return;
   const erro = e => /permission/i.test(e?.code || '') ? 'Não foi possível gravar agora. Tente de novo mais tarde.' : msgErro(e);
-  const chamada = () => { const q = $('#apost-chamada', c); if (q) { q.classList.remove('esperando'); q.innerHTML = chamadaAvisoHTML(!!reg); } };
   const mostrar = (modo, foco) => {
-    chamada();
-    cx.innerHTML = modo === 'feito' ? avisoFeitoHTML(reg) : modo === 'form' ? avisoFormHTML(reg) : botaoAvisar();
+    cx.innerHTML = modo === 'feito' ? avisoFeitoHTML(reg) : modo === 'form' ? avisoFormHTML(reg) : chamadaAvisoHTML();
     if (foco) cx.scrollIntoView({ block: 'center' });
     const f = $('#form-apost', cx);
     if (f) f.onsubmit = async ev => {
@@ -922,7 +916,7 @@ async function telaApostilas(c, partes) {
       catch (e) { console.warn(e); toast(erro(e), 'erro'); }
     });
   };
-  if (falhou) { chamada(); cx.innerHTML = '<p class="texto2">Não foi possível carregar os avisos agora. Tente de novo mais tarde.</p>'; return; }
+  if (falhou) { cx.innerHTML = '<p class="texto2">Não foi possível carregar os avisos agora. Tente de novo mais tarde.</p>'; return; }
   mostrar(reg ? 'feito' : abrir ? 'form' : 'botao', abrir);
 }
 /* painel: quantas pessoas pediram aviso, por cargo */

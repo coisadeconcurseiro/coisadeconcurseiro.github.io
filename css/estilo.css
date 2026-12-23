@@ -971,25 +971,29 @@ section:has(#sim-reais:checked) .cartao-sim .comp-gerais { opacity: .4; }
 .amostra-pdf { display: grid; gap: 6px; justify-items: center; }
 .amostra-pdf .btn { width: 100%; justify-content: center; text-align: center; font-size: 1.12rem; padding: .85em 1em; }
 .amostra-pdf small { color: var(--texto2); white-space: nowrap; }
-/* quadro dourado "Quer saber quando as apostilas ficarem prontas?" */
-.apost-chamada { display: flex; align-items: center; gap: 28px; margin: 0 0 26px; padding: 30px 34px; border-radius: 20px; background: linear-gradient(135deg, #EBC96B, #DCAE3F); color: #0A1A33; }
-.apost-chamada.esperando { visibility: hidden; }
-.chamada-sino { flex: none; display: grid; place-items: center; width: 124px; height: 124px; border-radius: 50%; background: #0A1A33; }
-.chamada-sino svg { width: 76px; height: 76px; fill: #EBC96B; }
-.apost-chamada h2 { margin: 0; font-size: 1.85rem; line-height: 1.2; color: #0A1A33; }
-.apost-chamada p { margin: 8px 0 0; font-size: 1.15rem; color: #0A1A33; }
-.apost-chamada .chamada-btn { margin-top: 18px; font-size: 1.2rem; font-weight: 800; padding: .75em 1.9em; background: #0A1A33; border-color: #0A1A33; color: #fff; }
+/* convite para o aviso, logo abaixo da amostra */
+.apost-chamada { display: flex; align-items: center; gap: 16px 18px; padding: 16px 20px; border-radius: 16px; background: linear-gradient(135deg, #EBC96B, #DCAE3F); color: #0A1A33; }
+.chamada-sino { flex: none; display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; background: #0A1A33; }
+.chamada-sino svg { width: 30px; height: 30px; fill: #EBC96B; }
+.chamada-texto { flex: 1; min-width: 0; }
+.apost-chamada h2 { margin: 0; font-size: 1.25rem; line-height: 1.25; color: #0A1A33; }
+.apost-chamada p { margin: 3px 0 0; color: #0A1A33; }
+.apost-chamada .chamada-btn { flex: none; font-size: 1.05rem; font-weight: 800; background: #0A1A33; border-color: #0A1A33; color: #fff; }
 .apost-chamada .chamada-btn:hover, .apost-chamada .chamada-btn:focus-visible { background: #17305A; border-color: #17305A; color: #fff; }
+/* quem já está na lista: uma linha só */
+.apost-nalista { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 14px; margin: 0; color: var(--texto2); }
+.apost-nalista b { color: var(--texto); }
+.nalista-acoes { display: flex; gap: 4px; }
+.nalista-acoes .btn { font-size: .92rem; padding: 6px 8px; min-height: 40px; }
 .apost-itens { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
 .apost-itens > .apost-item { margin: 0; }
 .apost-item { display: flex; gap: 14px; align-items: flex-start; }
 .apost-item h2 { font-size: 1.12rem; margin: 2px 0 6px; color: var(--ouro-claro); }
 .apost-item p, .apost-final p { margin: 0; }
 .apost-ic { font-size: 1.6rem; line-height: 1.2; flex: none; }
-#apost-avisar { margin: 20px 0 0; scroll-margin-top: 80px; }
-.apost-btn { font-size: 1.08rem; padding: .7em 1.5em; }
+#apost-avisar { margin: 0 0 26px; min-height: 44px; scroll-margin-top: 80px; }
 .apost-vinculo { margin: 18px 0 0; color: var(--texto2); font-size: .9rem; }
-.apost-form { max-width: 620px; }
+.apost-form { margin: 0; }
 .apost-form fieldset { border: 0; padding: 0; margin: 0 0 14px; display: grid; gap: 4px; }
 .apost-form legend { padding: 0; margin-bottom: 4px; font-weight: 800; }
 .apost-form .chk { min-height: 40px; font-size: 1rem; }
@@ -1003,11 +1007,10 @@ section:has(#sim-reais:checked) .cartao-sim .comp-gerais { opacity: .4; }
 .apost-topo .concurseiro { font-size: 1.35rem; line-height: 1.1; color: var(--texto); }
 @media (max-width: 640px) {
   .apost-itens, .amostra-cartoes { grid-template-columns: minmax(0, 1fr); }
-  .apost-btn { width: 100%; text-align: center; justify-content: center; }
-  .apost-chamada { flex-direction: column; text-align: center; gap: 16px; padding: 26px 20px; }
-  .chamada-sino { width: 104px; height: 104px; }
-  .chamada-sino svg { width: 64px; height: 64px; }
-  .apost-chamada h2 { font-size: 1.55rem; }
+  .apost-chamada { flex-wrap: wrap; padding: 16px; gap: 12px 14px; }
+  .chamada-sino { width: 44px; height: 44px; }
+  .chamada-sino svg { width: 26px; height: 26px; }
+  .apost-chamada h2 { font-size: 1.12rem; }
   .apost-chamada .chamada-btn { width: 100%; justify-content: center; text-align: center; }
 }
 /* celular muito estreito: o "estudando agora" quebra em duas linhas, para o cabeçalho não passar da tela */
