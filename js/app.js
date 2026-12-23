@@ -1963,11 +1963,11 @@ function intSoAdmin(p, cg, s) {   // lista em conferência: só o administrador 
 /* aula em atualização (23/12/2026): código na lista "atualizando" de dados/intensivos.js. A aula fica na lista, com o mesmo número e o mesmo
    progresso, mas sem vídeo e com este aviso, em todos os cursos e no cronograma. Para desfazer: tirar o código daquela lista. */
 const AVISO_ATU = '<b>Aula em atualização.</b> Estamos corrigindo esta aula para trazer o conteúdo de acordo com a lei em vigor. Ela volta assim que a nova versão estiver pronta. Enquanto isso, siga para a próxima.';
-const ATU_LIBERADA = false;   // false = só a conta de administrador vê o aviso (alunos e visitantes continuam com o vídeo); true = todos veem
+const ATU_LIBERADA = true;   // false = só a conta de administrador vê o aviso (alunos e visitantes continuam com o vídeo); true = todos veem
 const intAtualizando = cod => (ATU_LIBERADA || ehAdmin()) && (intDados().atualizando || []).includes(cod);
 /* quadro de atualização ou correção (23/12/2026): a aula continua no ar, com o vídeo; o quadro fica sempre visível logo abaixo.
    Textos em "quadros" de dados/intensivos.js, pelo código da aula. Aula ainda sem vídeo: só o administrador vê o quadro, mesmo depois de liberado. */
-const QUADRO_LIBERADO = false;   // false = só a conta de administrador vê os quadros; true = todos veem
+const QUADRO_LIBERADO = true;   // false = só a conta de administrador vê os quadros; true = todos veem
 function quadroAula(cod, lib) {
   const q = (intDados().quadros || {})[cod]; if (!q || !(ehAdmin() || (QUADRO_LIBERADO && lib))) return '';
   return `<div class="quadro-aula" role="note"><b>${esc(q[0])}</b>${q.slice(1).map(x => `<p>${esc(x)}</p>`).join('')}</div>`;
