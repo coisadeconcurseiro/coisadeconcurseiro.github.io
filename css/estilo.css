@@ -969,6 +969,20 @@ section:has(#sim-reais:checked) .cartao-sim .comp-gerais { opacity: .4; }
 .login-form > .faixa-apost { display: grid; grid-template-columns: 1fr auto; gap: 8px 6px; }
 .login-form > .faixa-apost .btn { grid-row: 2; justify-self: start; }
 .apost-abertura { max-width: 46em; }
+.apost-amostra { margin: 0 0 26px; }
+.apost-amostra > h2 { margin-bottom: 4px; }
+.apost-amostra > p { margin: 0 0 12px; }
+.amostra-cartoes { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.amostra-cartoes > .cartao { margin: 0; border-color: color-mix(in srgb, var(--ouro) 55%, var(--borda)); }
+.amostra-cartoes h3 { margin: 0 0 12px; }
+.amostra-botoes { display: grid; gap: 10px; justify-items: start; }
+.amostra-pdf { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.amostra-pdf small { color: var(--texto2); white-space: nowrap; }
+.apost-amostra > .amostra-avisar { margin: 12px 0 0; }
+.amostra-avisar a { display: inline-block; padding: 6px 0; font-weight: 700; }
+.amostra-caderno { display: flex; flex-direction: column; gap: 10px; height: calc(100vh - 90px); height: calc(100dvh - 90px); min-height: 460px; }
+.amostra-barra { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.amostra-caderno iframe { flex: 1; width: 100%; border: 1.5px solid var(--borda); border-radius: 14px; background: #fff; }
 .apost-itens { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
 .apost-itens > .apost-item { margin: 0; }
 .apost-item { display: flex; gap: 14px; align-items: flex-start; }
@@ -994,6 +1008,6 @@ section:has(#sim-reais:checked) .cartao-sim .comp-gerais { opacity: .4; }
 @media (max-width: 640px) {
   .faixa-apost { display: grid; grid-template-columns: 1fr auto; gap: 8px 6px; }
   .faixa-apost .btn { grid-row: 2; justify-self: start; }
-  .apost-itens { grid-template-columns: minmax(0, 1fr); }
+  .apost-itens, .amostra-cartoes { grid-template-columns: minmax(0, 1fr); }
   .apost-btn { width: 100%; text-align: center; justify-content: center; }
 }

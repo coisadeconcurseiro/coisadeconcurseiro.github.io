@@ -41,18 +41,20 @@ self.addEventListener('fetch', e => {
   if (url.pathname === '/sw.js') return;
 
   const pagina = req.mode === 'navigate';
+  // só a página do site usa a cópia do index.html; outra página (ex.: amostras/, caderno interativo) tem a cópia dela
+  const doSite = url.pathname === '/' || url.pathname === '/index.html';
+  const chave = pagina ? new Request(url.origin + (doSite ? '/' : url.pathname)) : req;
   e.respondWith((async () => {
     try {
       // página: confere com o servidor sempre (nunca usa cópia velha se houver internet)
       const resp = await fetch(pagina ? new Request(req, { cache: 'no-cache' }) : req);
       if (resp.ok && resp.type === 'basic') {
-        const chave = pagina ? new Request(url.origin + '/') : req;   // todas as telas usam o mesmo index.html
         e.waitUntil(guardar(chave, resp.clone()));
       }
       return resp;
     } catch (erro) {
       const cache = await caches.open(VERSAO);
-      const guardado = await cache.match(pagina ? url.origin + '/' : req);
+      const guardado = await cache.match(chave);
       if (guardado) return guardado;
       if (pagina) {
         return new Response(

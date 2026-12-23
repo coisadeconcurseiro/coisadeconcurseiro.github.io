@@ -172,6 +172,8 @@ export function criarBackendLocal() {
     },
     async registrarApp(u, origem, plat) { const db = ler(); if (db.appinst[atual.uid]) throw erro('permission-denied'); db.appinst[atual.uid] = { u, origem, plat, em: Date.now() }; gravar(db); },
     async admApp() { return Object.entries(ler().appinst).map(([uid, v]) => ({ uid, ...v })); },
+    async contarAmostra(k) { const db = ler(); db.amostras = db.amostras || {}; db.amostras[k] = (db.amostras[k] || 0) + 1; gravar(db); },
+    async admAmostras() { return ler().amostras || {}; },
     async lerAvisoApost() { const v = ler().avisoapost[atual.uid]; return v ? { cargo: v.cargo, em: v.em } : null; },
     async salvarAvisoApost(u, cargo) { const db = ler(); db.avisoapost[atual.uid] = { u, cargo, aceite: true, em: Date.now() }; gravar(db); },
     async cancelarAvisoApost() { const db = ler(); delete db.avisoapost[atual.uid]; gravar(db); },

@@ -1,7 +1,7 @@
 /* =====================================================================
    Coisa de Concurseiro · Questões — aplicativo
    ===================================================================== */
-import { criarBackendLocal } from './backend-local.js?v=20261222a';
+import { criarBackendLocal } from './backend-local.js?v=20261222b';
 
 const B = window.BANCO;
 const SITE = window.SITE;
@@ -819,6 +819,38 @@ const APOST_ITENS = [
   ['✍️', 'Questões', 'Inéditas, com folha de respostas para imprimir e gabarito geral. Todas as alternativas são comentadas, com o porquê e o fundamento.'],
   ['💻', 'E mais: Caderno interativo', 'Acompanha as questões. Você responde no navegador, vê os comentários, marca suas dúvidas, e o gabarito se preenche sozinho.']
 ];
+/* Amostra grátis (22/12/2026): 1 PDF e 1 caderno interativo por cargo, na pasta amostras/. Vazio = arquivo ainda não chegou ("Em preparação", só para o administrador).
+   tam = tamanho do PDF que aparece ao lado do botão. Só liberar as apostilas para todos com os 4 arquivos no lugar.
+   O caderno abre dentro do site (#/apostilas/caderno/a ou /t), com a barra de voltar. Ele divide o localStorage com o site:
+   antes de pôr o arquivo, conferir se as chaves dele têm nome próprio e se ele não usa localStorage.clear(). */
+const APOST_AMOSTRA = {
+  a: { pdf: '', tam: '', caderno: '' },
+  t: { pdf: '', tam: '', caderno: '' }
+};
+const amostraPronta = k => !!(APOST_AMOSTRA[k].pdf && APOST_AMOSTRA[k].caderno);
+const amostrasProntas = () => amostraPronta('a') && amostraPronta('t');
+function amostraHTML() {
+  if (!amostrasProntas() && !ehAdmin()) return '';
+  return `<section class="apost-amostra"><h2>Conheça por dentro, de graça</h2>
+    <p>Veja a aula 1 completa de Direito do Trabalho, com teoria, revisão e questões comentadas.</p>
+    <div class="amostra-cartoes">${['a', 't'].map(k => { const x = APOST_AMOSTRA[k];
+      return `<article class="cartao"><h3>${APOST_CARGO[k]}</h3>${amostraPronta(k) ? `<div class="amostra-botoes">
+        <span class="amostra-pdf"><a class="btn btn-ouro" href="${esc(x.pdf)}" download data-amostra="${k}_pdf">⬇ Baixar amostra grátis (PDF)</a><small>${esc(x.tam)}</small></span>
+        <a class="btn" href="#/apostilas/caderno/${k}">💻 Testar o caderno interativo</a></div>` : '<span class="selo-breve selo-producao-aula">🛠️ Em preparação</span>'}</article>`; }).join('')}</div>
+    <p class="amostra-avisar"><a href="#/apostilas/avisar" data-acao="apost-avisar">Gostou? Peça para ser avisado do lançamento.</a></p></section>`;
+}
+/* contagem sem dados pessoais: só soma 1 no total de cada amostra (contagem/amostras). Depois da liberação, os cliques do administrador não contam. */
+function contarAmostra(k) {
+  if (APOST_LIBERADA && ehAdmin()) return;
+  const t = Date.now(); S.amUlt = S.amUlt || {}; if (t - (S.amUlt[k] || 0) < 10000) return; S.amUlt[k] = t;   // clique repetido não conta
+  S.backend.contarAmostra(k).catch(e => console.warn('amostra', e));
+}
+document.addEventListener('click', e => { const a = e.target.closest('[data-amostra]'); if (a) contarAmostra(a.dataset.amostra); });
+function cadernoAmostraHTML(k) {
+  return `<div class="amostra-caderno"><div class="amostra-barra"><a class="btn btn-peq" href="#/apostilas">← Voltar para as apostilas</a><b>Caderno interativo · amostra · ${APOST_CARGO[k]}</b></div>
+    <iframe src="${esc(APOST_AMOSTRA[k].caderno)}" title="Caderno interativo: amostra para ${APOST_CARGO[k]}"></iframe></div>`;
+}
+const cadernoDaRota = () => { const x = /^#\/apostilas\/caderno\/([at])$/.exec(location.hash); return x && amostraPronta(x[1]) ? x[1] : ''; };
 const naApostilas = h => /^#\/apostilas(\/|$)/.test(h || '');
 const querAvisar = () => APOST_LIBERADA && /^#\/apostilas\/avisar/.test(location.hash);
 function faixaApostFechada() { try { if (localStorage.getItem('cdc_faixa_apostilas')) return true; } catch (e) { } return !!S.faixaApost; }
@@ -849,6 +881,7 @@ function fecharFaixaApost() {
 function apostilasHTML(avisar) {
   return `<div class="cabecalho-pagina"><div><h1>Apostilas para o <span class="marca">TRT 23</span></h1>
       <p class="apost-abertura">Estou preparando um material em PDF organizado pelo edital, para Analista (Área Judiciária) e Técnico (Área Administrativa). Cada matéria tem quatro volumes, um para cada momento do seu estudo.</p></div></div>
+    ${amostraHTML()}
     <div class="apost-itens">${APOST_ITENS.map(([ic, t, d], i) => `<article class="cartao apost-item"><span class="apost-ic" aria-hidden="true">${ic}</span><div><h2>${i < 4 ? `${i + 1}. ` : ''}${t}</h2><p>${d}</p></div></article>`).join('')}</div>
     <section class="cartao apost-final"><p>As apostilas serão vendidas à parte: curso completo, conhecimentos básicos, conhecimentos específicos, matéria avulsa ou só questões. As videoaulas e as questões do site seguem gratuitas e continuam recebendo novidades.</p></section>
     <div id="apost-avisar">${avisar}</div>
@@ -859,6 +892,8 @@ const botaoAvisar = () => `<a class="btn btn-ouro apost-btn" href="#/apostilas/a
 function telaApostilasPublica() {
   gaPagina('/apostilas');
   const t = $('#tela-login'); t.hidden = false; $('#layout').hidden = true;
+  const cad = cadernoDaRota();
+  if (cad) { t.innerHTML = `<div class="apost-publica">${cadernoAmostraHTML(cad)}</div>`; window.scrollTo(0, 0); return contarAmostra(cad + '_cad'); }
   t.innerHTML = `<div class="apost-publica"><header class="apost-topo"><a class="wordmark" href="#/"><img src="img/logo-192.png" width="52" height="52" alt="Logotipo Coisa de Concurseiro"><span><span class="coisa">COISA DE</span><span class="concurseiro">Concurseiro</span></span></a>
       <a class="btn btn-peq" href="#/">Entrar no site</a></header>
     ${apostilasHTML(botaoAvisar())}${rodape(true)}</div>`;
@@ -881,6 +916,8 @@ function avisoFeitoHTML(reg) {
 }
 async function telaApostilas(c, partes) {
   if (!apostVisivel()) { location.hash = '#/questoes'; return; }
+  const cad = cadernoDaRota();
+  if (cad) { c.innerHTML = cadernoAmostraHTML(cad); topo(); return contarAmostra(cad + '_cad'); }
   const abrir = partes[0] === 'avisar';
   c.innerHTML = `${faixaDemo()}<p class="voltar-aulas"><a href="#/questoes">← Página inicial</a></p>${apostilasHTML('<div class="texto2">Carregando…</div>')}${rodape(true)}`;
   topo();
@@ -916,6 +953,14 @@ async function telaApostilas(c, partes) {
   mostrar(reg ? 'feito' : abrir ? 'form' : 'botao', abrir);
 }
 /* painel: quantas pessoas pediram aviso, por cargo */
+function cartaoAmostras(n) {
+  const tit = '<h2 style="margin:0 0 4px">⬇ Amostra grátis das apostilas</h2>'; const cx = x => `<section class="cartao" style="margin-top:16px" id="adm-amostra">${tit}${x}</section>`;
+  if (!amostrasProntas()) return cx('<p class="texto2 pequeno" style="margin:0">Em preparação. A contagem começa quando os arquivos da amostra entrarem no site.</p>');
+  if (n == null) return cx('<p class="texto2 pequeno" style="margin:0">Não foi possível ler a contagem. Confira se as regras novas do Firebase (contagem) foram publicadas.</p>');
+  const linha = (r, k) => `<tr><td>${r}</td><td style="text-align:right;font-weight:800">${num(n[k + '_pdf'] || 0)}</td><td style="text-align:right;font-weight:800">${num(n[k + '_cad'] || 0)}</td></tr>`;
+  return cx(`<p class="texto2 pequeno" style="margin:0 0 10px">Quantas vezes cada amostra foi baixada ou aberta. Não guarda quem baixou; a mesma pessoa pode contar mais de uma vez.</p>
+    <table class="tabela" style="width:100%"><thead><tr><th>Cargo</th><th style="text-align:right">PDF</th><th style="text-align:right">Caderno</th></tr></thead><tbody>${linha('Analista', 'a')}${linha('Técnico', 't')}</tbody></table>`);
+}
 function cartaoAvisosApost(l) {
   const tit = '<h2 style="margin:0 0 4px">🔔 Avisos das apostilas';
   if (l == null) return `<section class="cartao" style="margin-top:16px" id="adm-apost">${tit}</h2><p class="texto2 pequeno" style="margin:0">Não foi possível ler a contagem. Confira se as regras novas do Firebase (avisoapostilas) foram publicadas.</p></section>`;
@@ -957,7 +1002,7 @@ function botaoVoltarQuestoes(c) {
   if (!S.deAtalho || location.hash.startsWith('#/simulados/fazer') || c.querySelector('.voltar-questoes')) return;
   c.insertAdjacentHTML('afterbegin', `<a class="voltar-questoes" href="#/questoes">← Voltar para Questões</a>`);
 }
-function ir(h) { if (location.hash === h) render(); else location.hash = h; }
+function ir(h) { if (location.hash === h && S.doc) render(); else location.hash = h; }
 function topo() { window.scrollTo({ top: 0, behavior: 'instant' in window ? 'instant' : 'auto' }); $('#conteudo').focus({ preventScroll: true }); }
 
 /* ================================================================== QUESTÕES */
@@ -2778,6 +2823,7 @@ const ACOES = {
     caixa.innerHTML = caixa._original || '';
   },
   'tema': () => alternarTema(),
+  'apost-avisar': () => ir('#/apostilas/avisar'),
   'fechar-faixa-apost': () => fecharFaixaApost(),
   'fechar-novidade': () => { marcarNovidadeVista(); $$('.faixa-novidade').forEach(el => el.remove()); desenharMenu(); },
   'ms-limpar': (el) => { const ms = el.closest('[data-ms]'); $$('input', ms).forEach(i => { i.checked = false; }); ms.querySelector('input')?.dispatchEvent(new Event('change', { bubbles: true })); },
@@ -3613,12 +3659,13 @@ async function telaAdmin(c, sub) {
   const A = S.adm = S.adm || {};
   A.dia = A.dia || DIAS[DIAS.length - 1];
   A.filtroMsg = A.filtroMsg || 'naolidas';
-  const [dados, acessos, quem, msgs, sims, online, vids, apps, avApost] = await Promise.all([
+  const [dados, acessos, quem, msgs, sims, online, vids, apps, avApost, amostras] = await Promise.all([
     S.backend.admUsuarios(), S.backend.admAcessosPorDia(DIAS), S.backend.admAcessosDoDia(A.dia),
     S.backend.admMensagens(), S.backend.admContarSimulados().catch(() => null), S.backend.contarOnline().catch(() => null),
     S.backend.admVideos ? S.backend.admVideos().catch(e => { console.warn('videos', e); return null; }) : null,
     S.backend.admApp ? S.backend.admApp().catch(e => { console.warn('app', e); return null; }) : null,
     S.backend.admAvisosApost().catch(e => { console.warn('apostilas', e); return null; }),
+    amostrasProntas() ? S.backend.admAmostras().catch(e => { console.warn('amostras', e); return null; }) : null,
     carregarAvisos()
   ]);
   const marcadas = Object.entries(S.avisos || {}).filter(([id]) => Q[id] && avisoDe(id)).sort((a, b) => (b[1].em || 0) - (a[1].em || 0));
@@ -3652,6 +3699,7 @@ async function telaAdmin(c, sub) {
     </div>
     ${cartaoAppInstalado(apps)}
     ${cartaoAvisosApost(avApost)}
+    ${cartaoAmostras(amostras)}
 
     <section class="cartao" style="margin-top:16px" id="adm-msgs">
       <div class="q-barra"><h2 style="margin:0">Mensagens dos usuários</h2>
@@ -4025,7 +4073,7 @@ async function iniciar() {
   const cfg = window.FIREBASE_CONFIG || {};
   if (cfg.apiKey && cfg.projectId) {
     try {
-      const { criarBackendFirebase } = await import('./backend-firebase.js?v=20261222a');
+      const { criarBackendFirebase } = await import('./backend-firebase.js?v=20261222b');
       S.backend = criarBackendFirebase(cfg);
     } catch (e) {
       console.error('Falha ao iniciar o Firebase', e);

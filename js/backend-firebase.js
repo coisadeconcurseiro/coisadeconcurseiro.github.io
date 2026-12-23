@@ -203,6 +203,9 @@ export function criarBackendFirebase(config) {
       const s = await getDocs(collection(db, 'avisoapostilas'));
       return s.docs.map(x => { const v = x.data(); return { uid: x.id, u: v.u || '', cargo: v.cargo, em: ms(v.em) }; });
     },
+    /* ---------------- amostras das apostilas: contagem/amostras = { a_pdf, a_cad, t_pdf, t_cad } (só totais; funciona sem login) ---------------- */
+    async contarAmostra(k) { await setDoc(doc(db, 'contagem', 'amostras'), { [k]: increment(1) }, { merge: true }); },
+    async admAmostras() { const s = await getDoc(doc(db, 'contagem', 'amostras')); return s.exists() ? s.data() : {}; },
     /* ---------------- mensagens (Fale comigo) ---------------- */
     async enviarMensagem({ u, tipo, texto, qid }) {
       await addDoc(collection(db, 'mensagens'), { uid: atual.uid, u, tipo, texto, qid: qid || null, criadoEm: serverTimestamp(), lida: false, resposta: null, respondidaEm: null, vista: false });
