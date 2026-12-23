@@ -968,18 +968,21 @@ section:has(#sim-reais:checked) .cartao-sim .comp-gerais { opacity: .4; }
 .amostra-cartoes { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .amostra-cartoes > .cartao { margin: 0; border-color: color-mix(in srgb, var(--ouro) 55%, var(--borda)); }
 .amostra-cartoes h3 { margin: 0 0 12px; }
-.amostra-botoes { display: grid; gap: 10px; justify-items: start; }
-.amostra-pdf { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.amostra-pdf { display: grid; gap: 6px; justify-items: center; }
+.amostra-pdf .btn { width: 100%; justify-content: center; text-align: center; font-size: 1.12rem; padding: .85em 1em; }
 .amostra-pdf small { color: var(--texto2); white-space: nowrap; }
-.apost-amostra > .amostra-avisar { margin: 12px 0 0; }
-.amostra-avisar a { display: inline-block; padding: 6px 0; font-weight: 700; }
-.amostra-caderno { display: flex; flex-direction: column; gap: 10px; height: calc(100vh - 90px); height: calc(100dvh - 90px); min-height: 460px; }
-.amostra-barra { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
-.amostra-caderno iframe { flex: 1; width: 100%; border: 1.5px solid var(--borda); border-radius: 14px; background: #fff; }
+/* quadro dourado "Quer saber quando as apostilas ficarem prontas?" */
+.apost-chamada { display: flex; align-items: center; gap: 28px; margin: 0 0 26px; padding: 30px 34px; border-radius: 20px; background: linear-gradient(135deg, #EBC96B, #DCAE3F); color: #0A1A33; }
+.apost-chamada.esperando { visibility: hidden; }
+.chamada-sino { flex: none; display: grid; place-items: center; width: 124px; height: 124px; border-radius: 50%; background: #0A1A33; }
+.chamada-sino svg { width: 76px; height: 76px; fill: #EBC96B; }
+.apost-chamada h2 { margin: 0; font-size: 1.85rem; line-height: 1.2; color: #0A1A33; }
+.apost-chamada p { margin: 8px 0 0; font-size: 1.15rem; color: #0A1A33; }
+.apost-chamada .chamada-btn { margin-top: 18px; font-size: 1.2rem; font-weight: 800; padding: .75em 1.9em; background: #0A1A33; border-color: #0A1A33; color: #fff; }
+.apost-chamada .chamada-btn:hover, .apost-chamada .chamada-btn:focus-visible { background: #17305A; border-color: #17305A; color: #fff; }
 .apost-itens { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
 .apost-itens > .apost-item { margin: 0; }
 .apost-item { display: flex; gap: 14px; align-items: flex-start; }
-.apost-item:last-child { grid-column: 1 / -1; }
 .apost-item h2 { font-size: 1.12rem; margin: 2px 0 6px; color: var(--ouro-claro); }
 .apost-item p, .apost-final p { margin: 0; }
 .apost-ic { font-size: 1.6rem; line-height: 1.2; flex: none; }
@@ -1001,6 +1004,11 @@ section:has(#sim-reais:checked) .cartao-sim .comp-gerais { opacity: .4; }
 @media (max-width: 640px) {
   .apost-itens, .amostra-cartoes { grid-template-columns: minmax(0, 1fr); }
   .apost-btn { width: 100%; text-align: center; justify-content: center; }
+  .apost-chamada { flex-direction: column; text-align: center; gap: 16px; padding: 26px 20px; }
+  .chamada-sino { width: 104px; height: 104px; }
+  .chamada-sino svg { width: 64px; height: 64px; }
+  .apost-chamada h2 { font-size: 1.55rem; }
+  .apost-chamada .chamada-btn { width: 100%; justify-content: center; text-align: center; }
 }
 /* celular muito estreito: o "estudando agora" quebra em duas linhas, para o cabeçalho não passar da tela */
 @media (max-width: 375px) { .grade:has(> [data-acao="atalho-materia"]) { grid-template-columns: minmax(0, 1fr) !important; } }

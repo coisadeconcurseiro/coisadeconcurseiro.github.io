@@ -41,7 +41,7 @@ self.addEventListener('fetch', e => {
   if (url.pathname === '/sw.js') return;
 
   const pagina = req.mode === 'navigate';
-  // só a página do site usa a cópia do index.html; outra página (ex.: amostras/, caderno interativo) tem a cópia dela
+  // só a página do site usa a cópia do index.html; outra página (ex.: amostras/) tem a cópia dela
   const doSite = url.pathname === '/' || url.pathname === '/index.html';
   const chave = pagina ? new Request(url.origin + (doSite ? '/' : url.pathname)) : req;
   e.respondWith((async () => {
