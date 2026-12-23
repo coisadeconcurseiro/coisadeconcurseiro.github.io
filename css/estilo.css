@@ -771,7 +771,6 @@ section:has(#sim-reais:checked) .cartao-sim .comp-gerais { opacity: .4; }
 .nov-data { color: var(--texto2); font-size: .85rem; font-weight: 800; }
 .novidade .nov-botao { margin: 14px 0 2px; }
 /* etiqueta discreta do item Apostilas em PDF: sem fundo, para não chamar mais atenção que os outros itens */
-.menu nav a .selo-menu.selo-amostra { background: transparent; border: 1px solid currentColor; color: inherit; opacity: .8; height: 20px; min-width: 0; font-size: .7rem; font-weight: 700; }
 .novidade-nova { border-color: var(--ouro); }
 [data-tema="claro"] .faixa-novidade a, [data-tema="claro"] .faixa-novidade .fn-ic { color: #8A6510; }
 .voltar-questoes { display: inline-flex; align-items: center; gap: 6px; margin-bottom: 14px; padding: 7px 14px; border: 1.5px solid var(--ouro); border-radius: 99px; color: var(--ouro); font-weight: 800; font-size: .92rem; text-decoration: none; }
@@ -961,7 +960,11 @@ section:has(#sim-reais:checked) .cartao-sim .comp-gerais { opacity: .4; }
   .cartao-mat-aulas .prog-aulas span { white-space: normal; }
 }
 /* ---------- apostilas do TRT-23 (22/12/2026) ---------- */
-.apost-abertura { max-width: 46em; }
+.cabecalho-pagina .apost-abertura { max-width: 44em; margin-top: 8px; font-size: 1.12rem; line-height: 1.6; color: var(--texto); }
+.cabecalho-pagina .apost-cargos { margin: 8px 0 0; font-size: .95rem; }
+.apost-porque { max-width: 48em; margin: 34px 0 20px; }
+.apost-porque h2 { margin: 0 0 12px; }
+.apost-porque p { margin: 0 0 16px; font-size: 1.05rem; line-height: 1.65; }
 .apost-amostra { margin: 0 0 26px; }
 .apost-amostra > h2 { margin-bottom: 4px; }
 .apost-amostra > p { margin: 0 0 12px; }
@@ -991,9 +994,9 @@ section:has(#sim-reais:checked) .cartao-sim .comp-gerais { opacity: .4; }
 .apost-item h2 { font-size: 1.12rem; margin: 2px 0 6px; color: var(--ouro-claro); }
 .apost-item p, .apost-final p { margin: 0; }
 .apost-final h2 { margin: 0 0 8px; }
-.apost-final p + p { margin-top: 8px; }
+.apost-final p { font-size: 1.05rem; line-height: 1.65; }
+.apost-final p + p { margin-top: 14px; }
 .apost-amostra > .amostra-compartilhar { margin: 10px 0 0; color: var(--texto2); font-size: .92rem; text-align: center; }
-.apost-volumes { margin: 0 0 12px; }
 .apost-ic { font-size: 1.6rem; line-height: 1.2; flex: none; }
 #apost-avisar { margin: 0 0 26px; min-height: 44px; scroll-margin-top: 80px; }
 .apost-vinculo { margin: 18px 0 0; color: var(--texto2); font-size: .9rem; }
@@ -1022,3 +1025,8 @@ section:has(#sim-reais:checked) .cartao-sim .comp-gerais { opacity: .4; }
 @media (max-width: 370px) { .topo-mobile .online-agora { white-space: normal; line-height: 1.15; border-radius: 12px; max-width: 104px; } }
 /* aula aberta pelo endereço (link ou QR da apostila): fica em destaque */
 .aula-item.aula-alvo { border: 2px solid var(--ouro); opacity: 1; background: color-mix(in srgb, var(--ouro) 16%, var(--cartao)); box-shadow: 0 0 0 4px color-mix(in srgb, var(--ouro) 35%, transparent); }
+/* "Apostilas em PDF" + etiqueta "novo" numa linha só, também no menu estreito do computador */
+.menu nav a[href="#/apostilas"] { gap: 5px; padding-right: 6px; }
+.menu nav a[href="#/apostilas"] > svg { margin-right: 7px; }
+.menu nav a[href="#/apostilas"] > span:first-of-type { white-space: nowrap; }
+.menu nav a[href="#/apostilas"] .selo-novo { flex: none; padding: 0 5px; letter-spacing: 0; }

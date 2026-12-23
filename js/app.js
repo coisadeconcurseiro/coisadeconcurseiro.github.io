@@ -575,7 +575,7 @@ function seloMenu(r) {
   if (r === 'contato' && S.respostasNovas) return `<span class="selo-menu">${S.respostasNovas}</span>`;
   if (r === 'novidades' && novidadeNaoVista()) return `<span class="selo-menu selo-novo">novo</span>`;
   if (r === 'intensivos' && INTENSIVOS.length && intEmProducao()) return `<span class="selo-menu selo-novo selo-producao">em produção</span>`;
-  if (r === 'apostilas' && amostrasProntas()) return `<span class="selo-menu selo-producao selo-amostra">amostra grátis</span>`;
+  if (r === 'apostilas' && apostNova()) return `<span class="selo-menu selo-novo">novo</span>`;
     if (r === 'admin' && S.naoLidas) return `<span class="selo-menu">${S.naoLidas}</span>`;
   return '';
 }
@@ -599,7 +599,7 @@ function desenharMenu() {
     <button type="button" class="btn-esconder-menu" data-acao="menu-esconder" title="Esconder o menu para ter mais espaço na tela">« Esconder menu</button>
     <a class="logo" href="#/questoes"><img src="img/logo-192.png" alt="Logotipo Coisa de Concurseiro">
       <span><span class="coisa">COISA DE</span><span class="concurseiro">Concurseiro</span><span class="sub">Teoria e questões · concursos</span></span></a>
-    <nav>${rotas().map(([r, t, ic, href]) => `<a href="${href || '#/' + r}" class="${atual === r ? 'ativo' : ''}">${ic}${['intensivos', 'apostilas'].includes(r) && seloMenu(r) ? `<span class="rot-selo">${t}${seloMenu(r)}</span>` : `<span>${t}</span>${seloMenu(r)}`}</a>`).join('')}${itemInstalar()}</nav>
+    <nav>${rotas().map(([r, t, ic, href]) => `<a href="${href || '#/' + r}" class="${atual === r ? 'ativo' : ''}">${ic}${r === 'intensivos' && seloMenu(r) ? `<span class="rot-selo">${t}${seloMenu(r)}</span>` : `<span>${t}</span>${seloMenu(r)}`}</a>`).join('')}${itemInstalar()}</nav>
     <div class="menu-rodape">
       <div data-online>${pilulaOnline()}</div>
       <div class="usuario"><span class="avatar">${iniciais(S.doc?.username)}</span><div style="min-width:0"><b>${esc(S.doc?.username || '')}</b><span>${S.backend?.modo === 'demo' ? 'modo demonstração' : 'conectado'}</span></div></div>
@@ -810,8 +810,10 @@ function telaNovidades(c) {
    Aviso: avisoapostilas/{uid} = { u, cargo: 'a' | 't' | 'at', aceite: true, em }. Cancelar apaga o registro. O e-mail não é copiado: fica só no Firebase Authentication.
    Não informar preço nem data; não usar brasão nem marca do tribunal ou da banca.
    APOST_LIBERADA = false: só o administrador vê (item do menu, página, pedido de aviso, texto de privacidade), e a tela de entrada fica como antes.
-   Para liberar a todos, só com o "pode liberar para todos" do José: trocar para true, publicar a Novidade pronta (dados/novidades.js) e mudar os ?v=. */
+   Para liberar a todos, só com o "pode liberar para todos" do José: trocar para true, pôr a data em APOST_DESDE, publicar a Novidade pronta (dados/novidades.js) e mudar os ?v=. */
 const APOST_LIBERADA = false;
+const APOST_DESDE = '';   // dia da liberação para todos (AAAA-MM-DD, Brasília): a etiqueta "novo" do menu sai sozinha 30 dias depois
+const apostNova = () => !APOST_DESDE || Date.now() < Date.parse(APOST_DESDE + 'T00:00:00-03:00') + 30 * 864e5;
 const apostVisivel = () => APOST_LIBERADA || ehAdmin();
 const APOST_CARGO = { a: 'Analista (Área Judiciária)', t: 'Técnico (Área Administrativa)', at: 'Analista e Técnico' };
 const APOST_ACEITE = 'Aceito receber avisos por e-mail sobre as apostilas do Coisa de Concurseiro. Posso cancelar quando quiser.';
@@ -854,14 +856,17 @@ const naApostilas = h => /^#\/apostilas(\/|$)/.test(h || '');
 const querAvisar = () => APOST_LIBERADA && /^#\/apostilas\/avisar/.test(location.hash);
 function apostilasHTML(avisar) {
   return `<div class="cabecalho-pagina"><div><h1>Apostilas em PDF para o <span class="marca">TRT&nbsp;23</span></h1>
-      <p class="apost-abertura">Muitos alunos me pediram uma apostila, porque preferem estudar lendo. Por isso, estou preparando este material em PDF, organizado pelo edital, para Analista (Área Judiciária) e Técnico (Área Administrativa).</p></div></div>
+      <p class="apost-abertura">Vocês pediram, e eu comecei a preparar: apostilas completas, organizadas pelo edital, para quem aprende melhor lendo, grifando e revisando no papel.</p>
+      <p class="apost-cargos">Para Analista (Área Judiciária) e Técnico (Área Administrativa).</p></div></div>
     ${amostraHTML()}
     <div id="apost-avisar">${avisar}</div>
-    <p class="apost-volumes">Cada matéria tem quatro volumes, um para cada momento do seu estudo.</p>
+    <section class="apost-porque"><h2>Por que criei estas apostilas</h2>
+      <p>O Coisa de Concurseiro começou com videoaulas e questões gratuitas. A ideia da apostila veio depois, e veio dos próprios alunos: muitos me pediram um material para ler no seu ritmo, imprimir e estudar sem depender da internet.</p>
+      <p>Levei o pedido a sério. Em vez de juntar resumos, estou preparando um material para você aprender, revisar e treinar. Por isso, cada matéria tem quatro volumes, um para cada momento do seu estudo:</p></section>
     <div class="apost-itens">${APOST_ITENS.map(([ic, t, d], i) => `<article class="cartao apost-item"><span class="apost-ic" aria-hidden="true">${ic}</span><div><h2>${i + 1}. ${t}</h2><p>${d}</p></div></article>`).join('')}</div>
-    <section class="cartao apost-final"><h2>Você escolhe como estudar</h2>
-      <p><b>Em vídeo:</b> o curso do site segue o edital, é gratuito e continua recebendo aulas novas.</p>
-      <p><b>Em PDF:</b> a apostila é uma opção a mais, para quem gosta de ler, marcar e imprimir. As apostilas completas estão em produção.</p></section>
+    <section class="cartao apost-final"><h2>E o que muda no site?</h2>
+      <p>Nada do que você já usa. As videoaulas e as questões seguem gratuitas e continuam recebendo conteúdo novo.</p>
+      <p>A apostila é uma opção a mais, para quem quiser. Gosta de vídeo? O curso está aqui. Prefere ler? A apostila é para você. Gosta dos dois? Melhor ainda.</p></section>
     <p class="apost-vinculo">Material sem vínculo com o tribunal.</p>`;
 }
 /* sem login: a mesma página, sem o menu */
