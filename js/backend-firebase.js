@@ -272,7 +272,7 @@ export function criarBackendFirebase(config) {
       try { await deleteDoc(doc(db, 'presenca', atual.uid)); } catch (e) { }
       try { await deleteDoc(doc(db, 'videos', atual.uid)); } catch (e) { }
       try { await deleteDoc(doc(db, 'avisoapostilas', atual.uid)); } catch (e) { }
-      for (const k of ['cronograma', 'assistidas', 'simulado', 'faixas']) { try { await deleteDoc(doc(db, 'users', atual.uid, 'dados', k)); } catch (e) { } }
+      for (const k of ['cronograma', 'assistidas', 'simulado']) { try { await deleteDoc(doc(db, 'users', atual.uid, 'dados', k)); } catch (e) { } }
       if (perfil.exists()) await deleteDoc(ref.nome(perfil.data().username));
       await deleteDoc(ref.user());
       await deleteUser(u);

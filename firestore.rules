@@ -155,7 +155,7 @@ service cloud.firestore {
       match /dados/{id} {
         allow read, delete: if dono(uid) || isAdmin();
         allow create, update: if dono(uid) && !bloqueado()
-          && id in ['cronograma', 'assistidas', 'simulado', 'faixas']
+          && id in ['cronograma', 'assistidas', 'simulado']
           && request.resource.data.keys().hasOnly(['v', 'em'])
           && request.resource.data.v is string && request.resource.data.v.size() <= 300000
           && request.resource.data.em is number;

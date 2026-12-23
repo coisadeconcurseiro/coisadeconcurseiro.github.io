@@ -1,7 +1,21 @@
 /* Novidades do site (página "Novidades" e tarja no topo de Questões).
    A mais nova vem PRIMEIRO. Campos: id (único, nunca repetir; use data e hora, ex. "2026-12-16-2135"),
-   data (AAAA-MM-DD), hora ("21h35" ou "" se não souber), t (título curto), p (lista de frases).
+   data (AAAA-MM-DD), hora ("21h35" ou "" se não souber), t (título curto), p (lista de frases),
+   b (opcional: botão no fim, [texto, endereço], ex. ["Conhecer as apostilas", "#/apostilas"]).
    A tarja aparece para quem ainda não viu a novidade mais recente (marcação guardada no aparelho). */
+/* PRONTA, FORA DO AR: novidade das apostilas. Só entra na lista abaixo (no topo, com id, data e hora do dia)
+   quando o José disser "pode liberar para todos". O site não lê esta variável. */
+window.NOVIDADE_PRONTA = {
+  id: "", data: "", hora: "",
+  t: "Apostilas em PDF para o TRT 23: baixe a amostra grátis",
+  p: [
+    "Agora você pode conhecer por dentro as apostilas que estou preparando para o TRT 23, para Analista e Técnico.",
+    "A amostra traz uma aula completa de Direito do Trabalho, sobre justa causa, com teoria, revisão e questões comentadas. É gratuita, e você pode compartilhar.",
+    "As apostilas serão vendidas à parte. As videoaulas e as questões do site seguem gratuitas.",
+    "Está tudo no item Apostilas em PDF, no menu."
+  ],
+  b: ["Conhecer as apostilas", "#/apostilas"]
+};
 window.NOVIDADES = [
   {
     id: "2026-12-22-0125", data: "2026-12-22", hora: "1h25",

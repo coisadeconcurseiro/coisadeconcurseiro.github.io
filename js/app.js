@@ -156,6 +156,7 @@ const IC = {
   questoes: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>',
   simulados: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/></svg>',
   cadernos: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 5a2 2 0 0 1 2-2h12v18H6a2 2 0 0 1-2-2z"/><path d="M8 3v18M11 8h4"/></svg>',
+  livro: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6.5C10 5 7 4.5 3 4.5v14c4 0 7 .5 9 2 2-1.5 5-2 9-2v-14c-4 0-7 .5-9 2z"/><path d="M12 6.5v14"/></svg>',
   reta: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4"/><path d="M5 4h13l-2.5 4L18 12H5"/></svg>',
   corrigir: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h11l5 5v11H4z"/><path d="M8 13l2.5 2.5L16 10"/></svg>',
   brasil: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15 15 0 0 1 0 20M12 2a15 15 0 0 0 0 20"/></svg>',
@@ -566,12 +567,15 @@ function rotas() {
   /* "Corrija sua discursiva" (liberada a todos em 21/12/2026), logo abaixo do Curso de Discursiva */
   const l = [...ROTAS]; const i = l.findIndex(r => r[0] === 'discursiva');
   l.splice(i + 1, 0, ['corrigir', 'Corrija sua discursiva', IC.corrigir]);
+  /* "Apostilas em PDF" (23/12/2026), logo abaixo do Curso TRTs Brasil: só para quem pode ver (apostVisivel) */
+  if (apostVisivel()) l.splice(l.findIndex(r => r[0] === 'trtsbrasil') + 1, 0, ['apostilas', 'Apostilas em PDF', IC.livro]);
   return ehAdmin() ? [...l, ['admin', 'Administrador', IC.admin]] : l;
 }
 function seloMenu(r) {
   if (r === 'contato' && S.respostasNovas) return `<span class="selo-menu">${S.respostasNovas}</span>`;
   if (r === 'novidades' && novidadeNaoVista()) return `<span class="selo-menu selo-novo">novo</span>`;
   if (r === 'intensivos' && INTENSIVOS.length && intEmProducao()) return `<span class="selo-menu selo-novo selo-producao">em produção</span>`;
+  if (r === 'apostilas' && amostrasProntas()) return `<span class="selo-menu selo-producao selo-amostra">amostra grátis</span>`;
     if (r === 'admin' && S.naoLidas) return `<span class="selo-menu">${S.naoLidas}</span>`;
   return '';
 }
@@ -595,7 +599,7 @@ function desenharMenu() {
     <button type="button" class="btn-esconder-menu" data-acao="menu-esconder" title="Esconder o menu para ter mais espaço na tela">« Esconder menu</button>
     <a class="logo" href="#/questoes"><img src="img/logo-192.png" alt="Logotipo Coisa de Concurseiro">
       <span><span class="coisa">COISA DE</span><span class="concurseiro">Concurseiro</span><span class="sub">Teoria e questões · concursos</span></span></a>
-    <nav>${rotas().map(([r, t, ic, href]) => `<a href="${href || '#/' + r}" class="${atual === r ? 'ativo' : ''}">${ic}${r === 'intensivos' && seloMenu(r) ? `<span class="rot-selo">${t}${seloMenu(r)}</span>` : `<span>${t}</span>${seloMenu(r)}`}</a>`).join('')}${itemInstalar()}</nav>
+    <nav>${rotas().map(([r, t, ic, href]) => `<a href="${href || '#/' + r}" class="${atual === r ? 'ativo' : ''}">${ic}${['intensivos', 'apostilas'].includes(r) && seloMenu(r) ? `<span class="rot-selo">${t}${seloMenu(r)}</span>` : `<span>${t}</span>${seloMenu(r)}`}</a>`).join('')}${itemInstalar()}</nav>
     <div class="menu-rodape">
       <div data-online>${pilulaOnline()}</div>
       <div class="usuario"><span class="avatar">${iniciais(S.doc?.username)}</span><div style="min-width:0"><b>${esc(S.doc?.username || '')}</b><span>${S.backend?.modo === 'demo' ? 'modo demonstração' : 'conectado'}</span></div></div>
@@ -796,18 +800,17 @@ function telaNovidades(c) {
       const nova = i === 0 && antes !== n.id;
       return `<article class="cartao novidade${nova ? ' novidade-nova' : ''}">
         <div class="nov-data">${dataNovidade(n)}${nova ? ' <span class="selo-novo">novo</span>' : ''}</div>
-        <h2>${esc(n.t)}</h2><ul>${n.p.map(x => `<li>${esc(x)}</li>`).join('')}</ul></article>`;
+        <h2>${esc(n.t)}</h2><ul>${n.p.map(x => `<li>${esc(x)}</li>`).join('')}</ul>${n.b ? `<p class="nov-botao"><a class="btn btn-ouro" href="${esc(n.b[1])}">${esc(n.b[0])}</a></p>` : ''}</article>`;
     }).join('') : '<div class="cartao"><p>Nenhuma novidade por enquanto.</p></div>'}</div>`;
   topo();
 }
 
 /* ------------------------------------------------------------------ apostilas do TRT-23 (22/12/2026)
-   Faixa discreta (tela inicial e tela de entrada) + página #/apostilas (abre com ou sem login) + "Quero ser avisado" (#/apostilas/avisar).
+   Item "Apostilas em PDF" no menu (sem faixas, decisão de 23/12/2026) + página #/apostilas (abre com ou sem login) + "Quero ser avisado" (#/apostilas/avisar).
    Aviso: avisoapostilas/{uid} = { u, cargo: 'a' | 't' | 'at', aceite: true, em }. Cancelar apaga o registro. O e-mail não é copiado: fica só no Firebase Authentication.
-   Quem fecha a faixa não a vê mais: fica no aparelho (cdc_faixa_apostilas) e na conta (users/{uid}/dados/faixas).
    Não informar preço nem data; não usar brasão nem marca do tribunal ou da banca.
-   APOST_LIBERADA = false: só o administrador vê (faixa, página, pedido de aviso, texto de privacidade), e a tela de entrada fica como antes.
-   Para liberar a todos, só com o "pode liberar para todos" do José: trocar para true e mudar o ?v= do app.js. */
+   APOST_LIBERADA = false: só o administrador vê (item do menu, página, pedido de aviso, texto de privacidade), e a tela de entrada fica como antes.
+   Para liberar a todos, só com o "pode liberar para todos" do José: trocar para true, publicar a Novidade pronta (dados/novidades.js) e mudar os ?v=. */
 const APOST_LIBERADA = false;
 const apostVisivel = () => APOST_LIBERADA || ehAdmin();
 const APOST_CARGO = { a: 'Analista (Área Judiciária)', t: 'Técnico (Área Administrativa)', at: 'Analista e Técnico' };
@@ -853,31 +856,6 @@ function cadernoAmostraHTML(k) {
 const cadernoDaRota = () => { const x = /^#\/apostilas\/caderno\/([at])$/.exec(location.hash); return x && amostraPronta(x[1]) ? x[1] : ''; };
 const naApostilas = h => /^#\/apostilas(\/|$)/.test(h || '');
 const querAvisar = () => APOST_LIBERADA && /^#\/apostilas\/avisar/.test(location.hash);
-function faixaApostFechada() { try { if (localStorage.getItem('cdc_faixa_apostilas')) return true; } catch (e) { } return !!S.faixaApost; }
-function faixaApostilas() {
-  if (!apostVisivel() || faixaApostFechada()) return '';
-  return `<aside class="faixa-apost" aria-label="Apostilas para o TRT 23"><div class="fa-txt"><b>Vem aí: apostilas para o TRT 23</b><span>Teoria, revisão e questões inéditas comentadas, para quem também gosta de estudar pelo material escrito.</span></div>
-    <a class="btn btn-peq" href="#/apostilas">Conheça as apostilas</a>
-    <button type="button" class="fn-fechar" data-acao="fechar-faixa-apost" aria-label="Fechar o aviso das apostilas" title="Fechar">✕</button></aside>`;
-}
-async function carregarFaixas() {   // já fechou em outro aparelho?
-  S.faixaApost = false; if (!apostVisivel()) return;
-  let local = null; try { local = localStorage.getItem('cdc_faixa_apostilas'); } catch (e) { }
-  if (local === 'conta') return;
-  if (local) return salvarFaixaConta();      // fechou antes de entrar: passa para a conta
-  try {
-    const d = await S.backend.lerDado('faixas'); S.faixaApost = !!(d && JSON.parse(d.v || '{}').apostilas);
-  } catch (e) { console.warn('faixas', e); }
-}
-function salvarFaixaConta() {
-  S.backend.salvarDado('faixas', JSON.stringify({ apostilas: 1 }), Date.now())
-    .then(() => { try { localStorage.setItem('cdc_faixa_apostilas', 'conta'); } catch (e) { } }).catch(e => console.warn('faixas', e));
-}
-function fecharFaixaApost() {
-  try { localStorage.setItem('cdc_faixa_apostilas', '1'); } catch (e) { }
-  S.faixaApost = true; $$('.faixa-apost').forEach(el => el.remove());
-  if (S.doc) salvarFaixaConta();
-}
 function apostilasHTML(avisar) {
   return `<div class="cabecalho-pagina"><div><h1>Apostilas para o <span class="marca">TRT 23</span></h1>
       <p class="apost-abertura">Estou preparando um material em PDF organizado pelo edital, para Analista (Área Judiciária) e Técnico (Área Administrativa). Cada matéria tem quatro volumes, um para cada momento do seu estudo.</p></div></div>
@@ -1036,7 +1014,6 @@ async function telaQuestoes(c, sub) {
       <span class="dica">${totalResp ? `você já resolveu ${num(totalResp)} questões diferentes!` : 'comece por um tópico que caiu na aula de hoje :)'}</span></div>
     ${faixaNovidade()}
     ${atalhosSite()}
-    ${faixaApostilas()}
     ${S.pratica ? `<div class="cartao cartao-ouro" style="margin-bottom:16px;display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:center">
         <div><b>${esc(S.pratica.titulo)}</b><div class="texto2 pequeno">Questão ${S.pratica.i + 1} de ${S.pratica.ids.length} · ${Object.keys(S.pratica.resp).length} respondidas</div></div>
         <div class="botoes"><button class="btn btn-ouro" data-acao="continuar-pratica">Continuar</button><button class="btn btn-texto" data-acao="descartar-pratica">Descartar</button></div></div>` : ''}
@@ -2824,7 +2801,6 @@ const ACOES = {
   },
   'tema': () => alternarTema(),
   'apost-avisar': () => ir('#/apostilas/avisar'),
-  'fechar-faixa-apost': () => fecharFaixaApost(),
   'fechar-novidade': () => { marcarNovidadeVista(); $$('.faixa-novidade').forEach(el => el.remove()); desenharMenu(); },
   'ms-limpar': (el) => { const ms = el.closest('[data-ms]'); $$('input', ms).forEach(i => { i.checked = false; }); ms.querySelector('input')?.dispatchEvent(new Event('change', { bubbles: true })); },
   'ms-ok': (el) => { el.closest('details').open = false; },
@@ -3116,7 +3092,7 @@ function telaLogin(aba = 'entrar') {
         <button class="${aba === 'criar' ? 'ativa' : ''}" data-aba="criar" role="tab">Criar conta</button></div>
       <form id="form-login" novalidate>${formLogin(aba)}</form>
       <div class="privacidade"><span>🔒</span><span>Seus dados são usados só para o login e para estatísticas de uso do site. No ranking aparece apenas o seu nome de usuário; o e-mail nunca é mostrado.${APOST_LIBERADA ? ' Avisos por e-mail, só para quem pedir.' : ''}${gaId() ? ' Com a sua permissão, o site conta visitas de forma anônima pelo Google Analytics.' : ''}</span></div>
-    </div>${querAvisar() ? '' : faixaApostilas()}</div>`;
+    </div></div>`;
   t.querySelectorAll('[data-aba]').forEach(b => b.onclick = () => telaLogin(b.dataset.aba));
   t.querySelector('[data-esqueci]')?.addEventListener('click', e => { e.preventDefault(); telaLogin('esqueci'); });
   t.querySelector('[data-voltar]')?.addEventListener('click', e => { e.preventDefault(); telaLogin('entrar'); });
@@ -3979,7 +3955,7 @@ setTimeout(avisoCookies, 600);
 /* ================================================================== INÍCIO */
 async function entrarNoApp() {
   if (await S.backend.bloqueado()) return telaBloqueado();
-  const avisos = Promise.all([carregarAvisos(), carregarFaixas()]);
+  const avisos = carregarAvisos();
   S.doc = await S.backend.carregarDoc();
   await avisos;
   if (!S.doc) return telaEscolherNome();
@@ -4073,7 +4049,7 @@ async function iniciar() {
   const cfg = window.FIREBASE_CONFIG || {};
   if (cfg.apiKey && cfg.projectId) {
     try {
-      const { criarBackendFirebase } = await import('./backend-firebase.js?v=20261222b');
+      const { criarBackendFirebase } = await import('./backend-firebase.js?v=20261223a');
       S.backend = criarBackendFirebase(cfg);
     } catch (e) {
       console.error('Falha ao iniciar o Firebase', e);
