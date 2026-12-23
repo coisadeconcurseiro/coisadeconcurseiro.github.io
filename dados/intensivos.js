@@ -8,7 +8,7 @@
      Liberado a todos em 23/12/2026 (ATU_LIBERADA no app.js; false = só o administrador vê).
      Para desfazer: tirar o código de "atualizando". Se o vídeo voltar com outro id, passar também o progresso do id antigo para o novo.
    quadros (nenhum em uso desde 23/12/2026; os 10 textos antigos estão em quadrosGuardados, que o site NÃO mostra): código -> [título, parágrafo, parágrafo...] = quadro "Atualização/Correção desta aula", abaixo do vídeo; a aula continua no ar. Liberado a todos em 23/12/2026 (QUADRO_LIBERADO no app.js; false = só o administrador vê). */
-window.INTENSIVO = {"atualizando":["DTRAB-A025","DTRAB-A026","DTRAB-A029","DTRAB-A039","DHUM-A009","DHUM-A043","DHUM-A045","DHUM-A046","DHUM-A047","PTRAB-A006","PTRAB-A030","LPORT-A003","RLM-A001","INFO-A004","PTRAB-A040","PTRAB-A043"],
+window.INTENSIVO = {"atualizando":["DTRAB-A025","DTRAB-A026","DTRAB-A029","DHUM-A043","DHUM-A045","DHUM-A046","DHUM-A047","PTRAB-A006","PTRAB-A030","LPORT-A003","RLM-A001","INFO-A004","PTRAB-A040","PTRAB-A043"],
 "quadrosGuardados":{
 "DTRAB-A029": [
 "Atualização desta aula",
