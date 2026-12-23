@@ -1659,7 +1659,8 @@ function questoesDaAula(m, a) { return B.questoes.filter(q => q.m === m && a.top
 function continuarHTML(l, vistas, rot) {
   let ult = -1; l.forEach((a, i) => { if (a.id && vistas[a.id]) ult = i; });
   if (ult < 0) return '';
-  const prox = l[ult + 1];
+  let pi = ult + 1; while (l[pi]?.atu) pi++;   // aula em atualização: pula para a seguinte
+  const prox = l[pi];
   if (!prox) {
     /* marcou a última: avisa as aulas que ficaram sem marcar no meio (as "Em produção" não contam) */
     const falta = l.map((a, i) => ({ a, i })).filter(x => x.a.id && x.a.lib !== false && !vistas[x.a.id]);
@@ -1669,7 +1670,7 @@ function continuarHTML(l, vistas, rot) {
     return `<div class="continuar-parou feito com-falta"><span>✓ Você já marcou a última aula desta matéria, mas <b>falta${falta.length === 1 ? '' : 'm'} ${falta.length} aula${falta.length === 1 ? '' : 's'} sem marcar${esc(quais)}</b>.</span>
       <button type="button" class="btn btn-ouro btn-peq" data-acao="ir-aula" data-i="${falta[0].i}">▶ Ir para a ${esc(rot(falta[0].a))}</button></div>`;
   }
-  return `<div class="continuar-parou"><button type="button" class="btn btn-ouro" data-acao="ir-aula" data-i="${ult + 1}">▶ Continuar de onde parou: ${esc(rot(prox))}</button></div>`;
+  return `<div class="continuar-parou"><button type="button" class="btn btn-ouro" data-acao="ir-aula" data-i="${pi}">▶ Continuar de onde parou: ${esc(rot(prox))}</button></div>`;
 }
 function barraProg(feitas, total) {
   const p = total ? Math.round(feitas * 100 / total) : 0;
@@ -1959,12 +1960,17 @@ function intMats(p, cg) { return ((intDados().cursos[p] || {})[cg] || []).map(x 
 function intSoAdmin(p, cg, s) {   // lista em conferência: só o administrador vê (dados/intensivos.js, soAdmin)
   const l = (((intDados().soAdmin || {})[p] || {})[cg] || {})[s]; return l && ehAdmin() ? l : null;
 }
+/* aula em atualização (23/12/2026): código na lista "atualizando" de dados/intensivos.js. A aula fica na lista, com o mesmo número e o mesmo
+   progresso, mas sem vídeo e com este aviso, em todos os cursos e no cronograma. Para desfazer: tirar o código daquela lista. */
+const AVISO_ATU = '<b>Aula em atualização.</b> Estamos corrigindo esta aula para trazer o conteúdo de acordo com a lei em vigor. Em breve ela volta. Enquanto isso, siga para a próxima.';
+const ATU_LIBERADA = false;   // false = só a conta de administrador vê o aviso (alunos e visitantes continuam com o vídeo); true = todos veem
+const intAtualizando = cod => (ATU_LIBERADA || ehAdmin()) && (intDados().atualizando || []).includes(cod);
 function intItens(p, cg, s) {
   const D = intDados(); let lin = ((D.cursos[p] || {})[cg] || []).find(x => x[0] === s); if (!lin) return [];
   const conf = intSoAdmin(p, cg, s); if (conf) lin = [s, ...conf];
   return lin.slice(1).map((c, i) => {
     const comp = c.endsWith('*'); const cod = comp ? c.slice(0, -1) : c; const a = D.aulas[cod] || [cod];
-    return { cod, tema: i + 1, titulo: a[0], id: a[1] || '', data: a[2] || '', hora: a[3] || '', dur: a[4] || '', comp, lib: intLiberado(a) };
+    return { cod, tema: i + 1, titulo: a[0], id: a[1] || '', data: a[2] || '', hora: a[3] || '', dur: a[4] || '', comp, atu: intAtualizando(cod), lib: !intAtualizando(cod) && intLiberado(a) };
   });
 }
 function intTodos(p, cg) {   // sem repetir a mesma aula (ex.: DHUM-A017 está em duas matérias)
@@ -2117,13 +2123,14 @@ function telaIntensivoMateria(c, pv, cg, k, disc, reta) {   // reta = prova da R
     ${continuarHTML(l, vistas, a => 'aula ' + a.tema)}
     <div class="lista-aulas lista-reta" data-int="${esc(pv.p + '|' + cg + '|' + k)}" style="--cor-reta:${cor}">${l.map(a => {
       const v = !!(a.id && vistas[a.id]);
-      return `<article class="aula-item ${v ? 'vista' : ''} ${a.lib ? '' : 'em-breve'}" data-aid="${a.lib ? a.id : 'x' + a.cod}" data-cod="${esc(a.cod)}">
+      return `<article class="aula-item ${v ? 'vista' : ''} ${a.lib ? '' : a.atu ? 'em-atualizacao' : 'em-breve'}" data-aid="${a.lib ? a.id : 'x' + a.cod}" data-cod="${esc(a.cod)}">
         <div class="aula-cab">
           <span class="aula-num">${String(a.tema).padStart(2, '0')}</span>
           <div class="aula-info"><b>${esc(a.titulo)}</b>${a.lib && a.dur || a.comp ? `<small>${a.lib && a.dur ? `<span class="aula-dur">⏱ ${esc(a.dur)}</span>` : ''}${a.comp ? '<span class="selo-comp">complemento</span>' : ''}</small>` : ''}</div>
           ${a.lib ? `<button type="button" class="aula-check ${v ? 'on' : ''}" data-acao="aula-assistida" data-aid="${a.id}" title="${v ? 'Desmarcar' : 'Marcar como assistida'}" aria-pressed="${v}">✓<span>${v ? 'Assistida' : 'Marcar assistida'}</span></button>`
+            : a.atu ? (v ? '<span class="aula-check on so-ver">✓<span>Assistida</span></span>' : '<span class="selo-breve selo-atu">🔄 Em atualização</span>')
             : `<span class="selo-breve selo-producao-aula">🛠️ Em produção</span>`}
-        </div>
+        </div>${a.atu ? `<p class="aviso-atu">${AVISO_ATU}</p>` : ''}
         ${a.lib ? `<div class="aula-botoes"><button type="button" class="btn btn-peq btn-ouro" data-acao="aula-ver" data-aid="${a.id}">▶ Assistir</button></div>` : ''}
         <div class="aula-player" hidden></div>
       </article>`;
@@ -2400,7 +2407,7 @@ function tarefasCrono(cfg) {
       for (const a of intItens(cur.p, cfg.cargo, k)) {
         if (vistos.has(a.cod) || !a.id || !cfg.aulas) continue; vistos.add(a.cod);
         const dm = durMinutos(a.dur); const dur = dm || 7;
-        lista.push({ k: `${cur.id}:${a.cod}`, m: k, titulo: a.titulo, aid: a.id, dur, durTxt: a.dur, est: !dm, comp: a.comp, data: a.data, hora: a.hora, ...(a.data ? { desde: a.data } : {}), nq: 0, ids: [], min: Math.ceil(dur / cfg.veloc) + 2 });
+        lista.push({ k: `${cur.id}:${a.cod}`, m: k, titulo: a.titulo, aid: a.id, dur, durTxt: a.dur, est: !dm, comp: a.comp, data: a.data, hora: a.hora, ...(a.data ? { desde: a.data } : {}), nq: 0, ids: [], min: Math.ceil(dur / cfg.veloc) + 2, ...(a.atu ? { atu: true } : {}) });
       }
     }
     if (lista.length) porMat[k] = lista;
@@ -2619,7 +2626,8 @@ function itemCronoHTML(aba, t, feitos, hora) {
   let acao = '';
   if (t.tipo === 'rev') acao = `<a class="btn btn-peq" href="#/raio-x">Abrir Raio-X</a>`;
   else {
-    if (t.aid) acao += cronoLib(t) ? `<button class="btn btn-peq btn-ouro" data-acao="crono-assistir" data-k="${esc(t.k)}">▶ Assistir</button>`
+    if (t.atu) acao += '<span class="selo-breve selo-atu">🔄 Em atualização</span>';
+    else if (t.aid) acao += cronoLib(t) ? `<button class="btn btn-peq btn-ouro" data-acao="crono-assistir" data-k="${esc(t.k)}">▶ Assistir</button>`
       : ehInt ? `<span class="selo-breve selo-producao-aula">🛠️ Em produção</span>` : `<span class="selo-breve">🔒 Sai no YouTube em ${esc(retaDia(t.data))}</span>`;
     if (t.nq) acao += `<button class="btn btn-peq ${t.aid ? '' : 'btn-ouro'}" data-acao="crono-resolver" data-k="${esc(t.k)}">✏️ Resolver ${t.nq} questões</button>`;
   }
@@ -2627,7 +2635,7 @@ function itemCronoHTML(aba, t, feitos, hora) {
     <button type="button" class="crono-ok" data-acao="crono-feito" data-k="${esc(t.k)}" aria-pressed="${ok}" title="${ok ? 'Desmarcar' : 'Marcar como feito'}">✓</button>
     <div class="crono-txt"><b>${esc(r.nome)}</b><small>${hora ? hora + ' · ' : ''}${esc(r.sub)} · ${fmtMin(t.min)}${t.comp ? ' · <span class="selo-comp">complemento</span>' : ''}</small></div>
     <div class="crono-acao">${acao}</div>
-    ${t.aid ? '<div class="aula-player" hidden></div>' : ''}</div>`;
+    ${t.atu ? `<p class="aviso-atu">${AVISO_ATU}</p>` : t.aid ? '<div class="aula-player" hidden></div>' : ''}</div>`;
 }
 function diaCronoHTML(aba, dia, feitos, destaque) {
   const cfg = lerCrono()[aba]?.cfg; const pausas = pausasNoDia(dia.itens, cfg);
@@ -2645,7 +2653,7 @@ function cronoPlanoHTML(aba, cr0) {
   const cr = { ...cr0, plano: planoDe(cr0) }; const cfg = cr.cfg; const feitos = feitosDe(cfg, cr.feitos); const hoje = hojeISO();
   const todos = Object.values(tarefasCrono(cfg)).flat();
   const nFeitos = todos.filter(t => feitos[t.k]).length;
-  const atrasados = cr.plano.filter(d => d.data < hoje).flatMap(d => d.itens).filter(t => !feitos[t.k] && t.tipo !== 'rev').length;
+  const atrasados = cr.plano.filter(d => d.data < hoje).flatMap(d => d.itens).filter(t => !feitos[t.k] && t.tipo !== 'rev' && !t.atu).length;
   const hojeDia = cr.plano.find(d => d.data === hoje);
   const prox = cr.plano.filter(d => d.data > hoje).slice(0, 6);
   const ultimo = cr.plano[cr.plano.length - 1];

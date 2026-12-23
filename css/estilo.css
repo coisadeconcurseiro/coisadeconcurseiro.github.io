@@ -1041,3 +1041,9 @@ section:has(#sim-reais:checked) .cartao-sim .comp-gerais { opacity: .4; }
 
 /* celular muito estreito: o botão da amostra cabe na tela */
 @media (max-width: 375px) { .amostra-pdf { grid-template-columns: minmax(0, 1fr); } .amostra-pdf .btn { font-size: 1rem; padding: .8em .6em; white-space: normal; } }
+
+/* aula em atualização (23/12/2026): aviso no lugar do vídeo, nos cursos e no cronograma */
+.aviso-atu { order: 5; grid-column: 1 / -1; margin: 8px 0 2px; padding: 10px 14px; border-left: 4px solid var(--ouro); border-radius: 10px; background: color-mix(in srgb, var(--ouro) 12%, var(--cartao)); font-size: .92rem; line-height: 1.5; }
+.selo-breve.selo-atu { color: var(--texto); border-color: var(--ouro); }
+.aula-check.so-ver { cursor: default; pointer-events: none; }
+@media (max-width: 600px) { .aula-item .aviso-atu { grid-row: 3; } }
