@@ -835,7 +835,7 @@ const amostrasProntas = () => amostraPronta('a') && amostraPronta('t');
 function amostraHTML() {
   if (!amostrasProntas() && !ehAdmin()) return '';
   return `<section class="apost-amostra"><h2>Conheça por dentro, de graça</h2>
-    <p>Veja a aula 1 completa de Direito do Trabalho, com teoria, revisão e questões comentadas.</p>
+    <p>Veja uma aula completa de Direito do Trabalho, sobre justa causa, com teoria, revisão e questões comentadas.</p>
     <div class="amostra-cartoes">${['a', 't'].map(k => { const x = APOST_AMOSTRA[k];
       return `<article class="cartao"><h3>${APOST_CARGO[k]}</h3>${amostraPronta(k) ? `<div class="amostra-botoes">
         <span class="amostra-pdf"><a class="btn btn-ouro" href="${esc(x.pdf)}" download data-amostra="${k}_pdf">⬇ Baixar amostra grátis (PDF)</a><small>${esc(x.tam)}</small></span>
@@ -861,7 +861,7 @@ function apostilasHTML(avisar) {
       <p class="apost-abertura">Estou preparando um material em PDF organizado pelo edital, para Analista (Área Judiciária) e Técnico (Área Administrativa). Cada matéria tem quatro volumes, um para cada momento do seu estudo.</p></div></div>
     ${amostraHTML()}
     <div class="apost-itens">${APOST_ITENS.map(([ic, t, d], i) => `<article class="cartao apost-item"><span class="apost-ic" aria-hidden="true">${ic}</span><div><h2>${i < 4 ? `${i + 1}. ` : ''}${t}</h2><p>${d}</p></div></article>`).join('')}</div>
-    <section class="cartao apost-final"><p>As apostilas serão vendidas à parte: curso completo, conhecimentos básicos, conhecimentos específicos, matéria avulsa ou só questões. As videoaulas e as questões do site seguem gratuitas e continuam recebendo novidades.</p></section>
+    <section class="cartao apost-final"><p>As apostilas completas estão em produção. Quer saber quando ficarem prontas? Deixe seu aviso aqui embaixo. As videoaulas e as questões do site seguem gratuitas.</p></section>
     <div id="apost-avisar">${avisar}</div>
     <p class="apost-vinculo">Material sem vínculo com o tribunal.</p>`;
 }
@@ -3081,7 +3081,7 @@ function telaLogin(aba = 'entrar') {
       </ul>
       <button type="button" class="btn-tutorial-login" data-acao="tutorial">▶ Veja como o site funciona <small>(5 min)</small></button>
       <span class="dica">estude comigo: teoria e questão, tudo aqui!</span>
-      <div class="rodape-login">${esc(SITE.aviso)} · <a href="${SITE.canal}" target="_blank" rel="noopener">${esc(SITE.canalNome)}</a></div>
+      <div class="rodape-login">${esc(APOST_LIBERADA ? SITE.aviso.replace(' e gratuita', '') : SITE.aviso)} · <a href="${SITE.canal}" target="_blank" rel="noopener">${esc(SITE.canalNome)}</a></div>
     </div>
     <div class="login-form"><div class="login-caixa">
       ${S.backend.modo === 'demo' ? '<div class="aviso-demo"><b>Modo demonstração.</b> O Firebase ainda não foi configurado: a conta fica só neste navegador.</div>' : ''}

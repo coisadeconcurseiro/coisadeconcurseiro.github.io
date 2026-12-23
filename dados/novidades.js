@@ -7,14 +7,13 @@
    quando o José disser "pode liberar para todos". O site não lê esta variável. */
 window.NOVIDADE_PRONTA = {
   id: "", data: "", hora: "",
-  t: "Apostilas em PDF para o TRT 23: baixe a amostra grátis",
+  t: "Vem aí: apostilas em PDF para o TRT 23",
   p: [
-    "Agora você pode conhecer por dentro as apostilas que estou preparando para o TRT 23, para Analista e Técnico.",
-    "A amostra traz uma aula completa de Direito do Trabalho, sobre justa causa, com teoria, revisão e questões comentadas. É gratuita, e você pode compartilhar.",
-    "As apostilas serão vendidas à parte. As videoaulas e as questões do site seguem gratuitas.",
-    "Está tudo no item Apostilas em PDF, no menu."
+    "Prefere estudar lendo? Estou preparando apostilas completas em PDF, para Analista e para Técnico.",
+    "Baixe a amostra grátis: uma aula completa sobre justa causa, com teoria, revisão e questões comentadas.",
+    "Dê uma olhada e me conte o que achou!"
   ],
-  b: ["Conhecer as apostilas", "#/apostilas"]
+  b: ["Ver a amostra grátis", "#/apostilas"]
 };
 window.NOVIDADES = [
   {
