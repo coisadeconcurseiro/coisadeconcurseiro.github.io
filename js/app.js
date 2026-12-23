@@ -862,8 +862,8 @@ function apostilasHTML(avisar) {
     ${amostraHTML()}
     <div id="apost-avisar">${avisar}</div>
     <section class="apost-porque"><h2>Por que criei estas apostilas</h2>
-      <p>O Coisa de Concurseiro começou com videoaulas e questões gratuitas. A ideia da apostila veio depois, e veio dos próprios alunos: muitos me pediram um material para ler no seu ritmo, imprimir e estudar sem depender da internet.</p>
-      <p>Levei o pedido a sério. Em vez de juntar resumos, estou preparando um material para você aprender, revisar e treinar. Por isso, cada matéria tem quatro volumes, um para cada momento do seu estudo:</p></section>
+      <p>O Coisa de Concurseiro é uma plataforma com videoaulas e questões gratuitas. A ideia da apostila veio dos próprios alunos: muitos me pediram um material para ler no seu ritmo, imprimir e estudar sem depender da internet.</p>
+      <p>Levei o pedido a sério. Em vez de juntar resumos, estou preparando um material completo, baseado no próprio edital, para você aprender, revisar e treinar. Por isso, cada matéria tem quatro volumes, um para cada momento do seu estudo:</p></section>
     <div class="apost-itens">${APOST_ITENS.map(([ic, t, d], i) => `<article class="cartao apost-item"><span class="apost-ic" aria-hidden="true">${ic}</span><div><h2>${i + 1}. ${t}</h2><p>${d}</p></div></article>`).join('')}</div>
     <p class="apost-final"><span>Gosta de vídeo? O curso está aqui.</span> <span>Prefere ler? A apostila é para você.</span> <span>Gosta dos dois? Melhor ainda.</span></p>
     <p class="apost-vinculo">Material sem vínculo com o tribunal.</p>`;
