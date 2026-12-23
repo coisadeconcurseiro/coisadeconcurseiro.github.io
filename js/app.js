@@ -1949,8 +1949,36 @@ function cartaoIntensivo(pv) {
       <span class="btn btn-peq btn-ouro">Abrir ▶</span></a>`;
 }
 function telaTrtsBrasil(c, partes) { return telaCursoCargo(c, TRTS_BRASIL, ...(partes || [])); }
+/* endereço de uma aula: #/intensivos/23/a/DTRAB/A072 (23/12/2026). Estes endereços estão nos botões e nos QR das apostilas (PDF): NÃO PODEM MUDAR.
+   Aula aproveitada de outra matéria: vale o código curto (.../GPES/A017), o completo (.../NLEG/DHUM-A042) ou a matéria de origem (.../DHUM/A042).
+   Devolve { s: matéria da lista em que a aula está, cod } ou null (código que não existe: abre a lista normal). */
+function acharAula(p, cg, s, codigo) {
+  const x = (String(codigo || '').toUpperCase().match(/^[A-Z0-9-]+/) || [''])[0]; if (!x || !INT_CARGO_NOME[cg]) return null;
+  s = String(s || '').toUpperCase();
+  const mats = intMats(p, cg), cods = m => intItens(p, cg, m).map(a => a.cod);
+  const aqui = mats.includes(s) ? cods(s) : [];
+  const na = cod => { const m = [s, ...mats].find(k => mats.includes(k) && cods(k).includes(cod)); return m ? { s: m, cod } : null; };
+  if (x.includes('-')) return na(x);
+  if (aqui.includes(s + '-' + x)) return { s, cod: s + '-' + x };
+  const curto = aqui.find(cod => cod.endsWith('-' + x)); if (curto) return { s, cod: curto };
+  return na(s + '-' + x);
+}
+function aulaDoEndereco(h) {
+  const [rota, a, b, d, e] = String(h || '').replace(/^#\/?/, '').split('/');
+  const [p, cg, s, cod] = rota === 'intensivos' ? [a, b, d, e] : rota === 'trtsbrasil' ? [TRTS_BRASIL.p, a, b, d] : [];
+  const r = cod ? acharAula(p, cg, s, cod) : null; return r && intItens(p, cg, r.s).find(x => x.cod === r.cod) || null;
+}
+/* leva a tela até a aula do endereço e deixa a aula em destaque */
+function irParaAula(c, cod) {
+  const el = c.querySelector(`.aula-item[data-cod="${cod}"]`); if (!el) return;
+  el.classList.add('aula-alvo');
+  const rolar = () => { if (el.isConnected) el.scrollIntoView({ block: 'center', behavior: 'instant' }); };
+  rolar();
+  const y = window.scrollY;   // quando as letras terminam de carregar, a página muda de altura: acerta de novo, se a pessoa não mexeu
+  document.fonts?.ready.then(() => { if (Math.abs(window.scrollY - y) < 5) rolar(); });
+}
 function telaIntensivos(c, partes) {
-  const [p, cg, s] = partes || [];
+  const [p, cg, s, cod] = partes || [];
   const pv = intProva(p);
   if (!pv) {   // escolher o tribunal
     c.innerHTML = `${faixaDemo()}
@@ -1962,12 +1990,14 @@ function telaIntensivos(c, partes) {
       ${rodape()}`;
     return topo();
   }
-  return telaCursoCargo(c, pv, cg, s);
+  return telaCursoCargo(c, pv, cg, s, cod);
 }
-function telaCursoCargo(c, pv, cg, s) {
+function telaCursoCargo(c, pv, cg, s, cod) {
   const base = intBase(pv);
   if (!intMats(pv.p, 'a').length && !intMats(pv.p, 't').length) { location.hash = pv.geral ? '#/questoes' : '#/intensivos'; return; }
   if (cg && !INT_CARGO_NOME[cg]) { location.hash = base; return; }
+  const alvo = cod ? acharAula(pv.p, cg, s, cod) : null;
+  if (alvo) { telaIntensivoMateria(c, pv, cg, alvo.s); return irParaAula(c, alvo.cod); }
   if (cg && s && intMats(pv.p, cg).includes(s)) return telaIntensivoMateria(c, pv, cg, s);
   if (cg) { try { localStorage.setItem(pv.geral ? 'cdc_br_cargo' : 'cdc_int_cargo', cg); } catch (e) { } }
   const salvo = cg || intCargoSalvo(pv);
@@ -2052,7 +2082,7 @@ function telaIntensivoMateria(c, pv, cg, k, disc, reta) {   // reta = prova da R
     ${continuarHTML(l, vistas, a => 'aula ' + a.tema)}
     <div class="lista-aulas lista-reta" data-int="${esc(pv.p + '|' + cg + '|' + k)}" style="--cor-reta:${cor}">${l.map(a => {
       const v = !!(a.id && vistas[a.id]);
-      return `<article class="aula-item ${v ? 'vista' : ''} ${a.lib ? '' : 'em-breve'}" data-aid="${a.lib ? a.id : 'x' + a.cod}">
+      return `<article class="aula-item ${v ? 'vista' : ''} ${a.lib ? '' : 'em-breve'}" data-aid="${a.lib ? a.id : 'x' + a.cod}" data-cod="${esc(a.cod)}">
         <div class="aula-cab">
           <span class="aula-num">${String(a.tema).padStart(2, '0')}</span>
           <div class="aula-info"><b>${esc(a.titulo)}</b>${a.lib && a.dur || a.comp ? `<small>${a.lib && a.dur ? `<span class="aula-dur">⏱ ${esc(a.dur)}</span>` : ''}${a.comp ? '<span class="selo-comp">complemento</span>' : ''}</small>` : ''}</div>
@@ -3076,6 +3106,7 @@ function telaLogin(aba = 'entrar') {
       ${S.backend.modo === 'demo' ? '<div class="aviso-demo"><b>Modo demonstração.</b> O Firebase ainda não foi configurado: a conta fica só neste navegador.</div>' : ''}
       ${bvApp ? '<div class="aviso-app"><b>Bem-vindo ao app Coisa de Concurseiro!</b> Crie sua conta gratuita para começar. Já tem conta? Toque em <b>Entrar</b>.</div>' : ''}
       ${querAvisar() ? '<div class="aviso-app"><b>Quer ser avisado das apostilas?</b> Crie sua conta gratuita. Já tem conta? Toque em <b>Entrar</b>. Depois você volta para a página das apostilas.</div>' : ''}
+      ${aulaDoEndereco(location.hash) ? `<div class="aviso-app"><b>Aula: ${esc(aulaDoEndereco(location.hash).titulo)}</b><br>Entre na sua conta ou crie uma, é grátis. Depois você vai direto para esta aula.</div>` : ''}
       <div class="abas" role="tablist">
         <button class="${aba === 'entrar' ? 'ativa' : ''}" data-aba="entrar" role="tab">Entrar</button>
         <button class="${aba === 'criar' ? 'ativa' : ''}" data-aba="criar" role="tab">Criar conta</button></div>
@@ -3965,6 +3996,7 @@ async function entrarNoApp() {
 }
 function boasVindasTutorial() {          // só na primeira entrada de uma conta criada neste navegador
   if (apostVisivel() && naApostilas(location.hash)) return;   // veio pelas apostilas: o convite do tutorial fica para a próxima entrada
+  if (aulaDoEndereco(location.hash)) return;   // veio pelo link ou pelo QR de uma aula: idem
   let novo = false; try { novo = localStorage.getItem('cdc_tutorial_novo') === '1'; localStorage.removeItem('cdc_tutorial_novo'); } catch (e) { }
   if (!novo) return;
   setTimeout(async () => {
