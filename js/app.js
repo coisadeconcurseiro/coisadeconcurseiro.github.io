@@ -4019,8 +4019,13 @@ async function entrarNoApp() {
   ['pc', 'pe', 'ciclo'].forEach(k => { S.doc[k] = S.doc[k] || {}; MATS.forEach(m => { S.doc[k][m] = S.doc[k][m] || (k === 'ciclo' ? [] : {}); }); });
   S.ultimaGravacao = Date.now();
   if (abertoComoApp()) { try { localStorage.setItem('cdc_conta_no_app', '1'); } catch (e) { } contarInstalacaoApp(); }
+  /* veio da tela de entrada (criou a conta ou entrou): começa no alto da página, e não na altura em que estava o formulário.
+     Quem só atualizou a página (F5) não passa por aqui; o link direto de uma aula rola até ela depois, em irParaAula */
+  const veioDaEntrada = !$('#tela-login').hidden;
+  if (veioDaEntrada) document.activeElement?.blur();
   $('#tela-login').hidden = true; $('#tela-login').innerHTML = '';
   $('#layout').hidden = false;
+  if (veioDaEntrada) window.scrollTo({ top: 0, behavior: 'instant' });
   if (!location.hash || location.hash === '#') location.hash = '#/questoes';
   render();
   iniciarPresenca();
