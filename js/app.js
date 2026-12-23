@@ -1962,7 +1962,7 @@ function intSoAdmin(p, cg, s) {   // lista em conferência: só o administrador 
 }
 /* aula em atualização (23/12/2026): código na lista "atualizando" de dados/intensivos.js. A aula fica na lista, com o mesmo número e o mesmo
    progresso, mas sem vídeo e com este aviso, em todos os cursos e no cronograma. Para desfazer: tirar o código daquela lista. */
-const AVISO_ATU = '<b>Aula em atualização.</b> Estamos corrigindo esta aula para trazer o conteúdo de acordo com a lei em vigor. Ela volta assim que a nova versão estiver pronta. Enquanto isso, siga para a próxima.';
+const AVISO_ATU = '<b>Aula em atualização.</b> Esta aula está sendo regravada. Ela volta assim que a nova versão estiver pronta. Enquanto isso, siga para a próxima.';
 const ATU_LIBERADA = true;   // false = só a conta de administrador vê o aviso (alunos e visitantes continuam com o vídeo); true = todos veem
 const intAtualizando = cod => (ATU_LIBERADA || ehAdmin()) && (intDados().atualizando || []).includes(cod);
 /* quadro de atualização ou correção (23/12/2026): a aula continua no ar, com o vídeo; o quadro fica sempre visível logo abaixo.
