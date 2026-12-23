@@ -9,9 +9,9 @@ window.NOVIDADE_PRONTA = {
   id: "", data: "", hora: "",
   t: "Vem aí: apostilas em PDF para o TRT 23",
   p: [
-    "Prefere estudar lendo? Estou preparando apostilas completas em PDF, para Analista e para Técnico.",
+    "Muitos alunos me pediram, e estou preparando: apostilas em PDF para quem prefere estudar lendo, para Analista e para Técnico.",
     "Baixe a amostra grátis: uma aula completa sobre justa causa, com teoria, revisão e questões comentadas.",
-    "Dê uma olhada e me conte o que achou!"
+    "O curso em vídeo e as questões do site seguem gratuitos e continuam recebendo novidades."
   ],
   b: ["Ver a amostra grátis", "#/apostilas"]
 };

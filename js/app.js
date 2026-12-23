@@ -834,7 +834,8 @@ function amostraHTML() {
   return `<section class="apost-amostra"><h2>Conheça por dentro: baixe sua amostra grátis</h2>
     <p>Veja uma aula completa de Direito do Trabalho, sobre justa causa, com teoria, revisão e questões comentadas.</p>
     <div class="amostra-cartoes">${['a', 't'].map(k => { const x = APOST_AMOSTRA[k];
-      return `<article class="cartao"><h3>${APOST_CARGO[k]}</h3>${amostraPronta(k) ? `<div class="amostra-pdf"><a class="btn btn-ouro" href="${esc(x.pdf)}" download data-amostra="${k}_pdf">⬇ Baixar amostra grátis (PDF)</a><small>${esc(x.tam)}</small></div>` : '<span class="selo-breve selo-producao-aula">🛠️ Em preparação</span>'}</article>`; }).join('')}</div></section>`;
+      return `<article class="cartao"><h3>${APOST_CARGO[k]}</h3>${amostraPronta(k) ? `<div class="amostra-pdf"><a class="btn btn-ouro" href="${esc(x.pdf)}" download data-amostra="${k}_pdf">⬇ Baixar amostra grátis (PDF)</a><small>${esc(x.tam)}</small></div>` : '<span class="selo-breve selo-producao-aula">🛠️ Em preparação</span>'}</article>`; }).join('')}</div>
+    <p class="amostra-compartilhar">Gostou? Pode compartilhar com os amigos.</p></section>`;
 }
 /* o aviso fica num lugar só (#apost-avisar), logo abaixo da amostra: convite dourado, formulário ou linha discreta de quem já está na lista */
 function chamadaAvisoHTML() {
@@ -852,12 +853,15 @@ document.addEventListener('click', e => { const a = e.target.closest('[data-amos
 const naApostilas = h => /^#\/apostilas(\/|$)/.test(h || '');
 const querAvisar = () => APOST_LIBERADA && /^#\/apostilas\/avisar/.test(location.hash);
 function apostilasHTML(avisar) {
-  return `<div class="cabecalho-pagina"><div><h1>Apostilas para o <span class="marca">TRT 23</span></h1>
-      <p class="apost-abertura">Estou preparando um material em PDF organizado pelo edital, para Analista (Área Judiciária) e Técnico (Área Administrativa). Cada matéria tem quatro volumes, um para cada momento do seu estudo.</p></div></div>
+  return `<div class="cabecalho-pagina"><div><h1>Apostilas em PDF para o <span class="marca">TRT&nbsp;23</span></h1>
+      <p class="apost-abertura">Muitos alunos me pediram uma apostila, porque preferem estudar lendo. Por isso, estou preparando este material em PDF, organizado pelo edital, para Analista (Área Judiciária) e Técnico (Área Administrativa).</p></div></div>
     ${amostraHTML()}
     <div id="apost-avisar">${avisar}</div>
+    <p class="apost-volumes">Cada matéria tem quatro volumes, um para cada momento do seu estudo.</p>
     <div class="apost-itens">${APOST_ITENS.map(([ic, t, d], i) => `<article class="cartao apost-item"><span class="apost-ic" aria-hidden="true">${ic}</span><div><h2>${i + 1}. ${t}</h2><p>${d}</p></div></article>`).join('')}</div>
-    <section class="cartao apost-final"><p>As apostilas completas estão em produção. As videoaulas e as questões do site seguem gratuitas.</p></section>
+    <section class="cartao apost-final"><h2>Você escolhe como estudar</h2>
+      <p><b>Em vídeo:</b> o curso do site segue o edital, é gratuito e continua recebendo aulas novas.</p>
+      <p><b>Em PDF:</b> a apostila é uma opção a mais, para quem gosta de ler, marcar e imprimir. As apostilas completas estão em produção.</p></section>
     <p class="apost-vinculo">Material sem vínculo com o tribunal.</p>`;
 }
 /* sem login: a mesma página, sem o menu */

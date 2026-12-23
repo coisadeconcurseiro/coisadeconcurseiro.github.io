@@ -990,6 +990,10 @@ section:has(#sim-reais:checked) .cartao-sim .comp-gerais { opacity: .4; }
 .apost-item { display: flex; gap: 14px; align-items: flex-start; }
 .apost-item h2 { font-size: 1.12rem; margin: 2px 0 6px; color: var(--ouro-claro); }
 .apost-item p, .apost-final p { margin: 0; }
+.apost-final h2 { margin: 0 0 8px; }
+.apost-final p + p { margin-top: 8px; }
+.apost-amostra > .amostra-compartilhar { margin: 10px 0 0; color: var(--texto2); font-size: .92rem; text-align: center; }
+.apost-volumes { margin: 0 0 12px; }
 .apost-ic { font-size: 1.6rem; line-height: 1.2; flex: none; }
 #apost-avisar { margin: 0 0 26px; min-height: 44px; scroll-margin-top: 80px; }
 .apost-vinculo { margin: 18px 0 0; color: var(--texto2); font-size: .9rem; }
