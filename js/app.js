@@ -1962,9 +1962,16 @@ function intSoAdmin(p, cg, s) {   // lista em conferência: só o administrador 
 }
 /* aula em atualização (23/12/2026): código na lista "atualizando" de dados/intensivos.js. A aula fica na lista, com o mesmo número e o mesmo
    progresso, mas sem vídeo e com este aviso, em todos os cursos e no cronograma. Para desfazer: tirar o código daquela lista. */
-const AVISO_ATU = '<b>Aula em atualização.</b> Estamos corrigindo esta aula para trazer o conteúdo de acordo com a lei em vigor. Em breve ela volta. Enquanto isso, siga para a próxima.';
+const AVISO_ATU = '<b>Aula em atualização.</b> Estamos corrigindo esta aula para trazer o conteúdo de acordo com a lei em vigor. Ela volta assim que a nova versão estiver pronta. Enquanto isso, siga para a próxima.';
 const ATU_LIBERADA = false;   // false = só a conta de administrador vê o aviso (alunos e visitantes continuam com o vídeo); true = todos veem
 const intAtualizando = cod => (ATU_LIBERADA || ehAdmin()) && (intDados().atualizando || []).includes(cod);
+/* quadro de atualização ou correção (23/12/2026): a aula continua no ar, com o vídeo; o quadro fica sempre visível logo abaixo.
+   Textos em "quadros" de dados/intensivos.js, pelo código da aula. Aula ainda sem vídeo: só o administrador vê o quadro, mesmo depois de liberado. */
+const QUADRO_LIBERADO = false;   // false = só a conta de administrador vê os quadros; true = todos veem
+function quadroAula(cod, lib) {
+  const q = (intDados().quadros || {})[cod]; if (!q || !(ehAdmin() || (QUADRO_LIBERADO && lib))) return '';
+  return `<div class="quadro-aula" role="note"><b>${esc(q[0])}</b>${q.slice(1).map(x => `<p>${esc(x)}</p>`).join('')}</div>`;
+}
 function intItens(p, cg, s) {
   const D = intDados(); let lin = ((D.cursos[p] || {})[cg] || []).find(x => x[0] === s); if (!lin) return [];
   const conf = intSoAdmin(p, cg, s); if (conf) lin = [s, ...conf];
@@ -2132,7 +2139,7 @@ function telaIntensivoMateria(c, pv, cg, k, disc, reta) {   // reta = prova da R
             : `<span class="selo-breve selo-producao-aula">🛠️ Em produção</span>`}
         </div>${a.atu ? `<p class="aviso-atu">${AVISO_ATU}</p>` : ''}
         ${a.lib ? `<div class="aula-botoes"><button type="button" class="btn btn-peq btn-ouro" data-acao="aula-ver" data-aid="${a.id}">▶ Assistir</button></div>` : ''}
-        <div class="aula-player" hidden></div>
+        <div class="aula-player" hidden></div>${quadroAula(a.cod, a.lib)}
       </article>`;
     }).join('')}</div>
     ${rodape()}`;
@@ -2635,7 +2642,7 @@ function itemCronoHTML(aba, t, feitos, hora) {
     <button type="button" class="crono-ok" data-acao="crono-feito" data-k="${esc(t.k)}" aria-pressed="${ok}" title="${ok ? 'Desmarcar' : 'Marcar como feito'}">✓</button>
     <div class="crono-txt"><b>${esc(r.nome)}</b><small>${hora ? hora + ' · ' : ''}${esc(r.sub)} · ${fmtMin(t.min)}${t.comp ? ' · <span class="selo-comp">complemento</span>' : ''}</small></div>
     <div class="crono-acao">${acao}</div>
-    ${t.atu ? `<p class="aviso-atu">${AVISO_ATU}</p>` : t.aid ? '<div class="aula-player" hidden></div>' : ''}</div>`;
+    ${t.atu ? `<p class="aviso-atu">${AVISO_ATU}</p>` : t.aid ? '<div class="aula-player" hidden></div>' : ''}${ehInt ? quadroAula(t.k.split(':')[1], cronoLib(t)) : ''}</div>`;
 }
 function diaCronoHTML(aba, dia, feitos, destaque) {
   const cfg = lerCrono()[aba]?.cfg; const pausas = pausasNoDia(dia.itens, cfg);
