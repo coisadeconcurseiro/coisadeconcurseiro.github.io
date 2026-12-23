@@ -26,6 +26,8 @@ rules_version = '2';
 //    (vezes que deu play e segundos assistidos por dia e por vídeo); só o ADMIN lê (painel).
 //  • App instalado (appinst/{uid}, 17/12/2026): cada aluno grava uma vez por onde instalou o app
 //    (botão do site ou link #/instalar); só o ADMIN lê (painel).
+//  • Avisos das apostilas (avisoapostilas/{uid}, 22/12/2026): o aluno pede, muda ou cancela só o próprio aviso;
+//    só o ADMIN vê a lista (painel). Não guarda e-mail.
 //  • 7ª matéria (ADMPUB, Técnico – Área Administrativa, 02/11/2026), 8ª a 10ª
 //    (NLEG, DHUM e DPCD, Conhecimentos Gerais, 15/11/2026) e 11ª a 13ª (LPORT, MATRL e INFO,
 //    Conhecimentos Gerais, 16/12/2026): são opcionais nos documentos, para que as contas
@@ -153,7 +155,7 @@ service cloud.firestore {
       match /dados/{id} {
         allow read, delete: if dono(uid) || isAdmin();
         allow create, update: if dono(uid) && !bloqueado()
-          && id in ['cronograma', 'assistidas', 'simulado']
+          && id in ['cronograma', 'assistidas', 'simulado', 'faixas']
           && request.resource.data.keys().hasOnly(['v', 'em'])
           && request.resource.data.v is string && request.resource.data.v.size() <= 300000
           && request.resource.data.em is number;
@@ -311,6 +313,20 @@ service cloud.firestore {
         && request.resource.data.plat in ['android', 'iphone', 'outro']
         && request.resource.data.em == request.time;
       allow update: if false;
+      allow delete: if dono(uid) || isAdmin();
+    }
+
+    // ---------------------------------------------------------------- avisos das apostilas (22/12/2026)
+    // Um documento por aluno que pediu: { u, cargo: 'a' | 't' | 'at', aceite: true, em }. Cancelar = apagar.
+    match /avisoapostilas/{uid} {
+      allow get: if dono(uid) || isAdmin();
+      allow list: if isAdmin();
+      allow create, update: if dono(uid) && !bloqueado()
+        && request.resource.data.keys().hasOnly(['u', 'cargo', 'aceite', 'em'])
+        && request.resource.data.u is string && request.resource.data.u.size() <= 20
+        && request.resource.data.cargo in ['a', 't', 'at']
+        && request.resource.data.aceite == true
+        && request.resource.data.em == request.time;
       allow delete: if dono(uid) || isAdmin();
     }
 

@@ -192,6 +192,17 @@ export function criarBackendFirebase(config) {
       const s = await getDocs(collection(db, 'appinst'));
       return s.docs.map(x => { const v = x.data(); return { uid: x.id, u: v.u || '', origem: v.origem, plat: v.plat, em: ms(v.em) }; });
     },
+    /* ---------------- avisos das apostilas: avisoapostilas/{uid} = { u, cargo: 'a'|'t'|'at', aceite: true, em } ---------------- */
+    async lerAvisoApost() {
+      const s = await getDoc(doc(db, 'avisoapostilas', atual.uid)); if (!s.exists()) return null;
+      const v = s.data(); return { cargo: v.cargo, em: ms(v.em) };
+    },
+    async salvarAvisoApost(u, cargo) { await setDoc(doc(db, 'avisoapostilas', atual.uid), { u, cargo, aceite: true, em: serverTimestamp() }); },
+    async cancelarAvisoApost() { await deleteDoc(doc(db, 'avisoapostilas', atual.uid)); },
+    async admAvisosApost() {
+      const s = await getDocs(collection(db, 'avisoapostilas'));
+      return s.docs.map(x => { const v = x.data(); return { uid: x.id, u: v.u || '', cargo: v.cargo, em: ms(v.em) }; });
+    },
     /* ---------------- mensagens (Fale comigo) ---------------- */
     async enviarMensagem({ u, tipo, texto, qid }) {
       await addDoc(collection(db, 'mensagens'), { uid: atual.uid, u, tipo, texto, qid: qid || null, criadoEm: serverTimestamp(), lida: false, resposta: null, respondidaEm: null, vista: false });
@@ -234,6 +245,7 @@ export function criarBackendFirebase(config) {
       const [cads, sims, dads] = await Promise.all([getDocs(collection(db, 'users', uid, 'cadernos')), getDocs(collection(db, 'users', uid, 'simulados')), getDocs(collection(db, 'users', uid, 'dados')).catch(() => ({ docs: [] }))]);
       await Promise.all([...cads.docs, ...sims.docs, ...dads.docs].map(d => deleteDoc(d.ref)));
       try { await deleteDoc(doc(db, 'videos', uid)); } catch (e) { }
+      try { await deleteDoc(doc(db, 'avisoapostilas', uid)); } catch (e) { }
       const b = writeBatch(db);
       b.delete(doc(db, 'ranking', uid)); b.delete(doc(db, 'presenca', uid)); b.delete(doc(db, 'users', uid));
       if (username) b.delete(doc(db, 'usernames', username.toLowerCase()));
@@ -256,6 +268,8 @@ export function criarBackendFirebase(config) {
       await deleteDoc(ref.rank());
       try { await deleteDoc(doc(db, 'presenca', atual.uid)); } catch (e) { }
       try { await deleteDoc(doc(db, 'videos', atual.uid)); } catch (e) { }
+      try { await deleteDoc(doc(db, 'avisoapostilas', atual.uid)); } catch (e) { }
+      for (const k of ['cronograma', 'assistidas', 'simulado', 'faixas']) { try { await deleteDoc(doc(db, 'users', atual.uid, 'dados', k)); } catch (e) { } }
       if (perfil.exists()) await deleteDoc(ref.nome(perfil.data().username));
       await deleteDoc(ref.user());
       await deleteUser(u);

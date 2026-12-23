@@ -1,7 +1,7 @@
 /* =====================================================================
    Coisa de Concurseiro · Questões — aplicativo
    ===================================================================== */
-import { criarBackendLocal } from './backend-local.js?v=20261217a';
+import { criarBackendLocal } from './backend-local.js?v=20261222a';
 
 const B = window.BANCO;
 const SITE = window.SITE;
@@ -801,9 +801,134 @@ function telaNovidades(c) {
   topo();
 }
 
+/* ------------------------------------------------------------------ apostilas do TRT-23 (22/12/2026)
+   Faixa discreta (tela inicial e tela de entrada) + página #/apostilas (abre com ou sem login) + "Quero ser avisado" (#/apostilas/avisar).
+   Aviso: avisoapostilas/{uid} = { u, cargo: 'a' | 't' | 'at', aceite: true, em }. Cancelar apaga o registro. O e-mail não é copiado: fica só no Firebase Authentication.
+   Quem fecha a faixa não a vê mais: fica no aparelho (cdc_faixa_apostilas) e na conta (users/{uid}/dados/faixas).
+   Não informar preço nem data; não usar brasão nem marca do tribunal ou da banca.
+   APOST_LIBERADA = false: só o administrador vê (faixa, página, pedido de aviso, texto de privacidade), e a tela de entrada fica como antes.
+   Para liberar a todos, só com o "pode liberar para todos" do José: trocar para true e mudar o ?v= do app.js. */
+const APOST_LIBERADA = false;
+const apostVisivel = () => APOST_LIBERADA || ehAdmin();
+const APOST_CARGO = { a: 'Analista (Área Judiciária)', t: 'Técnico (Área Administrativa)', at: 'Analista e Técnico' };
+const APOST_ACEITE = 'Aceito receber avisos por e-mail sobre as apostilas do Coisa de Concurseiro. Posso cancelar quando quiser.';
+const APOST_ITENS = [
+  ['📘', 'Curso do edital', 'A teoria explicada em linguagem simples, com exemplos do dia a dia, pegadinhas, o que decorar e o que diz a lei.'],
+  ['⏱️', 'Reta final', 'Só os temas principais, para quando o tempo está curto.'],
+  ['🔁', 'Revisão rápida', 'Uma página por aula, feita para imprimir e revisar.'],
+  ['✍️', 'Questões', 'Inéditas, com folha de respostas para imprimir e gabarito geral. Todas as alternativas são comentadas, com o porquê e o fundamento.'],
+  ['💻', 'E mais: Caderno interativo', 'Acompanha as questões. Você responde no navegador, vê os comentários, marca suas dúvidas, e o gabarito se preenche sozinho.']
+];
+const naApostilas = h => /^#\/apostilas(\/|$)/.test(h || '');
+const querAvisar = () => APOST_LIBERADA && /^#\/apostilas\/avisar/.test(location.hash);
+function faixaApostFechada() { try { if (localStorage.getItem('cdc_faixa_apostilas')) return true; } catch (e) { } return !!S.faixaApost; }
+function faixaApostilas() {
+  if (!apostVisivel() || faixaApostFechada()) return '';
+  return `<aside class="faixa-apost" aria-label="Apostilas para o TRT 23"><div class="fa-txt"><b>Vem aí: apostilas para o TRT 23</b><span>Teoria, revisão e questões inéditas comentadas, para quem também gosta de estudar pelo material escrito.</span></div>
+    <a class="btn btn-peq" href="#/apostilas">Conheça as apostilas</a>
+    <button type="button" class="fn-fechar" data-acao="fechar-faixa-apost" aria-label="Fechar o aviso das apostilas" title="Fechar">✕</button></aside>`;
+}
+async function carregarFaixas() {   // já fechou em outro aparelho?
+  S.faixaApost = false; if (!apostVisivel()) return;
+  let local = null; try { local = localStorage.getItem('cdc_faixa_apostilas'); } catch (e) { }
+  if (local === 'conta') return;
+  if (local) return salvarFaixaConta();      // fechou antes de entrar: passa para a conta
+  try {
+    const d = await S.backend.lerDado('faixas'); S.faixaApost = !!(d && JSON.parse(d.v || '{}').apostilas);
+  } catch (e) { console.warn('faixas', e); }
+}
+function salvarFaixaConta() {
+  S.backend.salvarDado('faixas', JSON.stringify({ apostilas: 1 }), Date.now())
+    .then(() => { try { localStorage.setItem('cdc_faixa_apostilas', 'conta'); } catch (e) { } }).catch(e => console.warn('faixas', e));
+}
+function fecharFaixaApost() {
+  try { localStorage.setItem('cdc_faixa_apostilas', '1'); } catch (e) { }
+  S.faixaApost = true; $$('.faixa-apost').forEach(el => el.remove());
+  if (S.doc) salvarFaixaConta();
+}
+function apostilasHTML(avisar) {
+  return `<div class="cabecalho-pagina"><div><h1>Apostilas para o <span class="marca">TRT 23</span></h1>
+      <p class="apost-abertura">Estou preparando um material em PDF organizado pelo edital, para Analista (Área Judiciária) e Técnico (Área Administrativa). Cada matéria tem quatro volumes, um para cada momento do seu estudo.</p></div></div>
+    <div class="apost-itens">${APOST_ITENS.map(([ic, t, d], i) => `<article class="cartao apost-item"><span class="apost-ic" aria-hidden="true">${ic}</span><div><h2>${i < 4 ? `${i + 1}. ` : ''}${t}</h2><p>${d}</p></div></article>`).join('')}</div>
+    <section class="cartao apost-final"><p>As apostilas serão vendidas à parte: curso completo, conhecimentos básicos, conhecimentos específicos, matéria avulsa ou só questões. As videoaulas e as questões do site seguem gratuitas e continuam recebendo novidades.</p></section>
+    <div id="apost-avisar">${avisar}</div>
+    <p class="apost-vinculo">Material sem vínculo com o tribunal.</p>`;
+}
+const botaoAvisar = () => `<a class="btn btn-ouro apost-btn" href="#/apostilas/avisar">🔔 Quero ser avisado</a>`;
+/* sem login: a mesma página, sem o menu */
+function telaApostilasPublica() {
+  gaPagina('/apostilas');
+  const t = $('#tela-login'); t.hidden = false; $('#layout').hidden = true;
+  t.innerHTML = `<div class="apost-publica"><header class="apost-topo"><a class="wordmark" href="#/"><img src="img/logo-192.png" width="52" height="52" alt="Logotipo Coisa de Concurseiro"><span><span class="coisa">COISA DE</span><span class="concurseiro">Concurseiro</span></span></a>
+      <a class="btn btn-peq" href="#/">Entrar no site</a></header>
+    ${apostilasHTML(botaoAvisar())}${rodape(true)}</div>`;
+  window.scrollTo(0, 0);
+}
+function avisoFormHTML(reg) {
+  return `<section class="cartao cartao-ouro apost-form"><h2>${reg ? 'Mudar o cargo' : 'Quero ser avisado'}</h2>
+    <form id="form-apost" novalidate>
+      <fieldset><legend>Qual é o seu cargo?</legend>${Object.entries({ a: APOST_CARGO.a, t: APOST_CARGO.t, at: 'Os dois' }).map(([k, v]) => `<label class="chk"><input type="radio" name="cargo" value="${k}" ${reg?.cargo === k ? 'checked' : ''}><span>${v}</span></label>`).join('')}</fieldset>
+      <label class="chk apost-aceite"><input type="checkbox" name="aceite"><span>${APOST_ACEITE}</span></label>
+      <p class="texto2 pequeno">Os avisos vão para o e-mail da sua conta: <b>${esc(S.user.email)}</b></p>
+      <div class="erro-form" id="erro-apost" role="alert"></div>
+      <div class="botoes"><button class="btn btn-ouro" type="submit">Confirmar</button>${reg ? '<button type="button" class="btn btn-texto" data-apost-voltar>Voltar</button>' : ''}</div>
+    </form></section>`;
+}
+function avisoFeitoHTML(reg) {
+  return `<section class="cartao cartao-ouro apost-form"><h2>✓ Você está na lista de avisos</h2>
+    <p>Cargo: <b>${APOST_CARGO[reg.cargo] || ''}</b><br>Desde: <b>${fmtData(reg.em)}</b><br>E-mail: <b>${esc(S.user.email)}</b></p>
+    <div class="botoes"><button type="button" class="btn" data-apost-mudar>Mudar o cargo</button><button type="button" class="btn btn-perigo" data-apost-cancelar>Cancelar os avisos</button></div></section>`;
+}
+async function telaApostilas(c, partes) {
+  if (!apostVisivel()) { location.hash = '#/questoes'; return; }
+  const abrir = partes[0] === 'avisar';
+  c.innerHTML = `${faixaDemo()}<p class="voltar-aulas"><a href="#/questoes">← Página inicial</a></p>${apostilasHTML('<div class="texto2">Carregando…</div>')}${rodape(true)}`;
+  topo();
+  const cx = $('#apost-avisar', c); let reg = null, falhou = false;
+  try { reg = await S.backend.lerAvisoApost(); } catch (e) { console.warn('apostilas', e); falhou = true; }
+  if (!cx.isConnected) return;
+  const erro = e => /permission/i.test(e?.code || '') ? 'Não foi possível gravar agora. Tente de novo mais tarde.' : msgErro(e);
+  const mostrar = (modo, foco) => {
+    cx.innerHTML = modo === 'feito' ? avisoFeitoHTML(reg) : modo === 'form' ? avisoFormHTML(reg) : botaoAvisar();
+    if (foco) cx.scrollIntoView({ block: 'center' });
+    const f = $('#form-apost', cx);
+    if (f) f.onsubmit = async ev => {
+      ev.preventDefault(); const er = $('#erro-apost', cx); er.textContent = '';
+      const cargo = f.elements.cargo.value;
+      if (!cargo) { er.textContent = 'Escolha o cargo.'; return; }
+      if (!f.elements.aceite.checked) { er.textContent = 'Para receber os avisos, marque a caixa de aceite.'; return; }
+      const b = $('button[type=submit]', f); b.disabled = true;
+      try {
+        await S.backend.salvarAvisoApost(S.doc.username, cargo); reg = { cargo, em: Date.now() };
+        gaEvento('apostilas_aviso', {}); mostrar('feito', true); toast('Pronto! Você vai ser avisado por e-mail.', 'ok');
+      } catch (e) { console.warn(e); er.textContent = erro(e); b.disabled = false; }
+    };
+    const liga = (sel, fn) => { const b = $(sel, cx); if (b) b.onclick = fn; };
+    liga('[data-apost-mudar]', () => mostrar('form', true));
+    liga('[data-apost-voltar]', () => mostrar('feito', true));
+    liga('[data-apost-cancelar]', async () => {
+      if (!await confirmar('Cancelar os avisos?', 'Você sai da lista e deixa de receber os avisos sobre as apostilas. Se mudar de ideia, é só pedir de novo.', 'Cancelar os avisos', true)) return;
+      try { await S.backend.cancelarAvisoApost(); reg = null; mostrar('botao', true); toast('Avisos cancelados.', 'ok'); }
+      catch (e) { console.warn(e); toast(erro(e), 'erro'); }
+    });
+  };
+  if (falhou) { cx.innerHTML = '<p class="texto2">Não foi possível carregar os avisos agora. Tente de novo mais tarde.</p>'; return; }
+  mostrar(reg ? 'feito' : abrir ? 'form' : 'botao', abrir);
+}
+/* painel: quantas pessoas pediram aviso, por cargo */
+function cartaoAvisosApost(l) {
+  const tit = '<h2 style="margin:0 0 4px">🔔 Avisos das apostilas';
+  if (l == null) return `<section class="cartao" style="margin-top:16px" id="adm-apost">${tit}</h2><p class="texto2 pequeno" style="margin:0">Não foi possível ler a contagem. Confira se as regras novas do Firebase (avisoapostilas) foram publicadas.</p></section>`;
+  const n = k => l.filter(x => x.cargo === k).length;
+  const linha = (r, v) => `<tr><td>${r}</td><td style="text-align:right;font-weight:800;font-size:1.2rem">${num(v)}</td></tr>`;
+  return `<section class="cartao" style="margin-top:16px" id="adm-apost">${tit} <span class="pilula">${num(l.length)} pessoa${l.length === 1 ? '' : 's'}</span></h2>
+    <p class="texto2 pequeno" style="margin:0 0 10px">Quem pediu para ser avisado e aceitou receber e-mail. Quem cancela sai desta contagem.</p>
+    <table class="tabela" style="width:100%"><tbody>${linha('Só Analista', n('a'))}${linha('Só Técnico', n('t'))}${linha('Os dois cargos', n('at'))}</tbody></table></section>`;
+}
+
 /* ------------------------------------------------------------------ roteador */
-function rodape() {
-  return `<footer class="rodape-site"><span>© ${new Date().getFullYear()} ${esc(SITE.nome)} · ${esc(SITE.projeto)}</span><span>${esc(SITE.aviso)}</span><a href="${SITE.canal}" target="_blank" rel="noopener">${esc(SITE.canalNome)}</a></footer>`;
+function rodape(apost) {   // apost: na página das apostilas, a frase vai sem "e gratuita"
+  return `<footer class="rodape-site"><span>© ${new Date().getFullYear()} ${esc(SITE.nome)} · ${esc(SITE.projeto)}</span><span>${esc(apost ? SITE.aviso.replace(' e gratuita', '') : SITE.aviso)}</span><a href="${SITE.canal}" target="_blank" rel="noopener">${esc(SITE.canalNome)}</a></footer>`;
 }
 function faixaDemo() {
   return S.backend?.modo === 'demo' ? `<div class="faixa-demo"><b>Modo demonstração:</b> o Firebase ainda não foi configurado, então contas e progresso ficam só neste navegador. Veja o GUIA_PUBLICACAO.md.</div>` : '';
@@ -821,7 +946,7 @@ async function render() {
   fecharMenuMobile();
   const c = $('#conteudo');
   gaPagina('/' + rota);
-  const telas = { questoes: telaQuestoes, aulas: telaAulas, cronograma: telaCronograma, simulados: telaSimulados, cadernos: telaCadernos, 'raio-x': telaRaioX, ranking: telaRanking, conta: telaConta, contato: telaContato, tutorial: telaTutorial, intensivos: telaIntensivos, trtsbrasil: telaTrtsBrasil, corrigir: telaCorrigir, novidades: telaNovidades, instalar: telaInstalarDentro, admin: telaAdmin };
+  const telas = { questoes: telaQuestoes, aulas: telaAulas, cronograma: telaCronograma, simulados: telaSimulados, cadernos: telaCadernos, 'raio-x': telaRaioX, ranking: telaRanking, conta: telaConta, contato: telaContato, tutorial: telaTutorial, intensivos: telaIntensivos, trtsbrasil: telaTrtsBrasil, corrigir: telaCorrigir, novidades: telaNovidades, instalar: telaInstalarDentro, apostilas: telaApostilas, admin: telaAdmin };
   const mob = $('.topo-mobile > span:last-child'); if (mob) { mob.setAttribute('data-online', ''); mob.innerHTML = pilulaOnline(); }
   const f = telas[rota] || telaQuestoes;
   if (S.deAtalho && !location.hash.startsWith(S.deAtalho)) S.deAtalho = null;
@@ -866,6 +991,7 @@ async function telaQuestoes(c, sub) {
       <span class="dica">${totalResp ? `você já resolveu ${num(totalResp)} questões diferentes!` : 'comece por um tópico que caiu na aula de hoje :)'}</span></div>
     ${faixaNovidade()}
     ${atalhosSite()}
+    ${faixaApostilas()}
     ${S.pratica ? `<div class="cartao cartao-ouro" style="margin-bottom:16px;display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:center">
         <div><b>${esc(S.pratica.titulo)}</b><div class="texto2 pequeno">Questão ${S.pratica.i + 1} de ${S.pratica.ids.length} · ${Object.keys(S.pratica.resp).length} respondidas</div></div>
         <div class="botoes"><button class="btn btn-ouro" data-acao="continuar-pratica">Continuar</button><button class="btn btn-texto" data-acao="descartar-pratica">Descartar</button></div></div>` : ''}
@@ -1443,7 +1569,8 @@ function telaConta(c) {
         <a class="btn btn-ouro" href="${SITE.canal}" target="_blank" rel="noopener">${IC.yt} Abrir o canal no YouTube</a></section>
     </div>
     <section class="cartao" style="margin-top:16px"><h2>Privacidade</h2>
-      <p class="texto2">Seu e-mail e sua senha servem só para o login e ficam com o Firebase Authentication (Google). A senha nunca é guardada pelo site. Suas respostas são usadas só para as suas estatísticas. Os outros usuários veem apenas o seu nome de usuário e a sua pontuação no ranking.</p>
+      <p class="texto2">Seu e-mail e sua senha servem ${apostVisivel() ? '' : 'só '}para o login e ficam com o Firebase Authentication (Google). ${apostVisivel() ? 'O e-mail só é usado para avisos se você pedir, como no caso das apostilas. ' : ''}A senha nunca é guardada pelo site. Suas respostas são usadas só para as suas estatísticas. Os outros usuários veem apenas o seu nome de usuário e a sua pontuação no ranking.</p>
+      ${apostVisivel() ? '<p class="texto2">Avisos por e-mail sobre as apostilas: <a href="#/apostilas/avisar">ver, mudar ou cancelar</a></p>' : ''}
       ${gaId() ? `<p class="texto2">Se você aceitar, o site também usa cookies do Google Analytics para contar visitas de forma anônima (páginas vistas, tipo de aparelho, cidade aproximada e de onde você veio). Nenhum e-mail, nome ou resposta é enviado ao Analytics.</p>
       <div class="botoes"><span class="pequeno">Cookies de estatística: <b>${consentimento() === 'sim' ? 'aceitos' : 'recusados'}</b></span><button class="btn btn-peq" data-acao="cookies-mudar">${consentimento() === 'sim' ? 'Recusar' : 'Aceitar'}</button></div>` : ''}</section>
     <section class="cartao" style="margin-top:16px"><h2>Zona de cuidado</h2>
@@ -2651,6 +2778,7 @@ const ACOES = {
     caixa.innerHTML = caixa._original || '';
   },
   'tema': () => alternarTema(),
+  'fechar-faixa-apost': () => fecharFaixaApost(),
   'fechar-novidade': () => { marcarNovidadeVista(); $$('.faixa-novidade').forEach(el => el.remove()); desenharMenu(); },
   'ms-limpar': (el) => { const ms = el.closest('[data-ms]'); $$('input', ms).forEach(i => { i.checked = false; }); ms.querySelector('input')?.dispatchEvent(new Event('change', { bubbles: true })); },
   'ms-ok': (el) => { el.closest('details').open = false; },
@@ -2921,7 +3049,7 @@ function telaLogin(aba = 'entrar') {
   t.innerHTML = `
     <div class="login-lado">
       <div class="wordmark"><img src="img/logo-192.png" width="92" height="92" alt="Logotipo Coisa de Concurseiro"><div><div class="coisa">COISA DE</div><div class="concurseiro">Concurseiro</div></div></div>
-      <p class="lema"><b style="color:#E9CD82">Videoaulas e questões</b> comentadas para concursos.<br>Teoria e prática, tudo gratuito, do ${esc(SITE.projeto)}.</p>
+      <p class="lema"><b style="color:#E9CD82">Videoaulas e questões</b> comentadas para concursos.<br>Teoria e prática, ${APOST_LIBERADA ? 'com videoaulas e questões gratuitas' : 'tudo gratuito'}, do ${esc(SITE.projeto)}.</p>
       <ul>
         <li><span class="selo-check">✓</span><span><b>Videoaulas das matérias</b>, com a Reta Final, os cursos pós-edital, o Curso TRTs Brasil, o Curso de Discursiva e um cronograma de estudo.</span></li>
         <li><span class="selo-check">✓</span><span><b>${num(B.questoes.length)} questões</b> comentadas alternativa por alternativa, nos ${TOTAL_TOPICOS} tópicos do edital.</span></li>
@@ -2936,12 +3064,13 @@ function telaLogin(aba = 'entrar') {
     <div class="login-form"><div class="login-caixa">
       ${S.backend.modo === 'demo' ? '<div class="aviso-demo"><b>Modo demonstração.</b> O Firebase ainda não foi configurado: a conta fica só neste navegador.</div>' : ''}
       ${bvApp ? '<div class="aviso-app"><b>Bem-vindo ao app Coisa de Concurseiro!</b> Crie sua conta gratuita para começar. Já tem conta? Toque em <b>Entrar</b>.</div>' : ''}
+      ${querAvisar() ? '<div class="aviso-app"><b>Quer ser avisado das apostilas?</b> Crie sua conta gratuita. Já tem conta? Toque em <b>Entrar</b>. Depois você volta para a página das apostilas.</div>' : ''}
       <div class="abas" role="tablist">
         <button class="${aba === 'entrar' ? 'ativa' : ''}" data-aba="entrar" role="tab">Entrar</button>
         <button class="${aba === 'criar' ? 'ativa' : ''}" data-aba="criar" role="tab">Criar conta</button></div>
       <form id="form-login" novalidate>${formLogin(aba)}</form>
-      <div class="privacidade"><span>🔒</span><span>Seus dados são usados só para o login e para estatísticas de uso do site. No ranking aparece apenas o seu nome de usuário; o e-mail nunca é mostrado.${gaId() ? ' Com a sua permissão, o site conta visitas de forma anônima pelo Google Analytics.' : ''}</span></div>
-    </div></div>`;
+      <div class="privacidade"><span>🔒</span><span>Seus dados são usados só para o login e para estatísticas de uso do site. No ranking aparece apenas o seu nome de usuário; o e-mail nunca é mostrado.${APOST_LIBERADA ? ' Avisos por e-mail, só para quem pedir.' : ''}${gaId() ? ' Com a sua permissão, o site conta visitas de forma anônima pelo Google Analytics.' : ''}</span></div>
+    </div>${querAvisar() ? '' : faixaApostilas()}</div>`;
   t.querySelectorAll('[data-aba]').forEach(b => b.onclick = () => telaLogin(b.dataset.aba));
   t.querySelector('[data-esqueci]')?.addEventListener('click', e => { e.preventDefault(); telaLogin('esqueci'); });
   t.querySelector('[data-voltar]')?.addEventListener('click', e => { e.preventDefault(); telaLogin('entrar'); });
@@ -3484,11 +3613,12 @@ async function telaAdmin(c, sub) {
   const A = S.adm = S.adm || {};
   A.dia = A.dia || DIAS[DIAS.length - 1];
   A.filtroMsg = A.filtroMsg || 'naolidas';
-  const [dados, acessos, quem, msgs, sims, online, vids, apps] = await Promise.all([
+  const [dados, acessos, quem, msgs, sims, online, vids, apps, avApost] = await Promise.all([
     S.backend.admUsuarios(), S.backend.admAcessosPorDia(DIAS), S.backend.admAcessosDoDia(A.dia),
     S.backend.admMensagens(), S.backend.admContarSimulados().catch(() => null), S.backend.contarOnline().catch(() => null),
     S.backend.admVideos ? S.backend.admVideos().catch(e => { console.warn('videos', e); return null; }) : null,
     S.backend.admApp ? S.backend.admApp().catch(e => { console.warn('app', e); return null; }) : null,
+    S.backend.admAvisosApost().catch(e => { console.warn('apostilas', e); return null; }),
     carregarAvisos()
   ]);
   const marcadas = Object.entries(S.avisos || {}).filter(([id]) => Q[id] && avisoDe(id)).sort((a, b) => (b[1].em || 0) - (a[1].em || 0));
@@ -3521,6 +3651,7 @@ async function telaAdmin(c, sub) {
       <div class="stat"><div class="rot">Simulados feitos</div><div class="val">${sims == null ? '—' : num(sims)}</div></div>
     </div>
     ${cartaoAppInstalado(apps)}
+    ${cartaoAvisosApost(avApost)}
 
     <section class="cartao" style="margin-top:16px" id="adm-msgs">
       <div class="q-barra"><h2 style="margin:0">Mensagens dos usuários</h2>
@@ -3800,7 +3931,7 @@ setTimeout(avisoCookies, 600);
 /* ================================================================== INÍCIO */
 async function entrarNoApp() {
   if (await S.backend.bloqueado()) return telaBloqueado();
-  const avisos = carregarAvisos();
+  const avisos = Promise.all([carregarAvisos(), carregarFaixas()]);
   S.doc = await S.backend.carregarDoc();
   await avisos;
   if (!S.doc) return telaEscolherNome();
@@ -3820,6 +3951,7 @@ async function entrarNoApp() {
   boasVindasTutorial();
 }
 function boasVindasTutorial() {          // só na primeira entrada de uma conta criada neste navegador
+  if (apostVisivel() && naApostilas(location.hash)) return;   // veio pelas apostilas: o convite do tutorial fica para a próxima entrada
   let novo = false; try { novo = localStorage.getItem('cdc_tutorial_novo') === '1'; localStorage.removeItem('cdc_tutorial_novo'); } catch (e) { }
   if (!novo) return;
   setTimeout(async () => {
@@ -3873,13 +4005,18 @@ async function avisoDescanso() {
   gravarDesc(d);
 }
 setInterval(tiqueDescanso, DESC_PASSO * 1000);
+function telaSemLogin() {
+  if (querAvisar()) return telaLogin('criar');
+  if (APOST_LIBERADA && naApostilas(location.hash)) return telaApostilasPublica();
+  return telaLogin(abertoComoApp() && !contaNoApp() ? 'criar' : 'entrar');
+}
 async function aoMudarUsuario(u) {
   S.user = u; S.riscos = null; S.crono = null; S.assistidas = null; S.sim = null; S.nuvemPend = {}; S.nuvemPronta = false; VID.pend = {};
   $('#carregando').hidden = true;
   if (!u) {
     S.doc = null; pararPresenca();
     if (/^#\/instalar/.test(location.hash)) return telaInstalarPublica();
-    return telaLogin(abertoComoApp() && !contaNoApp() ? 'criar' : 'entrar');
+    return telaSemLogin();
   }
   try { await entrarNoApp(); }
   catch (e) { console.error(e); toast('Não foi possível carregar seus dados: ' + msgErro(e), 'erro'); telaLogin(); }
@@ -3888,7 +4025,7 @@ async function iniciar() {
   const cfg = window.FIREBASE_CONFIG || {};
   if (cfg.apiKey && cfg.projectId) {
     try {
-      const { criarBackendFirebase } = await import('./backend-firebase.js?v=20261217a');
+      const { criarBackendFirebase } = await import('./backend-firebase.js?v=20261222a');
       S.backend = criarBackendFirebase(cfg);
     } catch (e) {
       console.error('Falha ao iniciar o Firebase', e);
@@ -3898,7 +4035,12 @@ async function iniciar() {
   } else {
     S.backend = criarBackendLocal();
   }
-  window.addEventListener('hashchange', () => { if (S.doc) render(); });
+  window.addEventListener('hashchange', e => {
+    const de = new URL(e.oldURL).hash;
+    if (S.doc) { if (naApostilas(de) && !naApostilas(location.hash)) window.scrollTo(0, 0); return render(); }
+    // sem login, só a página das apostilas troca de tela pelo endereço
+    if (APOST_LIBERADA && !S.user && $('#carregando').hidden && (naApostilas(de) || naApostilas(location.hash))) { telaSemLogin(); window.scrollTo(0, 0); }
+  });
   $('#abrir-menu').onclick = () => { $('#menu').classList.add('aberto'); $('#veu').classList.add('aberto'); };
   $('#veu').onclick = fecharMenuMobile;
   await S.backend.iniciar(aoMudarUsuario);

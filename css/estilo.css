@@ -957,3 +957,43 @@ section:has(#sim-reais:checked) .cartao-sim .comp-gerais { opacity: .4; }
   .cartao-mat-aulas .prog-aulas { grid-template-columns: minmax(0, 1fr); gap: 4px; }
   .cartao-mat-aulas .prog-aulas span { white-space: normal; }
 }
+/* ---------- apostilas do TRT-23 (22/12/2026) ---------- */
+.faixa-apost { display: flex; align-items: center; gap: 14px; border: 1.5px solid var(--borda); border-left: 4px solid var(--ouro); border-radius: 14px; padding: 10px 10px 10px 16px; margin-bottom: 16px; background: var(--cartao); font-size: .93rem; }
+.faixa-apost .fa-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.faixa-apost .fa-txt span { color: var(--texto2); line-height: 1.4; }
+.faixa-apost .btn { flex: none; }
+.faixa-apost .fn-fechar { flex: none; align-self: flex-start; background: none; border: 0; color: var(--texto2); font-size: 1rem; cursor: pointer; min-width: 36px; min-height: 36px; border-radius: 8px; }
+.faixa-apost .fn-fechar:hover { background: var(--cartao2); color: var(--texto); }
+.login-form > .faixa-apost { width: min(440px, 100%); margin: 18px 0 0; }
+.login-form:has(> .faixa-apost) { align-content: center; }
+.login-form > .faixa-apost { display: grid; grid-template-columns: 1fr auto; gap: 8px 6px; }
+.login-form > .faixa-apost .btn { grid-row: 2; justify-self: start; }
+.apost-abertura { max-width: 46em; }
+.apost-itens { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+.apost-itens > .apost-item { margin: 0; }
+.apost-item { display: flex; gap: 14px; align-items: flex-start; }
+.apost-item:last-child { grid-column: 1 / -1; }
+.apost-item h2 { font-size: 1.12rem; margin: 2px 0 6px; color: var(--ouro-claro); }
+.apost-item p, .apost-final p { margin: 0; }
+.apost-ic { font-size: 1.6rem; line-height: 1.2; flex: none; }
+#apost-avisar { margin: 20px 0 0; scroll-margin-top: 80px; }
+.apost-btn { font-size: 1.08rem; padding: .7em 1.5em; }
+.apost-vinculo { margin: 18px 0 0; color: var(--texto2); font-size: .9rem; }
+.apost-form { max-width: 620px; }
+.apost-form fieldset { border: 0; padding: 0; margin: 0 0 14px; display: grid; gap: 4px; }
+.apost-form legend { padding: 0; margin-bottom: 4px; font-weight: 800; }
+.apost-form .chk { min-height: 40px; font-size: 1rem; }
+.apost-aceite { align-items: flex-start !important; border-top: 1px solid var(--borda); padding-top: 14px; }
+.apost-aceite input { margin-top: 3px !important; }
+.apost-publica { grid-column: 1 / -1; width: min(980px, 100%); margin: 0 auto; padding: 20px 20px 60px; }
+.apost-topo { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 26px; }
+.apost-topo .wordmark { display: flex; align-items: center; gap: 12px; text-decoration: none; color: var(--texto); }
+.apost-topo .wordmark > span { display: flex; flex-direction: column; }
+.apost-topo .coisa { font-size: .68rem; letter-spacing: .3em; color: var(--ouro-claro); }
+.apost-topo .concurseiro { font-size: 1.35rem; line-height: 1.1; color: var(--texto); }
+@media (max-width: 640px) {
+  .faixa-apost { display: grid; grid-template-columns: 1fr auto; gap: 8px 6px; }
+  .faixa-apost .btn { grid-row: 2; justify-self: start; }
+  .apost-itens { grid-template-columns: minmax(0, 1fr); }
+  .apost-btn { width: 100%; text-align: center; justify-content: center; }
+}
