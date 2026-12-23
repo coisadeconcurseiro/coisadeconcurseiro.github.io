@@ -999,7 +999,12 @@ section:has(#sim-reais:checked) .cartao-sim .comp-gerais { opacity: .4; }
 .apost-item { display: flex; gap: 14px; align-items: flex-start; }
 .apost-item h2 { font-size: 1.12rem; margin: 2px 0 6px; color: var(--ouro-claro); }
 .apost-item p { margin: 0; }
-.apost-amostra > .amostra-compartilhar { margin: 10px 0 0; color: var(--texto2); font-size: .92rem; text-align: center; }
+.amostra-compartilhar { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 12px; margin: 14px 0 0; color: var(--texto2); font-size: .92rem; text-align: center; }
+.comp-botoes { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.btn-comp { display: inline-flex; align-items: center; gap: 6px; min-height: 38px; padding: 6px 12px; border: 1px solid var(--borda); border-radius: 99px; background: transparent; color: var(--texto2); font: inherit; font-size: .88rem; font-weight: 700; text-decoration: none; cursor: pointer; }
+.btn-comp:hover, .btn-comp:focus-visible { border-color: var(--ouro); color: var(--texto); }
+.btn-comp svg { width: 17px; height: 17px; fill: currentColor; flex: none; }
+.btn-comp svg.traco { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .apost-ic { font-size: 1.6rem; line-height: 1.2; flex: none; }
 #apost-avisar { margin: 0 0 26px; min-height: 44px; scroll-margin-top: 80px; }
 .apost-vinculo { margin: 18px 0 0; color: var(--texto2); font-size: .9rem; }
@@ -1009,8 +1014,8 @@ section:has(#sim-reais:checked) .cartao-sim .comp-gerais { opacity: .4; }
 .apost-form .chk { min-height: 40px; font-size: 1rem; }
 .apost-aceite { align-items: flex-start !important; border-top: 1px solid var(--borda); padding-top: 14px; }
 .apost-aceite input { margin-top: 3px !important; }
-.apost-publica { grid-column: 1 / -1; width: min(980px, 100%); margin: 0 auto; padding: 20px 20px 60px; }
-.apost-topo { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 26px; }
+.apost-publica { min-width: 0; box-sizing: border-box; grid-column: 1 / -1; width: min(980px, 100%); margin: 0 auto; padding: 20px 20px 60px; }
+.apost-topo { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 26px; }
 .apost-topo .wordmark { display: flex; align-items: center; gap: 12px; text-decoration: none; color: var(--texto); }
 .apost-topo .wordmark > span { display: flex; flex-direction: column; }
 .apost-topo .coisa { font-size: .68rem; letter-spacing: .3em; color: var(--ouro-claro); }
@@ -1033,3 +1038,6 @@ section:has(#sim-reais:checked) .cartao-sim .comp-gerais { opacity: .4; }
 .menu nav a[href="#/apostilas"] > svg { margin-right: 7px; }
 .menu nav a[href="#/apostilas"] > span:first-of-type { white-space: nowrap; }
 .menu nav a[href="#/apostilas"] .selo-novo { flex: none; padding: 0 5px; letter-spacing: 0; }
+
+/* celular muito estreito: o botão da amostra cabe na tela */
+@media (max-width: 375px) { .amostra-pdf { grid-template-columns: minmax(0, 1fr); } .amostra-pdf .btn { font-size: 1rem; padding: .8em .6em; white-space: normal; } }
