@@ -962,6 +962,12 @@ section:has(#sim-reais:checked) .cartao-sim .comp-gerais { opacity: .4; }
 /* ---------- apostilas do TRT-23 (22/12/2026) ---------- */
 .cabecalho-pagina .apost-abertura { max-width: 44em; margin-top: 8px; font-size: 1.12rem; line-height: 1.6; color: var(--texto); }
 .cabecalho-pagina .apost-cargos { margin: 8px 0 0; font-size: .95rem; }
+/* quadro discreto, no começo da página */
+.apost-site { display: flex; align-items: flex-start; gap: 10px; margin: 0 0 22px; padding: 10px 14px; border: 1px solid var(--borda); border-radius: 12px; background: var(--cartao); }
+.apost-site p { margin: 0; font-size: .95rem; line-height: 1.45; }
+.apost-certo { flex: none; display: grid; place-items: center; width: 22px; height: 22px; margin-top: 1px; border-radius: 50%; background: #2E9E5B; color: #fff; font-size: .85rem; font-weight: 900; }
+.apost-final span { display: inline-block; }
+.apost-final { max-width: 38em; margin: 30px auto; text-align: center; font-size: 1.25rem; font-weight: 700; line-height: 1.55; color: var(--ouro-claro); }
 .apost-porque { max-width: 48em; margin: 34px 0 20px; }
 .apost-porque h2 { margin: 0 0 12px; }
 .apost-porque p { margin: 0 0 16px; font-size: 1.05rem; line-height: 1.65; }
@@ -992,10 +998,7 @@ section:has(#sim-reais:checked) .cartao-sim .comp-gerais { opacity: .4; }
 .apost-itens > .apost-item { margin: 0; }
 .apost-item { display: flex; gap: 14px; align-items: flex-start; }
 .apost-item h2 { font-size: 1.12rem; margin: 2px 0 6px; color: var(--ouro-claro); }
-.apost-item p, .apost-final p { margin: 0; }
-.apost-final h2 { margin: 0 0 8px; }
-.apost-final p { font-size: 1.05rem; line-height: 1.65; }
-.apost-final p + p { margin-top: 14px; }
+.apost-item p { margin: 0; }
 .apost-amostra > .amostra-compartilhar { margin: 10px 0 0; color: var(--texto2); font-size: .92rem; text-align: center; }
 .apost-ic { font-size: 1.6rem; line-height: 1.2; flex: none; }
 #apost-avisar { margin: 0 0 26px; min-height: 44px; scroll-margin-top: 80px; }

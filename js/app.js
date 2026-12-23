@@ -858,15 +858,14 @@ function apostilasHTML(avisar) {
   return `<div class="cabecalho-pagina"><div><h1>Apostilas em PDF para o <span class="marca">TRT&nbsp;23</span></h1>
       <p class="apost-abertura">Vocês pediram, e eu comecei a preparar: apostilas completas, organizadas pelo edital, para quem aprende melhor lendo, grifando e revisando no papel.</p>
       <p class="apost-cargos">Para Analista (Área Judiciária) e Técnico (Área Administrativa).</p></div></div>
+    <div class="apost-site"><span class="apost-certo" aria-hidden="true">✓</span><p><b>E o que muda no site? Nada.</b> As videoaulas e as questões seguem gratuitas e continuam recebendo conteúdo novo. A apostila é só uma opção a mais, para quem quiser.</p></div>
     ${amostraHTML()}
     <div id="apost-avisar">${avisar}</div>
     <section class="apost-porque"><h2>Por que criei estas apostilas</h2>
       <p>O Coisa de Concurseiro começou com videoaulas e questões gratuitas. A ideia da apostila veio depois, e veio dos próprios alunos: muitos me pediram um material para ler no seu ritmo, imprimir e estudar sem depender da internet.</p>
       <p>Levei o pedido a sério. Em vez de juntar resumos, estou preparando um material para você aprender, revisar e treinar. Por isso, cada matéria tem quatro volumes, um para cada momento do seu estudo:</p></section>
     <div class="apost-itens">${APOST_ITENS.map(([ic, t, d], i) => `<article class="cartao apost-item"><span class="apost-ic" aria-hidden="true">${ic}</span><div><h2>${i + 1}. ${t}</h2><p>${d}</p></div></article>`).join('')}</div>
-    <section class="cartao apost-final"><h2>E o que muda no site?</h2>
-      <p>Nada do que você já usa. As videoaulas e as questões seguem gratuitas e continuam recebendo conteúdo novo.</p>
-      <p>A apostila é uma opção a mais, para quem quiser. Gosta de vídeo? O curso está aqui. Prefere ler? A apostila é para você. Gosta dos dois? Melhor ainda.</p></section>
+    <p class="apost-final"><span>Gosta de vídeo? O curso está aqui.</span> <span>Prefere ler? A apostila é para você.</span> <span>Gosta dos dois? Melhor ainda.</span></p>
     <p class="apost-vinculo">Material sem vínculo com o tribunal.</p>`;
 }
 /* sem login: a mesma página, sem o menu */
