@@ -780,7 +780,7 @@ function dataNovidade(n) { const [a, m, d] = n.data.split('-'); return `${d}/${m
 function faixaNovidade() {
   const n = novidadeNaoVista(); if (!n) return '';
   return `<div class="faixa-novidade" role="status"><span class="fn-ic">${IC.novidades}</span>
-    <span class="fn-txt"><b>Novidade de ${dataNovidade(n)}:</b> ${esc(n.t)}. <a href="#/novidades">Ver as novidades</a></span>
+    <span class="fn-txt"><b>Novidade de ${dataNovidade(n)}:</b> ${esc(n.t)}${/[!?.]$/.test(n.t) ? '' : '.'} <a href="#/novidades">Ver as novidades</a></span>
     <button class="fn-fechar" data-acao="fechar-novidade" aria-label="Fechar aviso de novidade" title="Fechar">✕</button></div>`;
 }
 /* nome da tela de um endereço, para o botão Voltar (ex.: '#/aulas/reta/8' -> 'Reta Final') */
@@ -790,6 +790,8 @@ function nomeDaTela(h) {
   if (p[0] === 'aulas' && p[1] === 'discursiva') return 'Curso de Discursiva';
   const r = rotas().find(x => x[0] === (p[0] || 'questoes')); return r ? r[1] : 'a página anterior';
 }
+/* frase com prazo: dentro de p, uma lista mistura textos e [texto, fim]; depois do fim, só aquela frase some */
+const textoNovidade = x => Array.isArray(x) ? x.map(y => !Array.isArray(y) ? esc(y) : Date.now() < Date.parse(y[1]) ? `<span class="nov-ate" data-ate="${esc(y[1])}">${esc(y[0])}</span>` : '').filter(Boolean).join(' ') : esc(x);
 function telaNovidades(c) {
   const antes = novidadeVista();
   marcarNovidadeVista(); desenharMenu();
@@ -800,7 +802,7 @@ function telaNovidades(c) {
       const nova = i === 0 && antes !== n.id;
       return `<article class="cartao novidade${nova ? ' novidade-nova' : ''}">
         <div class="nov-data">${dataNovidade(n)}${nova ? ' <span class="selo-novo">novo</span>' : ''}</div>
-        <h2>${esc(n.t)}</h2><ul>${n.p.map(x => `<li>${esc(x)}</li>`).join('')}</ul>${n.b ? `<p class="nov-botao"><a class="btn btn-ouro" href="${esc(n.b[1])}">${esc(n.b[0])}</a></p>` : ''}</article>`;
+        <h2>${esc(n.t)}</h2><ul>${n.p.map(x => `<li>${textoNovidade(x)}</li>`).join('')}</ul>${n.b ? `<p class="nov-botao"><a class="btn btn-ouro" href="${esc(n.b[1])}">${esc(n.b[0])}</a></p>` : ''}</article>`;
     }).join('') : '<div class="cartao"><p>Nenhuma novidade por enquanto.</p></div>'}</div>`;
   topo();
 }
@@ -808,7 +810,8 @@ function telaNovidades(c) {
 /* ------------------------------------------------------------------ apostilas do TRT-23 (22/12/2026)
    Item "Apostilas em PDF" no menu (sem faixas, decisão de 23/12/2026) + página #/apostilas (abre com ou sem login) + "Quero ser avisado" (#/apostilas/avisar).
    Aviso: avisoapostilas/{uid} = { u, cargo: 'a' | 't' | 'at', aceite: true, em }. Cancelar apaga o registro. O e-mail não é copiado: fica só no Firebase Authentication.
-   Não informar preço nem data; não usar brasão nem marca do tribunal ou da banca.
+   24/12/2026: virou a página de VENDA (só Técnico). Os PDFs pagos NUNCA entram no site nem no repositório: a entrega é da Kiwify.
+   Não usar brasão, marca de tribunal ou nome de banca; não prometer aprovação; sem contador nem "últimas vagas".
    APOST_LIBERADA = false: só o administrador vê (item do menu, página, pedido de aviso, texto de privacidade).
    Para liberar a todos, só com o "pode liberar para todos" do José: trocar para true, pôr a data em APOST_DESDE, publicar a Novidade pronta (dados/novidades.js) e mudar os ?v=. */
 const APOST_LIBERADA = true;
@@ -817,12 +820,27 @@ const apostNova = () => !APOST_DESDE || Date.now() < Date.parse(APOST_DESDE + 'T
 const apostVisivel = () => APOST_LIBERADA || ehAdmin();
 const APOST_CARGO = { a: 'Analista (Área Judiciária)', t: 'Técnico (Área Administrativa)', at: 'Analista e Técnico' };
 const APOST_ACEITE = 'Aceito receber avisos por e-mail sobre as apostilas do Coisa de Concurseiro. Posso cancelar quando quiser.';
-const APOST_ITENS = [
-  ['📘', 'Curso do edital', 'A teoria explicada em linguagem simples, com exemplos do dia a dia, pegadinhas, o que decorar e o que diz a lei.'],
-  ['⏱️', 'Reta final', 'Só os temas principais, para quando o tempo está curto.'],
-  ['🔁', 'Revisão rápida', 'Uma página por aula, feita para imprimir e revisar.'],
-  ['✍️', 'Questões', 'Inéditas, com folha de respostas para imprimir e gabarito geral. Todas as alternativas são comentadas, com o porquê e o fundamento.']
+const APOST_ITENS = [['📘', 'curso do edital'], ['⏱️', 'reta final'], ['🔁', 'revisão rápida'], ['✍️', 'questões comentadas']];   // Volumes 1 a 4
+/* VENDA (24/12/2026): pacotes na Kiwify. Preço cheio e com desconto; o cupom vai no fim do link.
+   Fim da promoção: 10/01/2027 às 23h59 de Brasília. Passou disso, a página troca sozinha preço e links (promoAtiva), sem publicar nada. */
+const APOST_PROMO_FIM = Date.parse('2027-01-11T00:00:00-03:00');
+const APOST_CUPOM = '?coupon=LANCAMENTO50';
+const promoAtiva = () => Date.now() < APOST_PROMO_FIM;
+const APOST_PACOTES = [
+  { id: 'completo', t: 'Pacote Completo', d: '12 matérias, 4 volumes cada, 3.457 questões inéditas.', de: '177,00', por: '88,50', link: 'https://pay.kiwify.com.br/6gHIyG5', selo: 'Melhor valor' },
+  { id: 'especificos', t: 'Conhecimentos Específicos', d: '5 matérias, 4 volumes cada, mais de 2.000 questões: Direito do Trabalho, Processo do Trabalho, Direito Administrativo, Direito Constitucional e Administração Pública.', de: '127,00', por: '63,50', link: 'https://pay.kiwify.com.br/TqtjbOK' },
+  { id: 'basicos', t: 'Conhecimentos Básicos', d: '7 matérias, 4 volumes cada, mais de 1.400 questões: Língua Portuguesa, Raciocínio Lógico, Noções de Legislação, Direitos Humanos, Direitos das Pessoas com Deficiência, Gestão de Pessoas e Informática.', de: '97,00', por: '48,50', link: 'https://pay.kiwify.com.br/2SH3aTC' },
+  { id: 'questoes', t: 'Pacote de Questões', d: '12 cadernos, um por matéria, com 3.457 questões inéditas, comentários, folha de respostas e gabarito.', de: '97,00', por: '48,50', link: 'https://pay.kiwify.com.br/rNxYben', aviso: 'São as mesmas questões do Volume 4 dos outros pacotes. Quem compra o Completo já recebe todas.' }
 ];
+const APOST_DUVIDAS = [
+  ['Como recebo?', 'Por e-mail, com acesso à área de membros da Kiwify, depois da confirmação do pagamento.'],
+  ['Quais as formas de pagamento?', 'Pix, boleto ou cartão em até 12 vezes, com acréscimo no parcelamento.'],
+  ['Posso imprimir?', 'Sim, para uso pessoal. Cada página traz os dados do comprador.'],
+  ['Posso desistir da compra?', 'Sim, em até 7 dias, com devolução do valor pago, conforme o art. 49 do Código de Defesa do Consumidor.'],
+  ['As videoaulas continuam gratuitas?', 'Sim.']
+];
+const APOST_EMAIL = 'coisadeconcurseiro.trt@gmail.com';
+const APOST_RODAPE = 'Iniciativa independente, sem vínculo com tribunais.';
 /* Amostra grátis: 1 PDF por cargo, na pasta amostras/. Vazio = arquivo ainda não chegou ("Em preparação", só para o administrador).
    tam = páginas e tamanho, em letra pequena embaixo do botão. Só liberar as apostilas para todos com os 2 arquivos no lugar. */
 const APOST_AMOSTRA = {
@@ -834,7 +852,7 @@ const amostrasProntas = () => amostraPronta('a') && amostraPronta('t');
 /* Compartilhar (23/12/2026): só links comuns e a lista do próprio aparelho. Sem programa das redes e sem enviar nada do aluno. */
 const APOST_LINK = 'https://coisadeconcurseiro.github.io/#/apostilas';
 const APOST_LINK_FB = 'https://coisadeconcurseiro.github.io/?ir=apostilas';   // o Facebook apaga o que vem depois do #; este endereço leva à mesma página (ver iniciar)
-const APOST_MSG = 'Olha que legal: o Coisa de Concurseiro está preparando apostilas em PDF para o TRT 23, e já dá para baixar uma amostra grátis. O site também tem videoaulas e questões gratuitas:';
+const APOST_MSG = 'Apostilas em PDF para o TRT 23, Técnico Judiciário, do Coisa de Concurseiro. Dá para baixar uma amostra grátis. O site também tem videoaulas e questões gratuitas:';
 const IC_COMP = {
   zap: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/></svg>',
   face: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.101 23.691v-7.98H6.627v-3.667h2.474v-1.58c0-4.085 1.848-5.978 5.858-5.978.401 0 .955.042 1.468.103a8.68 8.68 0 0 1 1.141.195v3.325a8.623 8.623 0 0 0-.653-.036 26.805 26.805 0 0 0-.733-.009c-.707 0-1.259.096-1.675.309a1.686 1.686 0 0 0-.679.622c-.258.42-.374.995-.374 1.752v1.297h3.919l-.386 2.103-.287 1.564h-3.246v8.245C19.396 23.238 24 18.179 24 12.044c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.628 3.874 10.35 9.101 11.647Z"/></svg>',
@@ -858,19 +876,18 @@ document.addEventListener('click', e => {
   };
   if (navigator.clipboard?.writeText) navigator.clipboard.writeText(APOST_LINK).then(ok, reserva); else reserva();
 });
-function amostraHTML() {
-  if (!amostrasProntas() && !ehAdmin()) return '';
-  return `<section class="apost-amostra"><h2>Conheça por dentro: baixe sua amostra grátis</h2>
-    <p>Veja uma aula completa de Direito do Trabalho, sobre justa causa, com teoria, revisão e questões comentadas.</p>
-    <div class="amostra-cartoes">${['a', 't'].map(k => { const x = APOST_AMOSTRA[k];
-      return `<article class="cartao"><h3>${APOST_CARGO[k]}</h3>${amostraPronta(k) ? `<div class="amostra-pdf"><a class="btn btn-ouro" href="${esc(x.pdf)}" download data-amostra="${k}_pdf">⬇ Baixar amostra grátis (PDF)</a><small>${esc(x.tam)}</small></div>` : '<span class="selo-breve selo-producao-aula">🛠️ Em preparação</span>'}</article>`; }).join('')}</div>
+function amostraHTML() {   // a página é só do Técnico: um botão, com a amostra do Técnico (abre sem login)
+  const x = APOST_AMOSTRA.t;
+  return `<section class="apost-amostra"><h2>Amostra grátis</h2>
+    <p>Uma aula completa de Direito do Trabalho, sobre justa causa, com teoria, revisão e questões comentadas.</p>
+    <div class="amostra-pdf"><a class="btn btn-ouro" href="${esc(x.pdf)}" download data-amostra="t_pdf">⬇ Baixar amostra grátis</a><small>PDF · ${esc(x.tam)}</small></div>
     ${compartilharHTML()}</section>`;
 }
-/* o aviso fica num lugar só (#apost-avisar), logo abaixo da amostra: convite dourado, formulário ou linha discreta de quem já está na lista */
+/* linha do Analista + lista de avisos (a mesma de sempre). Sem conta, o botão leva ao login e volta em #/apostilas/avisar; com conta, abre o pedido ali mesmo.
+   Quem já está na lista vê a situação dele e pode mudar ou cancelar. */
+const APOST_ANALISTA = 'Vai fazer para Analista Judiciário? As apostilas estão em preparação.';
 function chamadaAvisoHTML() {
-  return `<section class="apost-chamada"><span class="chamada-sino" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 2a1.5 1.5 0 0 0-1.5 1.5v.7A6.5 6.5 0 0 0 5.5 10.500v4.300L3.700 17.300A.8.8 0 0 0 4.300 18.600h15.400a.8.8 0 0 0 .6-1.300L18.500 14.800v-4.300a6.500 6.500 0 0 0-5-6.300v-.7A1.500 1.500 0 0 0 12 2z"/><path d="M9.300 20a2.800 2.800 0 0 0 5.400 0z"/></svg></span>
-    <div class="chamada-texto"><h2>Quer saber quando as apostilas ficarem prontas?</h2><p>Deixe seu aviso e receba um e-mail no lançamento.</p></div>
-    <a class="btn chamada-btn" href="#/apostilas/avisar" data-acao="apost-avisar">Quero ser avisado</a></section>`;
+  return `<p class="apost-nalista"><span>${APOST_ANALISTA}</span><a class="btn btn-peq" href="#/apostilas/avisar" data-apost-entrar>Quero ser avisado</a></p>`;
 }
 /* contagem sem dados pessoais: só soma 1 no total de cada amostra (contagem/amostras). Depois da liberação, os cliques do administrador não contam. */
 function contarAmostra(k) {
@@ -881,19 +898,38 @@ function contarAmostra(k) {
 document.addEventListener('click', e => { const a = e.target.closest('[data-amostra]'); if (a) contarAmostra(a.dataset.amostra); });
 const naApostilas = h => /^#\/apostilas(\/|$)/.test(h || '');
 const querAvisar = () => APOST_LIBERADA && /^#\/apostilas\/avisar/.test(location.hash);
-function apostilasHTML(avisar) {
+/* faixa e pacotes: a parte que muda quando a promoção acaba */
+function vendaHTML() {
+  const promo = promoAtiva();
+  return `${promo ? '<p class="venda-faixa"><b>Lançamento: 50% de desconto</b> até 10/01/2027, às 23h59 (horário de Brasília).</p>' : ''}
+    <div class="venda-pacotes">${APOST_PACOTES.map(p => `<article class="cartao venda-pacote${p.selo ? ' venda-destaque' : ''}">
+      ${p.selo ? `<span class="venda-selo">${p.selo}</span>` : ''}<h2>${p.t}</h2><p class="venda-desc">${p.d}</p>
+      ${p.aviso ? `<p class="venda-aviso">${p.aviso}</p>` : ''}
+      <div class="venda-compra"><p class="venda-preco">${promo ? `<span class="venda-de">De <s>R$&nbsp;${p.de}</s> por</span> <strong>R$&nbsp;${p.por}</strong>` : `<strong>R$&nbsp;${p.de}</strong>`}</p>
+      <a class="btn btn-ouro" href="${p.link}${promo ? APOST_CUPOM : ''}" target="_blank" rel="noopener" data-pacote="${p.id}" aria-label="Comprar: ${p.t} (abre em nova aba)">Comprar</a></div></article>`).join('')}</div>`;
+}
+/* página aberta na virada: confere a cada 20 segundos, ao voltar para a aba e no próprio toque em Comprar */
+function conferirPromo() {
+  $$('.nov-ate').forEach(e => { if (Date.now() >= Date.parse(e.dataset.ate)) e.remove(); });   // frase com prazo nas Novidades
+  const v = $('#apost-venda'); if (!v || v.dataset.promo === String(promoAtiva())) return;
+  v.dataset.promo = String(promoAtiva()); v.innerHTML = vendaHTML();
+}
+setInterval(conferirPromo, 20000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) conferirPromo(); });
+document.addEventListener('click', e => {
+  const a = e.target.closest('[data-pacote]'); if (!a) return;
+  const p = APOST_PACOTES.find(x => x.id === a.dataset.pacote); a.href = p.link + (promoAtiva() ? APOST_CUPOM : ''); setTimeout(conferirPromo, 0);
+}, true);
+function apostilasHTML() {
   return `<div class="cabecalho-pagina"><div><h1>Apostilas em PDF para o <span class="marca">TRT&nbsp;23</span></h1>
-      <p class="apost-abertura">Vocês pediram, e eu comecei a preparar: apostilas completas, organizadas pelo edital, para quem aprende melhor lendo, grifando e revisando no papel.</p>
-      <p class="apost-cargos">Para Analista (Área Judiciária) e Técnico (Área Administrativa).</p></div></div>
-    <div class="apost-site"><span class="apost-certo" aria-hidden="true">✓</span><p><b>E o que muda no site? Nada.</b> As videoaulas e as questões seguem gratuitas e continuam recebendo conteúdo novo. A apostila é só uma opção a mais, para quem quiser.</p></div>
+      <p class="venda-sub">Técnico Judiciário, Área Administrativa. Feitas em cima do edital.</p></div></div>
+    <div id="apost-venda" data-promo="${promoAtiva()}">${vendaHTML()}</div>
+    <section class="venda-volumes"><h2>O que vem em cada matéria</h2>
+      <div class="apost-itens">${APOST_ITENS.map(([ic, t], i) => `<article class="cartao apost-item"><span class="apost-ic" aria-hidden="true">${ic}</span><p><b>Volume ${i + 1}:</b> ${t}.</p></article>`).join('')}</div></section>
     ${amostraHTML()}
-    <div id="apost-avisar">${avisar}</div>
-    <section class="apost-porque"><h2>Por que criei estas apostilas</h2>
-      <p>O Coisa de Concurseiro é uma plataforma com videoaulas e questões gratuitas. A ideia da apostila veio dos próprios alunos: muitos me pediram um material para ler no seu ritmo, imprimir e estudar sem depender da internet.</p>
-      <p>Levei o pedido a sério. Em vez de juntar resumos, estou preparando um material completo, baseado no próprio edital, para você aprender, revisar e treinar. Por isso, cada matéria tem quatro volumes, um para cada momento do seu estudo:</p></section>
-    <div class="apost-itens">${APOST_ITENS.map(([ic, t, d], i) => `<article class="cartao apost-item"><span class="apost-ic" aria-hidden="true">${ic}</span><div><h2>${i + 1}. ${t}</h2><p>${d}</p></div></article>`).join('')}</div>
-    <p class="apost-final"><span>Gosta de vídeo? O curso está aqui.</span> <span>Prefere ler? A apostila é para você.</span> <span>Gosta dos dois? Melhor ainda.</span></p>
-    <p class="apost-vinculo">Material sem vínculo com o tribunal.</p>`;
+    <div id="apost-avisar">${chamadaAvisoHTML()}</div>
+    <section class="venda-duvidas"><h2>Dúvidas rápidas</h2>
+      <dl class="cartao">${APOST_DUVIDAS.map(([p, r]) => `<div><dt>${p}</dt><dd>${r}</dd></div>`).join('')}<div><dt>Dúvidas</dt><dd><a href="mailto:${APOST_EMAIL}">${APOST_EMAIL}</a></dd></div></dl></section>`;
 }
 /* sem login: a mesma página, sem o menu */
 function telaApostilasPublica() {
@@ -901,11 +937,11 @@ function telaApostilasPublica() {
   const t = $('#tela-login'); t.hidden = false; $('#layout').hidden = true;
   t.innerHTML = `<div class="apost-publica"><header class="apost-topo"><a class="wordmark" href="#/"><img src="img/logo-192.png" width="52" height="52" alt="Logotipo Coisa de Concurseiro"><span><span class="coisa">COISA DE</span><span class="concurseiro">Concurseiro</span></span></a>
       <a class="btn btn-peq" href="#/">Entrar no site</a></header>
-    ${apostilasHTML(chamadaAvisoHTML())}${rodape()}</div>`;
+    ${apostilasHTML()}${rodape(APOST_RODAPE)}</div>`;
   window.scrollTo(0, 0);
 }
 function avisoFormHTML(reg) {
-  return `<section class="cartao cartao-ouro apost-form"><h2>${reg ? 'Mudar o cargo' : 'Quero ser avisado'}</h2>
+  return `<section class="cartao cartao-ouro apost-form"><h2>${reg ? 'Mudar o cargo' : 'Avisos por e-mail sobre as apostilas'}</h2>
     <form id="form-apost" novalidate>
       <fieldset><legend>Qual é o seu cargo?</legend>${Object.entries({ a: APOST_CARGO.a, t: APOST_CARGO.t, at: 'Os dois' }).map(([k, v]) => `<label class="chk"><input type="radio" name="cargo" value="${k}" ${reg?.cargo === k ? 'checked' : ''}><span>${v}</span></label>`).join('')}</fieldset>
       <label class="chk apost-aceite"><input type="checkbox" name="aceite"><span>${APOST_ACEITE}</span></label>
@@ -915,13 +951,13 @@ function avisoFormHTML(reg) {
     </form></section>`;
 }
 function avisoFeitoHTML(reg) {
-  return `<p class="apost-nalista"><span><b>✓ Você já está na lista de avisos</b> · ${APOST_CARGO[reg.cargo] || ''}</span>
+  return `<p class="apost-nalista"><span>${APOST_ANALISTA}</span><span><b>✓ Você já está na lista de avisos</b> · ${APOST_CARGO[reg.cargo] || ''}</span>
     <span class="nalista-acoes"><button type="button" class="btn btn-texto" data-apost-mudar>Mudar o cargo</button><button type="button" class="btn btn-texto" data-apost-cancelar>Cancelar</button></span></p>`;
 }
 async function telaApostilas(c, partes) {
   if (!apostVisivel()) { location.hash = '#/questoes'; return; }
   const abrir = partes[0] === 'avisar';
-  c.innerHTML = `${faixaDemo()}<p class="voltar-aulas"><a href="#/questoes">← Página inicial</a></p>${apostilasHTML('')}${rodape()}`;
+  c.innerHTML = `${faixaDemo()}<p class="voltar-aulas"><a href="#/questoes">← Página inicial</a></p>${apostilasHTML()}${rodape(APOST_RODAPE)}`;
   topo();
   const cx = $('#apost-avisar', c); let reg = null, falhou = false;
   try { reg = await S.backend.lerAvisoApost(); } catch (e) { console.warn('apostilas', e); falhou = true; }
@@ -943,6 +979,7 @@ async function telaApostilas(c, partes) {
       } catch (e) { console.warn(e); er.textContent = erro(e); b.disabled = false; }
     };
     const liga = (sel, fn) => { const b = $(sel, cx); if (b) b.onclick = fn; };
+    liga('[data-apost-entrar]', ev => { ev.preventDefault(); mostrar('form', true); });
     liga('[data-apost-mudar]', () => mostrar('form', true));
     liga('[data-apost-voltar]', () => mostrar('feito', true));
     liga('[data-apost-cancelar]', async () => {
@@ -951,7 +988,8 @@ async function telaApostilas(c, partes) {
       catch (e) { console.warn(e); toast(erro(e), 'erro'); }
     });
   };
-  if (falhou) { cx.innerHTML = '<p class="texto2">Não foi possível carregar os avisos agora. Tente de novo mais tarde.</p>'; return; }
+  if (falhou && !abrir) return;   // fica a linha comum; o botão tenta de novo
+  if (falhou) { cx.innerHTML ='<p class="texto2">Não foi possível carregar os avisos agora. Tente de novo mais tarde.</p>'; return; }
   mostrar(reg ? 'feito' : abrir ? 'form' : 'botao', abrir);
 }
 /* painel: quantas pessoas pediram aviso, por cargo */
@@ -974,8 +1012,8 @@ function cartaoAvisosApost(l) {
 }
 
 /* ------------------------------------------------------------------ roteador */
-function rodape() {
-  return `<footer class="rodape-site"><span>© ${new Date().getFullYear()} ${esc(SITE.nome)} · ${esc(SITE.projeto)}</span><span>${esc(SITE.aviso)}</span><a href="${SITE.canal}" target="_blank" rel="noopener">${esc(SITE.canalNome)}</a></footer>`;
+function rodape(aviso = SITE.aviso) {
+  return `<footer class="rodape-site"><span>© ${new Date().getFullYear()} ${esc(SITE.nome)} · ${esc(SITE.projeto)}</span><span>${esc(aviso)}</span><a href="${SITE.canal}" target="_blank" rel="noopener">${esc(SITE.canalNome)}</a></footer>`;
 }
 function faixaDemo() {
   return S.backend?.modo === 'demo' ? `<div class="faixa-demo"><b>Modo demonstração:</b> o Firebase ainda não foi configurado, então contas e progresso ficam só neste navegador. Veja o GUIA_PUBLICACAO.md.</div>` : '';
@@ -3149,6 +3187,7 @@ function telaLogin(aba = 'entrar') {
         <li><span class="selo-check">✓</span><span><b>Raio-X e ranking</b> para ver onde revisar e acompanhar a turma.</span></li>
       </ul>
       <button type="button" class="btn-tutorial-login" data-acao="tutorial">▶ Veja como o site funciona <small>(5 min)</small></button>
+      ${APOST_LIBERADA ? '<a class="btn-apost-login" href="#/apostilas">Conheça as apostilas em PDF</a>' : ''}
       <span class="dica">estude comigo: teoria e questão, tudo aqui!</span>
       <div class="rodape-login">${esc(SITE.aviso)} · <a href="${SITE.canal}" target="_blank" rel="noopener">${esc(SITE.canalNome)}</a></div>
     </div>

@@ -2,17 +2,18 @@
    A mais nova vem PRIMEIRO. Campos: id (único, nunca repetir; use data e hora, ex. "2026-12-16-2135"),
    data (AAAA-MM-DD), hora ("21h35" ou "" se não souber), t (título curto), p (lista de frases),
    b (opcional: botão no fim, [texto, endereço], ex. ["Conhecer as apostilas", "#/apostilas"]).
+   Frase com prazo: no lugar de uma frase de p, use uma lista de pedaços; o pedaço ["texto", "fim"] some sozinho na data do fim.
    A tarja aparece para quem ainda não viu a novidade mais recente (marcação guardada no aparelho). */
 window.NOVIDADES = [
   {
-    id: "2026-12-23-1122", data: "2026-12-23", hora: "11h22",
-    t: "Vem aí: apostilas em PDF para o TRT 23",
+    id: "2026-12-24-1140", data: "2026-12-24", hora: "11h40",
+    t: "Chegaram as apostilas em PDF do TRT 23!",
     p: [
-      "Muitos alunos me pediram, e estou preparando: apostilas em PDF para quem prefere estudar lendo, para Analista e para Técnico.",
-      "Baixe a amostra grátis: uma aula completa sobre justa causa, com teoria, revisão e questões comentadas.",
-      "O curso em vídeo e as questões do site seguem gratuitos e continuam recebendo novidades."
+      ["Vocês pediram, e saiu: 12 matérias para Técnico Judiciário, com 4 volumes cada e mais de 3.400 questões comentadas.",
+       ["No lançamento, 50% de desconto até 10/01/2027.", "2027-01-11T00:00:00-03:00"],
+       "As videoaulas continuam gratuitas."]
     ],
-    b: ["Ver a amostra grátis", "#/apostilas"]
+    b: ["Ver os pacotes", "#/apostilas"]
   },
   {
     id: "2026-12-22-0125", data: "2026-12-22", hora: "1h25",
