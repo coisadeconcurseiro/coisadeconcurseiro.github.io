@@ -820,7 +820,7 @@ const apostNova = () => !APOST_DESDE || Date.now() < Date.parse(APOST_DESDE + 'T
 const apostVisivel = () => APOST_LIBERADA || ehAdmin();
 const APOST_CARGO = { a: 'Analista (Área Judiciária)', t: 'Técnico (Área Administrativa)', at: 'Analista e Técnico' };
 const APOST_ACEITE = 'Aceito receber avisos por e-mail sobre as apostilas do Coisa de Concurseiro. Posso cancelar quando quiser.';
-const APOST_ITENS = [['📘', 'curso do edital'], ['⏱️', 'reta final'], ['🔁', 'revisão rápida'], ['✍️', 'questões comentadas']];   // Volumes 1 a 4
+const APOST_ITENS = [['📘', 'curso do edital', 'k5sgjKyLuNM'], ['⏱️', 'reta final', 'BTVamJF8IH4'], ['🔁', 'revisão rápida', 'm6vsF4se2xc'], ['✍️', 'questões comentadas', 'fA4gaxGbh60']];   // Volumes 1 a 4; o último item é o vídeo "Ver por dentro" (YouTube, não listado)
 /* VENDA (24/12/2026): pacotes na Kiwify. Preço cheio e com desconto; o cupom vai no fim do link.
    Fim da promoção: 10/01/2027 às 23h59 de Brasília. Passou disso, a página troca sozinha preço e links (promoAtiva), sem publicar nada. */
 const APOST_PROMO_FIM = Date.parse('2027-01-11T00:00:00-03:00');
@@ -897,6 +897,34 @@ function contarAmostra(k) {
 document.addEventListener('click', e => { const a = e.target.closest('[data-amostra]'); if (a) contarAmostra(a.dataset.amostra); });
 const naApostilas = h => /^#\/apostilas(\/|$)/.test(h || '');
 const querAvisar = () => APOST_LIBERADA && /^#\/apostilas\/avisar/.test(location.hash);
+/* "Ver por dentro" (24/12/2026): o vídeo do volume numa janela por cima da página. O iframe só nasce no toque e é apagado ao fechar
+   (para o vídeo e o som). Quando o vídeo termina, o player avisa e a janela fecha sozinha: nada de vídeos de outros canais.
+   loop + playlist é a reserva: se o aviso não chegar, o vídeo volta para o início. */
+const VOL_ORIGEM = 'https://www.youtube-nocookie.com';
+function abrirVolume(i, botao) {
+  const [, t, id] = APOST_ITENS[i]; const nome = `Volume ${i + 1}: ${t}`;
+  const raiz = document.createElement('div'); raiz.className = 'vol-janela'; raiz.setAttribute('role', 'dialog'); raiz.setAttribute('aria-modal', 'true'); raiz.setAttribute('aria-label', `Vídeo do ${nome}`);
+  raiz.innerHTML = `<div class="vol-quadro"><div class="vol-topo"><b>${nome}</b><button type="button" class="vol-fechar" aria-label="Fechar o vídeo" title="Fechar">✕</button></div>
+    <div class="vol-video"><iframe title="Vídeo do ${nome}" src="${VOL_ORIGEM}/embed/${id}?autoplay=1&playsinline=1&rel=0&iv_load_policy=3&loop=1&playlist=${id}&enablejsapi=1&origin=${encodeURIComponent(location.origin)}" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div></div>`;
+  const quadro = $('iframe', raiz), antes = document.body.style.overflow;
+  const pedir = () => quadro.contentWindow?.postMessage(JSON.stringify({ event: 'listening', id: 1, channel: 'widget' }), VOL_ORIGEM);
+  let ouvido = false; const relogio = setInterval(() => ouvido ? clearInterval(relogio) : pedir(), 400);
+  const ouvir = e => {
+    if (e.source !== quadro.contentWindow || e.origin !== VOL_ORIGEM) return;
+    let d; try { d = typeof e.data === 'string' ? JSON.parse(e.data) : e.data; } catch (x) { return; }
+    ouvido = true;
+    if ((d?.event === 'onStateChange' ? d.info : d?.info?.playerState) === 0) fechar();
+  };
+  const tecla = e => { if (e.key === 'Escape') fechar(); };
+  function fechar() {
+    clearInterval(relogio); removeEventListener('message', ouvir); removeEventListener('hashchange', fechar); document.removeEventListener('keydown', tecla);
+    raiz.remove(); document.body.style.overflow = antes; if (botao?.isConnected) botao.focus({ preventScroll: true });
+  }
+  addEventListener('message', ouvir); addEventListener('hashchange', fechar); document.addEventListener('keydown', tecla);
+  raiz.addEventListener('click', e => { if (!e.target.closest('.vol-video') && (e.target.closest('.vol-fechar') || !e.target.closest('.vol-topo'))) fechar(); });
+  document.body.appendChild(raiz); document.body.style.overflow = 'hidden'; $('.vol-fechar', raiz).focus();
+}
+document.addEventListener('click', e => { const b = e.target.closest('[data-volume]'); if (b && !$('.vol-janela')) abrirVolume(+b.dataset.volume, b); });
 /* faixa e pacotes: a parte que muda quando a promoção acaba */
 function vendaHTML() {
   const promo = promoAtiva();
@@ -924,7 +952,7 @@ function apostilasHTML() {
       <p class="venda-sub">Técnico Judiciário, Área Administrativa. Feitas em cima do edital.</p></div></div>
     <div id="apost-venda" data-promo="${promoAtiva()}">${vendaHTML()}</div>
     <section class="venda-volumes"><h2>O que vem em cada matéria</h2>
-      <div class="apost-itens">${APOST_ITENS.map(([ic, t], i) => `<article class="cartao apost-item"><span class="apost-ic" aria-hidden="true">${ic}</span><p><b>Volume ${i + 1}:</b> ${t}.</p></article>`).join('')}</div></section>
+      <div class="apost-itens">${APOST_ITENS.map(([ic, t], i) => `<article class="cartao apost-item"><span class="apost-ic" aria-hidden="true">${ic}</span><div class="vol-corpo"><p><b>Volume ${i + 1}:</b> ${t}.</p><button type="button" class="vol-ver" data-volume="${i}" aria-label="Ver por dentro o Volume ${i + 1}: ${t} (vídeo)"><span aria-hidden="true">▶</span> Ver por dentro</button></div></article>`).join('')}</div></section>
     ${amostraHTML()}
     <div id="apost-avisar">${chamadaAvisoHTML()}</div>
     <section class="venda-duvidas"><h2>Dúvidas rápidas</h2>
