@@ -28,6 +28,7 @@
 <script>
   /* leva na hora para a página das apostilas, com os parâmetros do endereço (ex.: ?utm_source=youtube).
      Por JavaScript, e não por meta refresh, para os robôs das redes lerem o cartão desta página. */
+  try { sessionStorage.setItem('cdc_ref', document.referrer); } catch (e) { }   // de que site a pessoa veio (só para a contagem por origem)
   location.replace('/' + location.search + '#/apostilas');
 </script>
 <style>

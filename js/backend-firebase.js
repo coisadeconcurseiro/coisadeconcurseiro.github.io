@@ -10,7 +10,7 @@ import {
 import {
   getFirestore, doc, getDoc, getDocs, collection, writeBatch, serverTimestamp,
   FieldPath, addDoc, setDoc, deleteDoc, updateDoc, query, where, Timestamp,
-  getCountFromServer, collectionGroup, increment
+  getCountFromServer, collectionGroup, increment, documentId
 } from './vendor/firebase-firestore.js';
 
 const MATS = ['DTRAB', 'PTRAB', 'DCIV', 'PCIV', 'DADM', 'DCONST', 'ADMPUB', 'NLEG', 'DHUM', 'DPCD', 'LPORT', 'MATRL', 'INFO'];   // igual a mats() do firestore.rules
@@ -206,6 +206,12 @@ export function criarBackendFirebase(config) {
     /* ---------------- amostras das apostilas: contagem/amostras = { a_pdf, t_pdf } (só totais; funciona sem login) ---------------- */
     async contarAmostra(k) { await setDoc(doc(db, 'contagem', 'amostras'), { [k]: increment(1) }, { merge: true }); },
     async admAmostras() { const s = await getDoc(doc(db, 'contagem', 'amostras')); return s.exists() ? s.data() : {}; },
+    /* ---------------- página das apostilas: contagem/ap-AAAA-MM-DD (só totais do dia; funciona sem login) ---------------- */
+    async contarApost(dia, k) { await setDoc(doc(db, 'contagem', 'ap-' + dia), { [k]: increment(1) }, { merge: true }); },
+    async admApost(de, ate) {
+      const s = await getDocs(query(collection(db, 'contagem'), where(documentId(), '>=', 'ap-' + de), where(documentId(), '<=', 'ap-' + ate)));
+      return Object.fromEntries(s.docs.map(d => [d.id.slice(3), d.data()]));
+    },
     /* ---------------- mensagens (Fale comigo) ---------------- */
     async enviarMensagem({ u, tipo, texto, qid }) {
       await addDoc(collection(db, 'mensagens'), { uid: atual.uid, u, tipo, texto, qid: qid || null, criadoEm: serverTimestamp(), lida: false, resposta: null, respondidaEm: null, vista: false });

@@ -174,6 +174,8 @@ export function criarBackendLocal() {
     async admApp() { return Object.entries(ler().appinst).map(([uid, v]) => ({ uid, ...v })); },
     async contarAmostra(k) { const db = ler(); db.amostras = db.amostras || {}; db.amostras[k] = (db.amostras[k] || 0) + 1; gravar(db); },
     async admAmostras() { return ler().amostras || {}; },
+    async contarApost(dia, k) { const db = ler(); const t = db.apost = db.apost || {}; const d = t[dia] = t[dia] || {}; d[k] = (d[k] || 0) + 1; gravar(db); },
+    async admApost(de, ate) { return Object.fromEntries(Object.entries(ler().apost || {}).filter(([d]) => d >= de && d <= ate)); },
     async lerAvisoApost() { const v = ler().avisoapost[atual.uid]; return v ? { cargo: v.cargo, em: v.em } : null; },
     async salvarAvisoApost(u, cargo) { const db = ler(); db.avisoapost[atual.uid] = { u, cargo, aceite: true, em: Date.now() }; gravar(db); },
     async cancelarAvisoApost() { const db = ler(); delete db.avisoapost[atual.uid]; gravar(db); },

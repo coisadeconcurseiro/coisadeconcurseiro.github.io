@@ -897,6 +897,40 @@ function contarAmostra(k) {
 document.addEventListener('click', e => { const a = e.target.closest('[data-amostra]'); if (a) contarAmostra(a.dataset.amostra); });
 const naApostilas = h => /^#\/apostilas(\/|$)/.test(h || '');
 const querAvisar = () => APOST_LIBERADA && /^#\/apostilas\/avisar/.test(location.hash);
+/* visitas e cliques da página das apostilas (24/12/2026), para o painel do administrador. Só totais por dia, em contagem/ap-AAAA-MM-DD (dia de Brasília):
+   v_<origem>_s | _n = visitantes com | sem a conta aberta; n = aparelhos novos; c = clicaram em Comprar; c_<pacote> = clicaram naquele pacote.
+   Cada aparelho conta uma vez por dia em cada item. Não guarda quem é a pessoa. A conta de administrador não conta.
+   Origem ou pacote novo: mudar também somaApost() e camposApost() no firestore.rules, e publicar as regras antes do site. */
+const APOST_ORIGENS = { site: 'Já estavam no site', youtube: 'YouTube', instagram: 'Instagram', facebook: 'Facebook', tiktok: 'TikTok', whatsapp: 'WhatsApp', google: 'Google', outro: 'Outro lugar', direto: 'Link direto, sem origem marcada' };
+const APOST_CONTA_DESDE = '2026-12-24';
+const diaBrasilia = (menos = 0) => new Date(Date.now() - 3 * 36e5 - menos * 864e5).toISOString().slice(0, 10);
+const apostOrigem = (() => {   // calculada ao abrir o site: quem abriu em outra tela e depois veio à página já "estava no site"
+  const p = new URLSearchParams(location.search); let ref = null;
+  try { ref = sessionStorage.getItem('cdc_ref'); sessionStorage.removeItem('cdc_ref'); } catch (e) { }   // guardado por apostilas/index.html
+  if (!naApostilas(location.hash) && p.get('ir') !== 'apostilas') return 'site';
+  if (ref == null) ref = document.referrer;
+  let casa = '', cam = ''; try { if (ref) { const r = new URL(ref); casa = r.hostname; cam = r.pathname; } } catch (e) { }
+  if (casa === location.hostname && /^\/apostilas\//.test(cam)) casa = '';   // recarregou a página: o endereço anterior é o da própria página
+  const utm = (p.get('utm_source') || '').toLowerCase();
+  if (!utm && casa && casa === location.hostname) return 'site';
+  const x = utm || casa; if (!x) return 'direto';
+  return [['youtube', /youtube|youtu\.be|^yt$/], ['instagram', /instagram|^ig$/], ['facebook', /facebook|^fb$|^fb\./], ['tiktok', /tiktok/], ['whatsapp', /whatsapp|wa\.me|^zap$/], ['google', /google/]].find(([, r]) => r.test(x))?.[0] || 'outro';
+})();
+const apostMem = {};
+async function contarApost(k, sempre) {   // sempre = uma vez só por aparelho, e não uma por dia
+  if (!APOST_LIBERADA || ehAdmin() || !S.backend?.contarApost) return;
+  const dia = diaBrasilia(), item = /^v_/.test(k) ? 'v' : k, chave = sempre ? 'cdc_apost_' + item : 'cdc_apost_dia';
+  let g = {}; try { g = JSON.parse(localStorage.getItem(chave)) || {}; } catch (e) { }
+  if (!sempre && g.d !== dia) g = { d: dia };
+  const mem = (sempre ? '' : dia) + item; if (g[item] || apostMem[mem]) return;
+  apostMem[mem] = true;
+  try {
+    await S.backend.contarApost(dia, k);
+    let h = {}; try { h = JSON.parse(localStorage.getItem(chave)) || {}; } catch (e) { } if (!sempre && h.d !== dia) h = { d: dia };
+    h[item] = 1; try { localStorage.setItem(chave, JSON.stringify(h)); } catch (e) { }
+  } catch (e) { delete apostMem[mem]; console.warn('contagem', e); }
+}
+function contarVisitaApost() { contarApost(`v_${apostOrigem}_${S.user ? 's' : 'n'}`); contarApost('n', true); }
 /* "Ver por dentro" (24/12/2026): o vídeo do volume numa janela por cima da página. O iframe só nasce no toque e é apagado ao fechar
    (para o vídeo e o som). Quando o vídeo termina, o player avisa e a janela fecha sozinha: nada de vídeos de outros canais.
    Sem loop no endereço: com ele, o vídeo recomeçava e o aviso do fim não chegava. */
@@ -946,6 +980,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) conf
 document.addEventListener('click', e => {
   const a = e.target.closest('[data-pacote]'); if (!a) return;
   const p = APOST_PACOTES.find(x => x.id === a.dataset.pacote); a.href = p.link + (promoAtiva() ? APOST_CUPOM : ''); setTimeout(conferirPromo, 0);
+  contarApost('c'); contarApost('c_' + p.id);
 }, true);
 function apostilasHTML() {
   return `<div class="cabecalho-pagina"><div><h1>Apostilas em PDF para o <span class="marca">TRT&nbsp;23</span></h1>
@@ -965,7 +1000,7 @@ function telaApostilasPublica() {
   t.innerHTML = `<div class="apost-publica"><header class="apost-topo"><a class="wordmark" href="#/"><img src="img/logo-192.png" width="52" height="52" alt="Logotipo Coisa de Concurseiro"><span><span class="coisa">COISA DE</span><span class="concurseiro">Concurseiro</span></span></a>
       <a class="btn btn-peq" href="#/">Entrar no site</a></header>
     ${apostilasHTML()}${rodape(APOST_RODAPE)}</div>`;
-  window.scrollTo(0, 0);
+  window.scrollTo(0, 0); contarVisitaApost();
 }
 function avisoFormHTML(reg) {
   return `<section class="cartao cartao-ouro apost-form"><h2>${reg ? 'Mudar o cargo' : 'Avisos por e-mail sobre as apostilas'}</h2>
@@ -985,7 +1020,7 @@ async function telaApostilas(c, partes) {
   if (!apostVisivel()) { location.hash = '#/questoes'; return; }
   const abrir = partes[0] === 'avisar';
   c.innerHTML = `${faixaDemo()}<p class="voltar-aulas"><a href="#/questoes">← Página inicial</a></p>${apostilasHTML()}${rodape(APOST_RODAPE)}`;
-  topo();
+  topo(); contarVisitaApost();
   const cx = $('#apost-avisar', c); let reg = null, falhou = false;
   try { reg = await S.backend.lerAvisoApost(); } catch (e) { console.warn('apostilas', e); falhou = true; }
   if (!cx.isConnected) return;
@@ -1019,9 +1054,36 @@ async function telaApostilas(c, partes) {
   if (falhou) { cx.innerHTML ='<p class="texto2">Não foi possível carregar os avisos agora. Tente de novo mais tarde.</p>'; return; }
   mostrar(reg ? 'feito' : abrir ? 'form' : 'botao', abrir);
 }
+/* painel: visitas e cliques da página de venda; entra logo acima da amostra e carrega sozinho */
+async function carregarVisitasApost() {
+  const cx = $('#adm-visitas'); if (!cx) return;
+  const tit = '<h2 style="margin:0 0 4px">🛒 Página das apostilas</h2>'; let dias;
+  try { dias = await S.backend.admApost(APOST_CONTA_DESDE, diaBrasilia()); }
+  catch (e) { console.warn('contagem', e); cx.innerHTML = tit + '<p class="texto2 pequeno" style="margin:0">Não foi possível ler a contagem. Confira se as regras novas do Firebase (contagem) foram publicadas.</p>'; return; }
+  const hoje = diaBrasilia(), de7 = diaBrasilia(6);
+  const col = [d => d === hoje, d => d >= de7, () => true].map(f => { const t = {}; for (const [d, v] of Object.entries(dias)) if (f(d)) for (const [k, n] of Object.entries(v)) t[k] = (t[k] || 0) + n; return t; });
+  const soma = re => col.map(t => Object.entries(t).reduce((s, [k, n]) => s + (re.test(k) ? n : 0), 0));
+  const linha = (r, v, c = '') => `<tr class="${c}"><td>${r}</td>${v.map(x => `<td class="num">${typeof x === 'number' ? num(x) : x}</td>`).join('')}</tr>`;
+  const vis = soma(/^v_/), cli = soma(/^c$/);
+  const fora = Object.entries(APOST_ORIGENS).filter(([k]) => k !== 'site').map(([k, r]) => [r, soma(new RegExp('^v_' + k + '_'))]).filter(([, v]) => v[2]);
+  cx.innerHTML = `${tit}<p class="texto2 pequeno" style="margin:0 0 10px">Cada aparelho conta uma vez por dia. Os seus acessos nesta conta não entram. Contagem desde ${retaDia(APOST_CONTA_DESDE)}/${APOST_CONTA_DESDE.slice(0, 4)}.</p>
+    <table class="tabela tabela-visitas"><thead><tr><th></th><th class="num">Hoje</th><th class="num">7 dias</th><th class="num">Total</th></tr></thead><tbody>
+      ${linha('Visitaram a página', vis, 'forte')}
+      ${linha('Já estavam no site', soma(/^v_site_/), 'sub')}
+      ${linha('Vieram de fora do site', soma(/^v_(?!site_)/), 'sub')}
+      ${fora.map(([r, v]) => linha(r, v, 'sub2')).join('')}
+      ${linha('Com a conta aberta (inscritos)', soma(/^v_.*_s$/), 'divide')}
+      ${linha('Sem a conta aberta', soma(/^v_.*_n$/))}
+      ${linha('Clicaram em Comprar', cli, 'forte')}
+      ${linha('Clicaram, de cada 100 visitantes', vis.map((v, i) => v ? num(Math.round(cli[i] * 100 / v)) : '–'), 'sub')}
+      ${APOST_PACOTES.map(p => linha(p.t, soma(new RegExp('^c_' + p.id + '$')), 'sub')).join('')}
+    </tbody></table>
+    <p class="texto2 pequeno" style="margin:10px 0 0">Aparelhos diferentes desde o início: <b>${num(col[2].n || 0)}</b>. Quem voltou em outro dia conta de novo na tabela, mas não aqui. Clicar em Comprar não é o mesmo que comprar: as vendas ficam na Kiwify. Quem clicou em dois pacotes aparece nos dois.</p>`;
+}
 /* painel: quantas pessoas pediram aviso, por cargo */
 function cartaoAmostras(n) {
-  const tit = '<h2 style="margin:0 0 4px">⬇ Amostra grátis das apostilas</h2>'; const cx = x => `<section class="cartao" style="margin-top:16px" id="adm-amostra">${tit}${x}</section>`;
+  setTimeout(carregarVisitasApost, 0);
+  const tit = '<h2 style="margin:0 0 4px">⬇ Amostra grátis das apostilas</h2>'; const cx = x => `<section class="cartao" style="margin-top:16px" id="adm-visitas"><p class="texto2 pequeno" style="margin:0">Carregando as visitas da página das apostilas…</p></section><section class="cartao" style="margin-top:16px" id="adm-amostra">${tit}${x}</section>`;
   if (!amostrasProntas()) return cx('<p class="texto2 pequeno" style="margin:0">Em preparação. A contagem começa quando os arquivos da amostra entrarem no site.</p>');
   if (n == null) return cx('<p class="texto2 pequeno" style="margin:0">Não foi possível ler a contagem. Confira se as regras novas do Firebase (contagem) foram publicadas.</p>');
   const linha = (r, k) => `<tr><td>${r}</td><td style="text-align:right;font-weight:800">${num(n[k + '_pdf'] || 0)}</td></tr>`;
@@ -4196,7 +4258,7 @@ async function iniciar() {
   const cfg = window.FIREBASE_CONFIG || {};
   if (cfg.apiKey && cfg.projectId) {
     try {
-      const { criarBackendFirebase } = await import('./backend-firebase.js?v=20261223a');
+      const { criarBackendFirebase } = await import('./backend-firebase.js?v=20261224f');
       S.backend = criarBackendFirebase(cfg);
     } catch (e) {
       console.error('Falha ao iniciar o Firebase', e);
