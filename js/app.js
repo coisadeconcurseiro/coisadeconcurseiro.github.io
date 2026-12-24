@@ -899,13 +899,13 @@ const naApostilas = h => /^#\/apostilas(\/|$)/.test(h || '');
 const querAvisar = () => APOST_LIBERADA && /^#\/apostilas\/avisar/.test(location.hash);
 /* "Ver por dentro" (24/12/2026): o vídeo do volume numa janela por cima da página. O iframe só nasce no toque e é apagado ao fechar
    (para o vídeo e o som). Quando o vídeo termina, o player avisa e a janela fecha sozinha: nada de vídeos de outros canais.
-   loop + playlist é a reserva: se o aviso não chegar, o vídeo volta para o início. */
+   Sem loop no endereço: com ele, o vídeo recomeçava e o aviso do fim não chegava. */
 const VOL_ORIGEM = 'https://www.youtube-nocookie.com';
 function abrirVolume(i, botao) {
   const [, t, id] = APOST_ITENS[i]; const nome = `Volume ${i + 1}: ${t}`;
   const raiz = document.createElement('div'); raiz.className = 'vol-janela'; raiz.setAttribute('role', 'dialog'); raiz.setAttribute('aria-modal', 'true'); raiz.setAttribute('aria-label', `Vídeo do ${nome}`);
   raiz.innerHTML = `<div class="vol-quadro"><div class="vol-topo"><b>${nome}</b><button type="button" class="vol-fechar" aria-label="Fechar o vídeo" title="Fechar">✕</button></div>
-    <div class="vol-video"><iframe title="Vídeo do ${nome}" src="${VOL_ORIGEM}/embed/${id}?autoplay=1&playsinline=1&rel=0&iv_load_policy=3&loop=1&playlist=${id}&enablejsapi=1&origin=${encodeURIComponent(location.origin)}" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div></div>`;
+    <div class="vol-video"><iframe title="Vídeo do ${nome}" src="${VOL_ORIGEM}/embed/${id}?autoplay=1&playsinline=1&rel=0&iv_load_policy=3&enablejsapi=1&origin=${encodeURIComponent(location.origin)}" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div></div>`;
   const quadro = $('iframe', raiz), antes = document.body.style.overflow;
   const pedir = () => quadro.contentWindow?.postMessage(JSON.stringify({ event: 'listening', id: 1, channel: 'widget' }), VOL_ORIGEM);
   let ouvido = false; const relogio = setInterval(() => ouvido ? clearInterval(relogio) : pedir(), 400);
