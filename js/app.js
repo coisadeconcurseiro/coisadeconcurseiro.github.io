@@ -832,6 +832,15 @@ const APOST_PACOTES = [
   { id: 'basicos', t: 'Conhecimentos Básicos', d: '7 matérias, 4 volumes cada, mais de 1.400 questões: Língua Portuguesa, Raciocínio Lógico, Noções de Legislação, Direitos Humanos, Direitos das Pessoas com Deficiência, Gestão de Pessoas e Informática.', de: '97,00', por: '48,50', link: 'https://pay.kiwify.com.br/2SH3aTC' },
   { id: 'questoes', t: 'Pacote de Questões', d: '12 cadernos, um por matéria, com 3.457 questões inéditas, comentários, folha de respostas e gabarito.', de: '97,00', por: '48,50', link: 'https://pay.kiwify.com.br/rNxYben', aviso: 'São as mesmas questões do Volume 4 dos outros pacotes. Quem compra o Completo já recebe todas.' }
 ];
+/* Analista Judiciário – Área Judiciária (25/12/2026): mesmos cupom, prazo e visual. O id tem "a_" para a contagem separar os cargos (c_a_completo...). */
+const APOST_PACOTES_A = [
+  { id: 'a_completo', t: 'Pacote Completo', d: 'As 14 matérias, com os 4 volumes de cada uma, 5.645 questões comentadas e o caderno de questões de cada matéria.', de: '217,00', por: '108,50', link: 'https://pay.kiwify.com.br/quyU03Z', selo: 'Melhor valor' },
+  { id: 'a_especificos', t: 'Conhecimentos Específicos', d: '7 matérias: Direito do Trabalho, Processo do Trabalho, Direito Constitucional, Direito Administrativo, Direito Civil, Processo Civil e Direito Previdenciário. 4 volumes por matéria e 4.223 questões comentadas.', de: '167,00', por: '83,50', link: 'https://pay.kiwify.com.br/7eTnPu1' },
+  { id: 'a_basicos', t: 'Conhecimentos Básicos', d: '7 matérias: Língua Portuguesa, Raciocínio Lógico, Informática, Noções de Legislação, Direitos Humanos, Pessoas com Deficiência e Gestão de Pessoas. 4 volumes por matéria e 1.422 questões comentadas.', de: '97,00', por: '48,50', link: 'https://pay.kiwify.com.br/lDnZVVT' },
+  { id: 'a_questoes', t: 'Pacote de Questões', d: '14 cadernos em PDF, um por matéria, com 5.645 questões comentadas, folha de respostas e gabarito.', de: '127,00', por: '63,50', link: 'https://pay.kiwify.com.br/MJEe6iD', aviso: 'São as mesmas questões do Volume 4 dos outros pacotes: quem compra o Pacote Completo já recebe todas.' }
+].map(p => ({ ...p, cargo: 'Analista Judiciário' }));
+const APOST_TODOS = [...APOST_PACOTES, ...APOST_PACOTES_A];
+const APOST_SECOES = { tecnico: 'Técnico Judiciário – Área Administrativa', analista: 'Analista Judiciário – Área Judiciária' };
 const APOST_DUVIDAS = [
   ['Como recebo?', 'Por e-mail, com acesso à área de membros da Kiwify, depois da confirmação do pagamento.'],
   ['Quais as formas de pagamento?', 'Pix, boleto ou cartão em até 12 vezes, com acréscimo no parcelamento.'],
@@ -882,12 +891,8 @@ function amostraHTML() {   // a página é só do Técnico: um botão, com a amo
     <div class="amostra-pdf"><a class="btn btn-ouro" href="${esc(x.pdf)}" download data-amostra="t_pdf">⬇ Baixar amostra grátis</a><small>PDF · ${esc(x.tam)}</small></div>
     ${compartilharHTML()}</section>`;
 }
-/* linha do Analista + lista de avisos (a mesma de sempre). Sem conta, o botão leva ao login e volta em #/apostilas/avisar; com conta, abre o pedido ali mesmo.
-   Quem já está na lista vê a situação dele e pode mudar ou cancelar. */
-const APOST_ANALISTA = 'Vai fazer para Analista Judiciário? As apostilas estão em preparação.';
-function chamadaAvisoHTML() {
-  return `<p class="apost-nalista"><span>${APOST_ANALISTA}</span><a class="btn btn-peq" href="#/apostilas/avisar" data-apost-entrar>Quero ser avisado</a></p>`;
-}
+/* lista de avisos: desde 25/12/2026 (apostilas do Analista à venda) a página não chama mais para a lista.
+   Quem já está nela vê a situação e pode mudar ou cancelar; por Minha conta, #/apostilas/avisar continua abrindo o pedido. */
 /* contagem sem dados pessoais: só soma 1 no total de cada amostra (contagem/amostras). Depois da liberação, os cliques do administrador não contam. */
 function contarAmostra(k) {
   if (APOST_LIBERADA && ehAdmin()) return;
@@ -963,11 +968,19 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-volu
 function vendaHTML() {
   const promo = promoAtiva();
   return `${promo ? '<p class="venda-faixa"><b>Lançamento: 50% de desconto</b> até 10/01/2027, às 23h59 (horário de Brasília).</p>' : ''}
-    <div class="venda-pacotes">${APOST_PACOTES.map(p => `<article class="cartao venda-pacote${p.selo ? ' venda-destaque' : ''}">
-      ${p.selo ? `<span class="venda-selo">${p.selo}</span>` : ''}<h2>${p.t}</h2><p class="venda-desc">${p.d}</p>
+    <section class="venda-cargo" id="apost-tecnico" aria-labelledby="tit-tecnico"><header><small>Apostilas TRT 23</small><h2 id="tit-tecnico">${APOST_SECOES.tecnico}</h2><p>Feitas em cima do edital.</p></header>
+    ${pacotesHTML(APOST_PACOTES, promo)}</section>
+    <section class="venda-cargo" id="apost-analista" aria-labelledby="tit-analista"><header><small>Apostilas TRT 23</small><h2 id="tit-analista">${APOST_SECOES.analista}</h2>
+      <p>14 matérias, feitas em cima do edital. Cada matéria tem 4 volumes em PDF: curso do edital, reta final, revisão rápida e questões. São 5.645 questões inéditas, com todas as alternativas comentadas.</p></header>
+    ${pacotesHTML(APOST_PACOTES_A, promo)}
+    <p class="venda-nota">${promo ? 'Preço de lançamento até 10/01/2027, às 23h59, com o cupom LANCAMENTO50, que já vai aplicado no botão. ' : ''}Material independente, sem vínculo com o tribunal.</p></section>`;
+}
+function pacotesHTML(lista, promo) {
+  return `<div class="venda-pacotes">${lista.map(p => `<article class="cartao venda-pacote${p.selo ? ' venda-destaque' : ''}">
+      ${p.selo ? `<span class="venda-selo">${p.selo}</span>` : ''}<h2>${p.t}${p.cargo ? `<span class="venda-de-quem">${p.cargo}</span>` : ''}</h2><p class="venda-desc">${p.d}</p>
       ${p.aviso ? `<p class="venda-aviso">${p.aviso}</p>` : ''}
       <div class="venda-compra"><p class="venda-preco">${promo ? `<span class="venda-de">De <s>R$&nbsp;${p.de}</s> por</span> <strong>R$&nbsp;${p.por}</strong>` : `<strong>R$&nbsp;${p.de}</strong>`}</p>
-      <a class="btn btn-ouro" href="${p.link}${promo ? APOST_CUPOM : ''}" target="_blank" rel="noopener" data-pacote="${p.id}" aria-label="Comprar: ${p.t} (abre em nova aba)">Comprar</a></div></article>`).join('')}</div>`;
+      <a class="btn btn-ouro" href="${p.link}${promo ? APOST_CUPOM : ''}" target="_blank" rel="noopener" data-pacote="${p.id}" aria-label="Comprar: ${p.t}${p.cargo ? ', ' + p.cargo : ''} (abre em nova aba)">Comprar</a></div></article>`).join('')}</div>`;
 }
 /* página aberta na virada: confere a cada 20 segundos, ao voltar para a aba e no próprio toque em Comprar */
 function conferirPromo() {
@@ -979,17 +992,19 @@ setInterval(conferirPromo, 20000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) conferirPromo(); });
 document.addEventListener('click', e => {
   const a = e.target.closest('[data-pacote]'); if (!a) return;
-  const p = APOST_PACOTES.find(x => x.id === a.dataset.pacote); a.href = p.link + (promoAtiva() ? APOST_CUPOM : ''); setTimeout(conferirPromo, 0);
+  const p = APOST_TODOS.find(x => x.id === a.dataset.pacote); a.href = p.link + (promoAtiva() ? APOST_CUPOM : ''); setTimeout(conferirPromo, 0);
   contarApost('c'); contarApost('c_' + p.id);
 }, true);
+document.addEventListener('click', e => { const b = e.target.closest('[data-ir-cargo]'); if (b) $('#apost-' + b.dataset.irCargo)?.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
 function apostilasHTML() {
   return `<div class="cabecalho-pagina"><div><h1>Apostilas em PDF para o <span class="marca">TRT&nbsp;23</span></h1>
-      <p class="venda-sub">Técnico Judiciário, Área Administrativa. Feitas em cima do edital.</p></div></div>
+      <p class="venda-sub">Escolha o seu cargo:</p>
+      <div class="venda-escolha">${Object.entries(APOST_SECOES).map(([k, t]) => `<button type="button" data-ir-cargo="${k}">${t}</button>`).join('')}</div></div></div>
     <div id="apost-venda" data-promo="${promoAtiva()}">${vendaHTML()}</div>
     <section class="venda-volumes"><h2>O que vem em cada matéria</h2>
       <div class="apost-itens">${APOST_ITENS.map(([ic, t], i) => `<article class="cartao apost-item"><span class="apost-ic" aria-hidden="true">${ic}</span><div class="vol-corpo"><p><b>Volume ${i + 1}:</b> ${t}.</p><button type="button" class="vol-ver" data-volume="${i}" aria-label="Ver por dentro o Volume ${i + 1}: ${t} (vídeo)"><span aria-hidden="true">▶</span> Ver por dentro</button></div></article>`).join('')}</div></section>
     ${amostraHTML()}
-    <div id="apost-avisar">${chamadaAvisoHTML()}</div>
+    <div id="apost-avisar"></div>
     <section class="venda-duvidas"><h2>Dúvidas rápidas</h2>
       <dl class="cartao">${APOST_DUVIDAS.map(([p, r]) => `<div><dt>${p}</dt><dd>${r}</dd></div>`).join('')}<div><dt>Dúvidas</dt><dd><a href="mailto:${APOST_EMAIL}">${APOST_EMAIL}</a></dd></div></dl></section>`;
 }
@@ -1013,7 +1028,7 @@ function avisoFormHTML(reg) {
     </form></section>`;
 }
 function avisoFeitoHTML(reg) {
-  return `<p class="apost-nalista"><span>${APOST_ANALISTA}</span><span><b>✓ Você já está na lista de avisos</b> · ${APOST_CARGO[reg.cargo] || ''}</span>
+  return `<p class="apost-nalista"><span><b>✓ Você já está na lista de avisos</b> · ${APOST_CARGO[reg.cargo] || ''}</span>
     <span class="nalista-acoes"><button type="button" class="btn btn-texto" data-apost-mudar>Mudar o cargo</button><button type="button" class="btn btn-texto" data-apost-cancelar>Cancelar</button></span></p>`;
 }
 async function telaApostilas(c, partes) {
@@ -1026,7 +1041,7 @@ async function telaApostilas(c, partes) {
   if (!cx.isConnected) return;
   const erro = e => /permission/i.test(e?.code || '') ? 'Não foi possível gravar agora. Tente de novo mais tarde.' : msgErro(e);
   const mostrar = (modo, foco) => {
-    cx.innerHTML = modo === 'feito' ? avisoFeitoHTML(reg) : modo === 'form' ? avisoFormHTML(reg) : chamadaAvisoHTML();
+    cx.innerHTML = modo === 'feito' ? avisoFeitoHTML(reg) : modo === 'form' ? avisoFormHTML(reg) : '';
     if (foco) cx.scrollIntoView({ block: 'center' });
     const f = $('#form-apost', cx);
     if (f) f.onsubmit = async ev => {
@@ -1041,7 +1056,6 @@ async function telaApostilas(c, partes) {
       } catch (e) { console.warn(e); er.textContent = erro(e); b.disabled = false; }
     };
     const liga = (sel, fn) => { const b = $(sel, cx); if (b) b.onclick = fn; };
-    liga('[data-apost-entrar]', ev => { ev.preventDefault(); mostrar('form', true); });
     liga('[data-apost-mudar]', () => mostrar('form', true));
     liga('[data-apost-voltar]', () => mostrar('feito', true));
     liga('[data-apost-cancelar]', async () => {
@@ -1076,7 +1090,7 @@ async function carregarVisitasApost() {
       ${linha('Sem a conta aberta', soma(/^v_.*_n$/))}
       ${linha('Clicaram em Comprar', cli, 'forte')}
       ${linha('Clicaram, de cada 100 visitantes', vis.map((v, i) => v ? num(Math.round(cli[i] * 100 / v)) : '–'), 'sub')}
-      ${APOST_PACOTES.map(p => linha(p.t, soma(new RegExp('^c_' + p.id + '$')), 'sub')).join('')}
+      ${[['Técnico', APOST_PACOTES], ['Analista', APOST_PACOTES_A]].map(([r, l]) => linha(r + ': cliques por pacote', ['', '', ''], 'divide') + l.map(p => linha(p.t, soma(new RegExp('^c_' + p.id + '$')), 'sub')).join('')).join('')}
     </tbody></table>
     <p class="texto2 pequeno" style="margin:10px 0 0">Aparelhos diferentes desde o início: <b>${num(col[2].n || 0)}</b>. Quem voltou em outro dia conta de novo na tabela, mas não aqui. Clicar em Comprar não é o mesmo que comprar: as vendas ficam na Kiwify. Quem clicou em dois pacotes aparece nos dois.</p>`;
 }

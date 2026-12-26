@@ -338,7 +338,8 @@ service cloud.firestore {
         'v_site_s', 'v_site_n', 'v_youtube_s', 'v_youtube_n', 'v_instagram_s', 'v_instagram_n',
         'v_facebook_s', 'v_facebook_n', 'v_tiktok_s', 'v_tiktok_n', 'v_whatsapp_s', 'v_whatsapp_n',
         'v_google_s', 'v_google_n', 'v_outro_s', 'v_outro_n', 'v_direto_s', 'v_direto_n',
-        'n', 'c', 'c_completo', 'c_especificos', 'c_basicos', 'c_questoes'];
+        'n', 'c', 'c_completo', 'c_especificos', 'c_basicos', 'c_questoes',
+        'c_a_completo', 'c_a_especificos', 'c_a_basicos', 'c_a_questoes'];
     }
     function somaApost(d) {
       return d.get('v_site_s', 0) + d.get('v_site_n', 0) + d.get('v_youtube_s', 0) + d.get('v_youtube_n', 0) +
@@ -346,7 +347,8 @@ service cloud.firestore {
         d.get('v_tiktok_s', 0) + d.get('v_tiktok_n', 0) + d.get('v_whatsapp_s', 0) + d.get('v_whatsapp_n', 0) +
         d.get('v_google_s', 0) + d.get('v_google_n', 0) + d.get('v_outro_s', 0) + d.get('v_outro_n', 0) +
         d.get('v_direto_s', 0) + d.get('v_direto_n', 0) + d.get('n', 0) + d.get('c', 0) +
-        d.get('c_completo', 0) + d.get('c_especificos', 0) + d.get('c_basicos', 0) + d.get('c_questoes', 0);
+        d.get('c_completo', 0) + d.get('c_especificos', 0) + d.get('c_basicos', 0) + d.get('c_questoes', 0) +
+        d.get('c_a_completo', 0) + d.get('c_a_especificos', 0) + d.get('c_a_basicos', 0) + d.get('c_a_questoes', 0);
     }
     // só o dia de hoje (com folga de 1 dia para fuso e relógio): ninguém enche o banco com datas inventadas
     function dataApost(p) { return timestamp.date(int(p[1]), int(p[2]), int(p[3])); }

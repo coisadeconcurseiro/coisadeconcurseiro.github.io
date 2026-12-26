@@ -1081,3 +1081,19 @@ section:has(#sim-reais:checked) .cartao-sim .comp-gerais { opacity: .4; }
 .tabela-visitas .sub2 td { font-size: .88rem; color: var(--texto2); }
 .tabela-visitas .sub2 td:first-child { padding-left: 42px; }
 .tabela-visitas .divide td { border-top: 2px solid var(--borda); }
+
+/* venda por cargo: Técnico e Analista em seções separadas (25/12/2026) */
+.venda-escolha { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+.venda-escolha button { min-height: 46px; padding: 8px 18px; border: 2px solid var(--ouro); border-radius: 99px; background: transparent; color: var(--texto); font: inherit; font-weight: 800; cursor: pointer; }
+.venda-escolha button:hover, .venda-escolha button:focus-visible { background: color-mix(in srgb, var(--ouro) 16%, transparent); }
+.venda-cargo { margin: 0 0 44px; scroll-margin-top: 84px; }
+.venda-cargo > header { margin: 0 0 28px; padding: 4px 0 4px 18px; border-left: 6px solid var(--ouro); }
+.venda-cargo > header small { display: block; font-size: .85rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--ouro-claro); }
+.venda-cargo > header h2 { margin: 2px 0 4px; font-size: 1.75rem; line-height: 1.2; }
+.venda-cargo > header p { margin: 0; line-height: 1.5; }
+.venda-cargo > .venda-pacotes { margin-bottom: 14px; }
+#apost-analista { padding-top: 36px; border-top: 2px solid var(--borda); }
+.venda-de-quem { display: block; margin-top: 2px; font-family: Nunito, system-ui, sans-serif; font-size: .92rem; font-weight: 800; color: var(--ouro-claro); }
+.venda-nota { margin: 0; line-height: 1.5; color: var(--texto2); }
+#apost-avisar:empty { min-height: 0; margin: 0; }
+@media (max-width: 700px) { .venda-escolha button { width: 100%; } .venda-cargo > header h2 { font-size: 1.45rem; } }
