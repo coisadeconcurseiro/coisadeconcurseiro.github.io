@@ -62,7 +62,16 @@ function dataAula(id) {
   if (!dataAula.m) { dataAula.m = {}; for (const l of Object.values(AULAS)) for (const a of l) if (a[3]) dataAula.m[a[0]] = a[3]; }
   return dataAula.m[id] || '';
 }
+/* Direito do Trabalho (26/12/2026, pedido do José): em Videoaulas e nas questões, valem as 100 aulas do curso novo (dados/intensivos.js),
+   e a aula é ligada questão por questão (AULAS_Q, no fim de dados/aulas.js). As outras matérias continuam por tópico do edital. */
+const AULAS_Q = window.AULAS_Q || {};
+const MAT_ACERVO = ['DTRAB'];
+function aulasAcervo(m) { return intItens('br', 'a', m).map(a => ({ ...a, titulo: `Aula ${a.tema}: ${a.titulo}` })); }
 function aulasDe(q) {              // aulas completas do tópico da questão (só as já publicadas)
+  if (MAT_ACERVO.includes(q.m)) {
+    const l = aulasAcervo(q.m);
+    return (AULAS_Q[q.id] || []).map(cod => l.find(a => a.cod === cod)).filter(a => a && a.lib).map(a => [a.id, a.titulo]);
+  }
   return (AULAS[q.m + ':' + q.tp] || []).filter(a => /^[A-Za-z0-9_-]{11}$/.test(a[0] || '') && diaLiberado(a[3]));
 }
 function videoDe(id) {             // só aceita códigos válidos do YouTube
@@ -1811,6 +1820,11 @@ function telaConta(c) {
 const ORDEM_AULAS = ['DTRAB', 'PTRAB', 'DCIV', 'PCIV', 'DADM', 'DCONST', 'NLEG', 'ADMPUB', 'DHUM', 'DPCD'];
 const SUB_AULAS = { NLEG: 'Regimento Interno do TRT-8 · curso completo em 21 aulas' };
 function listaAulas(m) {
+  if (MAT_ACERVO.includes(m)) {   // curso novo: aulas do acervo, na ordem da playlist, com as questões ligadas uma a uma
+    const qs = {};
+    for (const q of B.questoes) if (q.m === m) for (const cod of AULAS_Q[q.id] || []) (qs[cod] = qs[cod] || []).push(q);
+    return aulasAcervo(m).map(a => ({ id: a.id, titulo: a.titulo, pdf: '', data: a.data, lib: a.lib, atu: a.atu, tops: new Set((qs[a.cod] || []).map(q => q.tp)), qids: (qs[a.cod] || []).map(q => q.id) }));
+  }
   const mapa = new Map();
   for (const [k, lista] of Object.entries(AULAS)) {
     const [mm, tp] = k.split(':'); if (mm !== m) continue;
@@ -1835,7 +1849,7 @@ function assistidas() {
   return v;
 }
 function gravarAssistidas() { try { localStorage.setItem(chaveAssistidas(), JSON.stringify(S.assistidas || {})); } catch (e) { } nuvemMudou('assistidas'); }
-function questoesDaAula(m, a) { return B.questoes.filter(q => q.m === m && a.tops.has(q.tp)).map(q => q.id); }
+function questoesDaAula(m, a) { if (a.qids) return a.qids; return B.questoes.filter(q => q.m === m && a.tops.has(q.tp)).map(q => q.id); }
 /* "Continuar de onde parou" (20/12/2026, pedido do José): fica dentro da matéria, acima da aula 1.
    Aula = a seguinte à ÚLTIMA aula marcada como concluída. O botão só leva até a aula e a destaca; não abre o vídeo. */
 function continuarHTML(l, vistas, rot) {
@@ -1902,12 +1916,12 @@ function telaAulasMateria(c, m) {
           <span class="aula-num">${t.num}</span>
           <div class="aula-info"><b>${esc(t.nome)}</b>${assuntos.length ? `<small>${esc(assuntos.join(' · '))}</small>` : ''}</div>
           ${a.lib ? `<button type="button" class="aula-check ${v ? 'on' : ''}" data-acao="aula-assistida" data-aid="${a.id}" title="${v ? 'Desmarcar' : 'Marcar como assistida'}" aria-pressed="${v}">✓<span>${v ? 'Assistida' : 'Marcar assistida'}</span></button>`
-            : `<span class="selo-breve">🔒 Em breve · ${esc(retaDia(a.data))}</span>`}
+            : a.atu ? '<span class="selo-breve selo-atu">🔄 Em atualização</span>' : `<span class="selo-breve">🔒 Em breve · ${esc(retaDia(a.data))}</span>`}
         </div>
         <div class="aula-botoes">
           ${a.lib ? `<button type="button" class="btn btn-peq btn-ouro" data-acao="aula-ver" data-aid="${a.id}">▶ Assistir</button>` : ''}
           ${/^[A-Za-z0-9_-]{20,}$/.test(a.pdf) ? `<a class="btn btn-peq" href="https://drive.google.com/file/d/${a.pdf}/view" target="_blank" rel="noopener">📄 PDF da aula</a>` : ''}
-          ${nq ? `<button type="button" class="btn btn-peq" data-acao="aula-treinar" data-aid="${a.id}">✏️ Treinar ${nq} questões</button>` : ''}
+          ${nq ? `<button type="button" class="btn btn-peq" data-acao="aula-treinar" data-aid="${a.id}">✏️ Treinar ${nq} quest${nq === 1 ? 'ão' : 'ões'}</button>` : ''}
         </div>
         <div class="aula-player" hidden></div>
       </article>`;
@@ -2034,6 +2048,7 @@ function catalogoVideos() {
   for (const mt of retaMats()) for (const v of mt.temas) if (v[2] && !c[v[2]]) c[v[2]] = { titulo: v[1], curso: 'Reta Final · ' + mt.nome };
   if (window.DISCURSIVA) for (const v of window.DISCURSIVA.temas) if (v[2] && !c[v[2]]) c[v[2]] = { titulo: v[1], curso: 'Discursiva (curso antigo)' };
   for (const [cod, a] of Object.entries(intDados().aulas)) if (a[1] && !c[a[1]]) c[a[1]] = { titulo: a[0], curso: (intDados().mats[cod.split('-')[0]] || ['Cursos'])[0] };
+  for (const [m, l] of Object.entries(window.AULAS_ANTIGAS || {})) for (const [id, titulo] of Object.entries(l)) if (!c[id]) c[id] = { titulo, curso: `Aulas · ${MAT[m]?.curto || m} (curso antigo)` };
   for (const [velho, novo] of Object.entries(intDados().trocados || {})) if (c[novo] && !c[velho]) c[velho] = { titulo: c[novo].titulo + ' (vídeo antigo)', curso: c[novo].curso };
   for (const [qid, v] of Object.entries(window.VIDEOS || {})) if (v && v.yt && !c[v.yt]) c[v.yt] = { titulo: v.titulo || qid, curso: 'Resolução · ' + qid };
   if (!c[TUTORIAL_YT]) c[TUTORIAL_YT] = { titulo: 'Tutorial do site', curso: 'Como usar o site' };
