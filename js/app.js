@@ -997,6 +997,21 @@ document.addEventListener('click', e => {
   contarApost('c'); contarApost('c_' + p.id);
 }, true);
 document.addEventListener('click', e => { const b = e.target.closest('[data-ir-cargo]'); if (b) $('#apost-' + b.dataset.irCargo)?.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+/* link por cargo (26/12/2026): /apostilas/?cargo=analista ou ?cargo=tecnico, com ou sem &utm_source=...
+   Abre a mesma página já no título do cargo. Vale só para a abertura: ao mudar de tela no site, a página volta a abrir pelo alto.
+   Sem cargo, ou com cargo desconhecido, abre pelo alto, como sempre. */
+let apostCargo = (() => {
+  const p = new URLSearchParams(location.search); if (!naApostilas(location.hash) && p.get('ir') !== 'apostilas') return '';
+  const k = (p.get('cargo') || '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  return Object.keys(APOST_SECOES).includes(k) ? k : '';
+})();
+addEventListener('hashchange', () => { if (!naApostilas(location.hash)) apostCargo = ''; });
+function abrirNoCargo() {
+  const e = apostCargo && !querAvisar() && $(`#apost-${apostCargo} > header`); if (!e) return;
+  let livre = true; const ir = () => { if (livre && e.isConnected) e.scrollIntoView({ behavior: 'instant', block: 'start' }); };
+  ['wheel', 'touchstart', 'pointerdown', 'keydown'].forEach(t => addEventListener(t, () => { livre = false; }, { once: true, passive: true }));   // a pessoa mexeu: não puxar mais a tela
+  ir(); document.fonts?.ready.then(ir); [300, 1000, 2000].forEach(t => setTimeout(ir, t));   // as letras chegam depois e mudam a altura
+}
 function apostilasHTML() {
   return `<div class="cabecalho-pagina"><div><h1>Apostilas em PDF para o <span class="marca">TRT&nbsp;23</span></h1>
       <p class="venda-sub">Escolha o seu cargo:</p>
@@ -1016,7 +1031,7 @@ function telaApostilasPublica() {
   t.innerHTML = `<div class="apost-publica"><header class="apost-topo"><a class="wordmark" href="#/"><img src="img/logo-192.png" width="52" height="52" alt="Logotipo Coisa de Concurseiro"><span><span class="coisa">COISA DE</span><span class="concurseiro">Concurseiro</span></span></a>
       <a class="btn btn-peq" href="#/">Entrar no site</a></header>
     ${apostilasHTML()}${rodape(APOST_RODAPE)}</div>`;
-  window.scrollTo(0, 0); contarVisitaApost();
+  window.scrollTo(0, 0); abrirNoCargo(); contarVisitaApost();
 }
 function avisoFormHTML(reg) {
   return `<section class="cartao cartao-ouro apost-form"><h2>${reg ? 'Mudar o cargo' : 'Avisos por e-mail sobre as apostilas'}</h2>
@@ -1036,7 +1051,7 @@ async function telaApostilas(c, partes) {
   if (!apostVisivel()) { location.hash = '#/questoes'; return; }
   const abrir = partes[0] === 'avisar';
   c.innerHTML = `${faixaDemo()}<p class="voltar-aulas"><a href="#/questoes">← Página inicial</a></p>${apostilasHTML()}${rodape(APOST_RODAPE)}`;
-  topo(); contarVisitaApost();
+  topo(); abrirNoCargo(); contarVisitaApost();
   const cx = $('#apost-avisar', c); let reg = null, falhou = false;
   try { reg = await S.backend.lerAvisoApost(); } catch (e) { console.warn('apostilas', e); falhou = true; }
   if (!cx.isConnected) return;

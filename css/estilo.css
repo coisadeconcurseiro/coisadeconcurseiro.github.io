@@ -1104,3 +1104,7 @@ section:has(#sim-reais:checked) .cartao-sim .comp-gerais { opacity: .4; }
 .amostras-2 .amostra-pdf .btn { font-size: 1.02rem; }
 .amostra-cargo { font-size: 1.12rem; }
 @media (max-width: 700px) { .amostras-2 { grid-template-columns: minmax(0, 1fr); } }
+
+/* link por cargo (26/12/2026): a tela para no título do cargo; com o menu do site, sobra o espaço da barra do alto */
+.venda-cargo > header { scroll-margin-top: 84px; }
+.apost-publica .venda-cargo > header { scroll-margin-top: 20px; }
