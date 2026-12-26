@@ -6,6 +6,14 @@
    A tarja aparece para quem ainda não viu a novidade mais recente (marcação guardada no aparelho). */
 window.NOVIDADES = [
   {
+    id: "2026-12-26-1255", data: "2026-12-26", hora: "12h55",
+    t: "Curso de Direito do Trabalho completo: 100 aulas gratuitas, com base nos editais dos TRTs",
+    p: [
+      "Curso TRTs Brasil: 100 aulas para Analista e 77 para Técnico.",
+      "Curso TRT-23 pós-edital: 94 aulas para Analista e 62 para Técnico, conforme a lista de cada cargo."
+    ]
+  },
+  {
     id: "2026-12-26-1136", data: "2026-12-26", hora: "11h36",
     t: "Direito do Trabalho com mais 35 videoaulas",
     p: [
