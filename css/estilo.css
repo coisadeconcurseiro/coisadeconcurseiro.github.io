@@ -1108,3 +1108,11 @@ section:has(#sim-reais:checked) .cartao-sim .comp-gerais { opacity: .4; }
 /* link por cargo (26/12/2026): a tela para no título do cargo; com o menu do site, sobra o espaço da barra do alto */
 .venda-cargo > header { scroll-margin-top: 84px; }
 .apost-publica .venda-cargo > header { scroll-margin-top: 20px; }
+
+/* resumos em PDF do TRT 8 e do TRT 4 (26/12/2026): dois cartões por tribunal, com a capa */
+#apost-resumos { padding-top: 36px; border-top: 2px solid var(--borda); }
+.venda-trt { margin: 0 0 12px; font-size: 1.35rem; scroll-margin-top: 84px; }
+.venda-cargo > .venda-resumos { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-bottom: 30px; }
+.venda-capa { display: block; width: 100%; height: auto; margin: 0 0 16px; border-radius: 12px; border: 1px solid var(--borda); }
+.venda-qtd { display: block; margin-bottom: 6px; font-size: 1.08rem; }
+@media (max-width: 860px) { .venda-cargo > .venda-resumos { grid-template-columns: minmax(0, 1fr); } }

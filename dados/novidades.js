@@ -6,6 +6,16 @@
    A tarja aparece para quem ainda não viu a novidade mais recente (marcação guardada no aparelho). */
 window.NOVIDADES = [
   {
+    id: "2026-12-26-1655", data: "2026-12-26", hora: "16h55",
+    t: "Chegaram os resumos em PDF do TRT 8 e do TRT 4",
+    p: [
+      "Revisão rápida antes da prova, para Analista e Técnico: um resumo por página, feito com base no edital. Só resumos, sem questões.",
+      ["Não inclui Língua Portuguesa, Matemática, Raciocínio Lógico e Informática.",
+       ["No lançamento, 50% de desconto até 10/01/2027.", "2027-01-11T00:00:00-03:00"]]
+    ],
+    b: ["Ver os resumos", "#/apostilas/resumos"]
+  },
+  {
     id: "2026-12-26-1255", data: "2026-12-26", hora: "12h55",
     t: "Curso de Direito do Trabalho completo: 100 aulas gratuitas, com base nos editais dos TRTs",
     p: [

@@ -780,7 +780,7 @@ function dataNovidade(n) { const [a, m, d] = n.data.split('-'); return `${d}/${m
 function faixaNovidade() {
   const n = novidadeNaoVista(); if (!n) return '';
   return `<div class="faixa-novidade" role="status"><span class="fn-ic">${IC.novidades}</span>
-    <span class="fn-txt"><b>Novidade de ${dataNovidade(n)}:</b> ${esc(n.t)}${/[!?.]$/.test(n.t) ? '' : '.'} <a href="#/novidades">Ver as novidades</a></span>
+    <span class="fn-txt"><b>Novidade de ${dataNovidade(n)}:</b> ${esc(n.t)}${/[!?.]$/.test(n.t) ? '' : '.'} <a href="${n.b ? esc(n.b[1]) : '#/novidades'}">${n.b ? esc(n.b[0]) : 'Ver as novidades'}</a></span>
     <button class="fn-fechar" data-acao="fechar-novidade" aria-label="Fechar aviso de novidade" title="Fechar">✕</button></div>`;
 }
 /* nome da tela de um endereço, para o botão Voltar (ex.: '#/aulas/reta/8' -> 'Reta Final') */
@@ -839,12 +839,24 @@ const APOST_PACOTES_A = [
   { id: 'a_basicos', t: 'Conhecimentos Básicos', d: '7 matérias: Língua Portuguesa, Raciocínio Lógico, Informática, Noções de Legislação, Direitos Humanos, Pessoas com Deficiência e Gestão de Pessoas. 4 volumes por matéria e 1.422 questões comentadas.', de: '97,00', por: '48,50', link: 'https://pay.kiwify.com.br/lDnZVVT' },
   { id: 'a_questoes', t: 'Pacote de Questões', d: '14 cadernos em PDF, um por matéria, com 5.645 questões comentadas, folha de respostas e gabarito.', de: '127,00', por: '63,50', link: 'https://pay.kiwify.com.br/MJEe6iD', aviso: 'São as mesmas questões do Volume 4 dos outros pacotes: quem compra o Pacote Completo já recebe todas.' }
 ].map(p => ({ ...p, cargo: 'Analista Judiciário' }));
-const APOST_TODOS = [...APOST_PACOTES, ...APOST_PACOTES_A];
+/* Resumos em PDF do TRT 8 e do TRT 4 (26/12/2026): mesmos cupom, prazo e visual. Seção própria, separada das apostilas do TRT 23. */
+const RESUMO_TXT = 'Revisão rápida antes da prova. Resumos em PDF, um por página, feitos com base no edital. Só resumos, sem questões. Não inclui Língua Portuguesa, Matemática, Raciocínio Lógico e Informática. Sem vínculo com o tribunal.';
+const RESUMO_LEI = { 8: 'Legislação até 02/10/2026, com quadros do que mudou depois.', 4: 'Legislação até 22/10/2026, com quadros do que mudou depois.' };
+const RESUMO_CIVIL = 'Em Direito Civil, ficam fora títulos de crédito, preferências creditórias, alimentos, tutela e curatela.';
+const APOST_RESUMOS = [
+  { id: 'r8_a', trt: 8, k: 'a', n: '789 resumos, 9 matérias', de: '24,90', por: '12,45', link: 'https://pay.kiwify.com.br/BoOg0fl' },
+  { id: 'r8_t', trt: 8, k: 't', n: '406 resumos, 8 matérias', de: '19,90', por: '9,95', link: 'https://pay.kiwify.com.br/2BmhtBq' },
+  { id: 'r4_a', trt: 4, k: 'a', n: '789 resumos, 8 matérias', de: '24,90', por: '12,45', link: 'https://pay.kiwify.com.br/52dZuzb' },
+  { id: 'r4_t', trt: 4, k: 't', n: '421 resumos, 7 matérias', de: '19,90', por: '9,95', link: 'https://pay.kiwify.com.br/ti6uAZF' }
+].map(p => ({ ...p, t: `Resumos TRT ${p.trt}`, cargo: p.k === 'a' ? 'Analista Judiciário – Área Judiciária' : 'Técnico Judiciário – Área Administrativa',
+  capa: `img/capa-resumos-trt${p.trt}-${p.k === 'a' ? 'analista' : 'tecnico'}.jpg`,
+  d: `<b class="venda-qtd">${p.n}</b>${RESUMO_TXT} ${RESUMO_LEI[p.trt]}${p.k === 'a' ? ' ' + RESUMO_CIVIL : ''}` }));
+const APOST_TODOS = [...APOST_PACOTES, ...APOST_PACOTES_A, ...APOST_RESUMOS];
 const APOST_SECOES = { tecnico: 'Técnico Judiciário – Área Administrativa', analista: 'Analista Judiciário – Área Judiciária' };
 const APOST_DUVIDAS = [
   ['Como recebo?', 'Por e-mail, com acesso à área de membros da Kiwify, depois da confirmação do pagamento.'],
   ['Quais as formas de pagamento?', 'Pix, boleto ou cartão em até 12 vezes, com acréscimo no parcelamento.'],
-  ['Posso imprimir?', 'Sim, para uso pessoal. Cada página traz os dados do comprador.'],
+  ['Posso imprimir?', 'Sim, para uso pessoal. Nos pacotes do TRT 23, cada página traz os dados do comprador.'],
   ['Posso desistir da compra?', 'Sim, em até 7 dias, com devolução do valor pago, conforme o art. 49 do Código de Defesa do Consumidor.'],
   ['As videoaulas continuam gratuitas?', 'Sim.']
 ];
@@ -976,9 +988,16 @@ function vendaHTML() {
     ${pacotesHTML(APOST_PACOTES_A, promo)}
     <p class="venda-nota">${promo ? 'Preço de lançamento até 10/01/2027, às 23h59, com o cupom LANCAMENTO50, que já vai aplicado no botão. ' : ''}Material independente, sem vínculo com o tribunal.</p></section>`;
 }
+/* resumos: um quadro por tribunal, com os dois cargos lado a lado (no celular, um embaixo do outro) */
+function resumosHTML() {
+  const promo = promoAtiva();
+  return `<section class="venda-cargo" id="apost-resumos" aria-labelledby="tit-resumos"><header><small>Resumos em PDF</small><h2 id="tit-resumos">Resumos para o TRT&nbsp;8 e o TRT&nbsp;4</h2><p>Revisão rápida antes da prova. Escolha o tribunal e o cargo.</p></header>
+    ${[8, 4].map(t => `<h3 class="venda-trt" id="apost-resumos${t}">TRT ${t}</h3>${pacotesHTML(APOST_RESUMOS.filter(p => p.trt === t), promo)}`).join('')}
+    ${promo ? '<p class="venda-nota">Preço de lançamento até 10/01/2027, às 23h59, com o cupom LANCAMENTO50, que já vai aplicado no botão.</p>' : ''}</section>`;
+}
 function pacotesHTML(lista, promo) {
-  return `<div class="venda-pacotes">${lista.map(p => `<article class="cartao venda-pacote${p.selo ? ' venda-destaque' : ''}">
-      ${p.selo ? `<span class="venda-selo">${p.selo}</span>` : ''}<h2>${p.t}${p.cargo ? `<span class="venda-de-quem">${p.cargo}</span>` : ''}</h2><p class="venda-desc">${p.d}</p>
+  return `<div class="venda-pacotes${lista[0].capa ? ' venda-resumos' : ''}">${lista.map(p => `<article class="cartao venda-pacote${p.selo ? ' venda-destaque' : ''}">
+      ${p.capa ? `<img class="venda-capa" src="${p.capa}" width="900" height="750" loading="lazy" alt="Capa: ${p.t}, ${p.cargo}">` : ''}${p.selo ? `<span class="venda-selo">${p.selo}</span>` : ''}<h2>${p.t}${p.cargo ? `<span class="venda-de-quem">${p.cargo}</span>` : ''}</h2><p class="venda-desc">${p.d}</p>
       ${p.aviso ? `<p class="venda-aviso">${p.aviso}</p>` : ''}
       <div class="venda-compra"><p class="venda-preco">${promo ? `<span class="venda-de">De <s>R$&nbsp;${p.de}</s> por</span> <strong>R$&nbsp;${p.por}</strong>` : `<strong>R$&nbsp;${p.de}</strong>`}</p>
       <a class="btn btn-ouro" href="${p.link}${promo ? APOST_CUPOM : ''}" target="_blank" rel="noopener" data-pacote="${p.id}" aria-label="Comprar: ${p.t}${p.cargo ? ', ' + p.cargo : ''} (abre em nova aba)">Comprar</a></div></article>`).join('')}</div>`;
@@ -987,7 +1006,7 @@ function pacotesHTML(lista, promo) {
 function conferirPromo() {
   $$('.nov-ate').forEach(e => { if (Date.now() >= Date.parse(e.dataset.ate)) e.remove(); });   // frase com prazo nas Novidades
   const v = $('#apost-venda'); if (!v || v.dataset.promo === String(promoAtiva())) return;
-  v.dataset.promo = String(promoAtiva()); v.innerHTML = vendaHTML();
+  v.dataset.promo = String(promoAtiva()); v.innerHTML = vendaHTML(); const r = $('#resumos-venda'); if (r) r.innerHTML = resumosHTML();
 }
 setInterval(conferirPromo, 20000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) conferirPromo(); });
@@ -1007,7 +1026,8 @@ let apostCargo = (() => {
 })();
 addEventListener('hashchange', () => { if (!naApostilas(location.hash)) apostCargo = ''; });
 function abrirNoCargo() {
-  const e = apostCargo && !querAvisar() && $(`#apost-${apostCargo} > header`); if (!e) return;
+  const alvo = /^#\/apostilas\/resumos/.test(location.hash) ? 'resumos' : apostCargo;   // #/apostilas/resumos: já na parte dos resumos do TRT 8 e do TRT 4
+  const e = alvo && !querAvisar() && $(`#apost-${alvo} > header`); if (!e) return;
   let livre = true; const ir = () => { if (livre && e.isConnected) e.scrollIntoView({ behavior: 'instant', block: 'start' }); };
   ['wheel', 'touchstart', 'pointerdown', 'keydown'].forEach(t => addEventListener(t, () => { livre = false; }, { once: true, passive: true }));   // a pessoa mexeu: não puxar mais a tela
   ir(); document.fonts?.ready.then(ir); [300, 1000, 2000].forEach(t => setTimeout(ir, t));   // as letras chegam depois e mudam a altura
@@ -1015,11 +1035,14 @@ function abrirNoCargo() {
 function apostilasHTML() {
   return `<div class="cabecalho-pagina"><div><h1>Apostilas em PDF para o <span class="marca">TRT&nbsp;23</span></h1>
       <p class="venda-sub">Escolha o seu cargo:</p>
-      <div class="venda-escolha">${Object.entries(APOST_SECOES).map(([k, t]) => `<button type="button" data-ir-cargo="${k}">${t}</button>`).join('')}</div></div></div>
+      <div class="venda-escolha">${Object.entries(APOST_SECOES).map(([k, t]) => `<button type="button" data-ir-cargo="${k}">${t}</button>`).join('')}</div>
+      <p class="venda-sub">Resumos em PDF para outros tribunais:</p>
+      <div class="venda-escolha">${[8, 4].map(t => `<button type="button" data-ir-cargo="resumos${t}">Resumos TRT ${t}</button>`).join('')}</div></div></div>
     <div id="apost-venda" data-promo="${promoAtiva()}">${vendaHTML()}</div>
     <section class="venda-volumes"><h2>O que vem em cada matéria</h2>
       <div class="apost-itens">${APOST_ITENS.map(([ic, t], i) => `<article class="cartao apost-item"><span class="apost-ic" aria-hidden="true">${ic}</span><div class="vol-corpo"><p><b>Volume ${i + 1}:</b> ${t}.</p><button type="button" class="vol-ver" data-volume="${i}" aria-label="Ver por dentro o Volume ${i + 1}: ${t} (vídeo)"><span aria-hidden="true">▶</span> Ver por dentro</button></div></article>`).join('')}</div></section>
     ${amostraHTML()}
+    <div id="resumos-venda">${resumosHTML()}</div>
     <div id="apost-avisar"></div>
     <section class="venda-duvidas"><h2>Dúvidas rápidas</h2>
       <dl class="cartao">${APOST_DUVIDAS.map(([p, r]) => `<div><dt>${p}</dt><dd>${r}</dd></div>`).join('')}<div><dt>Dúvidas</dt><dd><a href="mailto:${APOST_EMAIL}">${APOST_EMAIL}</a></dd></div></dl></section>`;
@@ -1106,7 +1129,7 @@ async function carregarVisitasApost() {
       ${linha('Sem a conta aberta', soma(/^v_.*_n$/))}
       ${linha('Clicaram em Comprar', cli, 'forte')}
       ${linha('Clicaram, de cada 100 visitantes', vis.map((v, i) => v ? num(Math.round(cli[i] * 100 / v)) : '–'), 'sub')}
-      ${[['Técnico', APOST_PACOTES], ['Analista', APOST_PACOTES_A]].map(([r, l]) => linha(r + ': cliques por pacote', ['', '', ''], 'divide') + l.map(p => linha(p.t, soma(new RegExp('^c_' + p.id + '$')), 'sub')).join('')).join('')}
+      ${[['Técnico', APOST_PACOTES], ['Analista', APOST_PACOTES_A], ['Resumos TRT 8 e TRT 4', APOST_RESUMOS]].map(([r, l]) => linha(r + ': cliques por pacote', ['', '', ''], 'divide') + l.map(p => linha(p.trt ? `TRT ${p.trt} · ${p.k === 'a' ? 'Analista' : 'Técnico'}` : p.t, soma(new RegExp('^c_' + p.id + '$')), 'sub')).join('')).join('')}
     </tbody></table>
     <p class="texto2 pequeno" style="margin:10px 0 0">Aparelhos diferentes desde o início: <b>${num(col[2].n || 0)}</b>. Quem voltou em outro dia conta de novo na tabela, mas não aqui. Clicar em Comprar não é o mesmo que comprar: as vendas ficam na Kiwify. Quem clicou em dois pacotes aparece nos dois.</p>`;
 }
@@ -3309,7 +3332,7 @@ function telaLogin(aba = 'entrar') {
         <li><span class="selo-check">✓</span><span><b>Raio-X e ranking</b> para ver onde revisar e acompanhar a turma.</span></li>
       </ul>
       <button type="button" class="btn-tutorial-login" data-acao="tutorial">▶ Veja como o site funciona <small>(5 min)</small></button>
-      ${APOST_LIBERADA ? '<a class="btn-apost-login" href="#/apostilas">Conheça as apostilas em PDF</a>' : ''}
+      ${APOST_LIBERADA ? '<a class="btn-apost-login" href="#/apostilas">Conheça as apostilas em PDF</a><a class="btn-apost-login btn-resumos-login" href="#/apostilas/resumos">Novo: resumos do TRT&nbsp;8 e do TRT&nbsp;4</a>' : ''}
       <span class="dica">estude comigo: teoria e questão, tudo aqui!</span>
       <div class="rodape-login">${esc(SITE.aviso)} · <a href="${SITE.canal}" target="_blank" rel="noopener">${esc(SITE.canalNome)}</a></div>
     </div>
