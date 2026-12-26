@@ -9,7 +9,9 @@ window.NOVIDADES = [
     id: "2026-12-26-1136", data: "2026-12-26", hora: "11h36",
     t: "Direito do Trabalho com mais 35 videoaulas",
     p: [
-      "Entraram no site mais 35 videoaulas de Direito do Trabalho. No Curso TRTs Brasil, agora são 86 aulas em vídeo da matéria para Analista, todas gratuitas."
+      "Entraram mais 35 videoaulas de Direito do Trabalho, no Curso TRTs Brasil e no Curso TRT-23 pós-edital. Para Técnico, entraram as que fazem parte da lista do cargo.",
+      "Curso TRTs Brasil: agora são 86 aulas em vídeo da matéria para Analista e 66 para Técnico.",
+      "Curso TRT-23 pós-edital: agora são 84 para Analista e 54 para Técnico. Todas gratuitas."
     ]
   },
   {
