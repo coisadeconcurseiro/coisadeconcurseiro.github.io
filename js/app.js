@@ -1807,7 +1807,9 @@ function partesTitulo(t) {
 function chaveAssistidas() { return 'cdc_assistidas_' + (S.user?.uid || 'x'); }
 function assistidas() {
   if (!S.assistidas) { try { S.assistidas = JSON.parse(localStorage.getItem(chaveAssistidas()) || '{}') || {}; } catch (e) { S.assistidas = {}; } }
-  return S.assistidas;
+  const v = S.assistidas;   // aula regravada (26/12/2026): a marca do vídeo antigo passa para o novo ("trocados" em dados/intensivos.js)
+  for (const [velho, novo] of Object.entries(intDados().trocados || {})) if (v[velho]) { v[novo] = v[novo] || v[velho]; delete v[velho]; }
+  return v;
 }
 function gravarAssistidas() { try { localStorage.setItem(chaveAssistidas(), JSON.stringify(S.assistidas || {})); } catch (e) { } nuvemMudou('assistidas'); }
 function questoesDaAula(m, a) { return B.questoes.filter(q => q.m === m && a.tops.has(q.tp)).map(q => q.id); }
@@ -2009,6 +2011,7 @@ function catalogoVideos() {
   for (const mt of retaMats()) for (const v of mt.temas) if (v[2] && !c[v[2]]) c[v[2]] = { titulo: v[1], curso: 'Reta Final · ' + mt.nome };
   if (window.DISCURSIVA) for (const v of window.DISCURSIVA.temas) if (v[2] && !c[v[2]]) c[v[2]] = { titulo: v[1], curso: 'Discursiva (curso antigo)' };
   for (const [cod, a] of Object.entries(intDados().aulas)) if (a[1] && !c[a[1]]) c[a[1]] = { titulo: a[0], curso: (intDados().mats[cod.split('-')[0]] || ['Cursos'])[0] };
+  for (const [velho, novo] of Object.entries(intDados().trocados || {})) if (c[novo] && !c[velho]) c[velho] = { titulo: c[novo].titulo + ' (vídeo antigo)', curso: c[novo].curso };
   for (const [qid, v] of Object.entries(window.VIDEOS || {})) if (v && v.yt && !c[v.yt]) c[v.yt] = { titulo: v.titulo || qid, curso: 'Resolução · ' + qid };
   if (!c[TUTORIAL_YT]) c[TUTORIAL_YT] = { titulo: 'Tutorial do site', curso: 'Como usar o site' };
   if (!c[CORRIGIR_YT]) c[CORRIGIR_YT] = { titulo: 'Corrija sua discursiva', curso: 'Como usar o site' };
