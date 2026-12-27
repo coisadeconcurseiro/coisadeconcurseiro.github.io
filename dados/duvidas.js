@@ -31,7 +31,7 @@ window.DUVIDAS_PACOTES = {
     ] },
     r8_a: { g: 'resumos', zap: "Olá! Vi as informações dos Resumos TRT 8 - Analista. Minha dúvida é: ", p: [
       ["O que vem no pacote?", "789 resumos, um por página, em 9 PDFs: Constitucional, Administrativo, Trabalho, Processo do Trabalho, Civil, Processo Civil, Noções de Legislação, Direitos Humanos e Pessoas com Deficiência."],
-      ["O que não está incluído?", "Língua Portuguesa, Matemática, Raciocínio Lógico e Informática. Em Direito Civil, ficam fora títulos de crédito, preferências, alimentos, tutela e curatela."],
+      ["O que não está incluído?", "Língua Portuguesa, Matemática, Raciocínio Lógico e Informática. Em Direito Civil, ficam fora títulos de crédito, preferências creditórias, alimentos, tutela e curatela."],
       ["Está atualizado?", "Segue a legislação até 02/10/2026, data do edital. O que mudou depois aparece no quadro \"Mudou depois do edital\"."]
     ] },
     r4_t: { g: 'resumos', zap: "Olá! Vi as informações dos Resumos TRT 4 - Técnico. Minha dúvida é: ", p: [
@@ -41,7 +41,7 @@ window.DUVIDAS_PACOTES = {
     ] },
     r4_a: { g: 'resumos', zap: "Olá! Vi as informações dos Resumos TRT 4 - Analista. Minha dúvida é: ", p: [
       ["O que vem no pacote?", "789 resumos, um por página, em 8 PDFs: Constitucional, Administrativo, Trabalho, Processo do Trabalho, Civil, Processo Civil, Noções de Legislação e Direitos Humanos."],
-      ["O que não está incluído?", "Língua Portuguesa, Matemática, Raciocínio Lógico e Informática. Em Direito Civil, ficam fora títulos de crédito, preferências, alimentos, tutela e curatela."],
+      ["O que não está incluído?", "Língua Portuguesa, Matemática, Raciocínio Lógico e Informática. Em Direito Civil, ficam fora títulos de crédito, preferências creditórias, alimentos, tutela e curatela."],
       ["Está atualizado?", "Segue a legislação até 22/10/2026, data do edital. O que mudou depois aparece no quadro \"Mudou depois do edital\"."]
     ] },
     completo: { g: 'apostilas', zap: "Olá! Vi as informações do Pacote Completo TRT 23 - Técnico. Minha dúvida é: ", p: [
