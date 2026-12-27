@@ -1009,7 +1009,40 @@ function pacotesHTML(lista, promo) {
       ${p.capa ? `<img class="venda-capa" src="${p.capa}" width="900" height="750" loading="lazy" alt="Capa: ${p.t}, ${p.cargo}">` : ''}${p.selo ? `<span class="venda-selo">${p.selo}</span>` : ''}<h2>${p.t}${p.cargo ? `<span class="venda-de-quem">${p.cargo}</span>` : ''}</h2><p class="venda-desc">${p.d}</p>
       ${p.aviso ? `<p class="venda-aviso">${p.aviso}</p>` : ''}
       <div class="venda-compra"><p class="venda-preco">${promo ? `<span class="venda-de">De <s>R$&nbsp;${p.de}</s> por</span> <strong>R$&nbsp;${p.por}</strong>` : `<strong>R$&nbsp;${p.de}</strong>`}</p>
-      <a class="btn btn-ouro" href="${p.link}${promo ? APOST_CUPOM : ''}" target="_blank" rel="noopener" data-pacote="${p.id}" aria-label="Comprar: ${p.t}${p.cargo ? ', ' + p.cargo : ''} (abre em nova aba)">Comprar</a></div></article>`).join('')}</div>`;
+      <a class="btn btn-ouro" href="${p.link}${promo ? APOST_CUPOM : ''}" target="_blank" rel="noopener" data-pacote="${p.id}" aria-label="Comprar: ${p.t}${p.cargo ? ', ' + p.cargo : ''} (abre em nova aba)">Comprar</a>
+      ${DUVIDAS.pacotes?.[p.id] ? `<button type="button" class="duv-abrir" data-duvidas="${p.id}" aria-haspopup="dialog">Dúvidas sobre este pacote?</button>` : ''}</div></article>`).join('')}</div>`;
+}
+/* "Dúvidas sobre este pacote?" (27/12/2026): janelinha por cima da página, só com as perguntas daquele pacote (textos em dados/duvidas.js).
+   As perguntas abrem uma a uma, ao tocar. No fim, a conversa no WhatsApp, com a mensagem do pacote já escrita. */
+const DUVIDAS = window.DUVIDAS_PACOTES || {};
+const ZAP_DUVIDAS = '5594984261389';
+function abrirDuvidas(id, botao) {
+  const d = DUVIDAS.pacotes?.[id], p = APOST_TODOS.find(x => x.id === id); if (!d || !p) return;
+  const lista = [...d.p, ...(DUVIDAS.grupos?.[d.g] || []), ...(DUVIDAS.todos || [])];
+  const quem = p.cargo || APOST_SECOES.tecnico;
+  const raiz = document.createElement('div'); raiz.className = 'duv-janela'; raiz.setAttribute('role', 'dialog'); raiz.setAttribute('aria-modal', 'true'); raiz.setAttribute('aria-labelledby', 'duv-tit');
+  raiz.innerHTML = `<div class="duv-quadro"><div class="duv-topo"><h2 id="duv-tit">${p.t}<small>${p.trt ? '' : 'TRT 23 · '}${quem}</small></h2><button type="button" class="vol-fechar" aria-label="Fechar as dúvidas" title="Fechar">✕</button></div>
+    <div class="duv-corpo">${lista.map(([q, ...r]) => `<details class="duv-item"><summary>${esc(q)}</summary><div>${r.map(x => `<p>${esc(x)}</p>`).join('')}</div></details>`).join('')}
+      <div class="duv-fim"><b>Ainda ficou com dúvida?</b><a class="btn btn-ouro" href="https://wa.me/${ZAP_DUVIDAS}?text=${encodeURIComponent(d.zap)}" target="_blank" rel="noopener noreferrer">${IC_COMP.zap}Falar no WhatsApp</a><small>Respondemos assim que possível.</small></div></div></div>`;
+  const antes = document.body.style.overflow;
+  const tecla = e => {
+    if (e.key === 'Escape') return fechar();
+    if (e.key !== 'Tab') return;   // o Tab fica dentro da janelinha
+    const f = $$('button, summary, a[href]', raiz), i = f.indexOf(document.activeElement);
+    if (e.shiftKey ? i <= 0 : i === f.length - 1) { e.preventDefault(); f[e.shiftKey ? f.length - 1 : 0].focus(); }
+  };
+  function fechar() {
+    removeEventListener('hashchange', fechar); document.removeEventListener('keydown', tecla);
+    raiz.remove(); document.body.style.overflow = antes; if (botao?.isConnected) botao.focus({ preventScroll: true });
+  }
+  addEventListener('hashchange', fechar); document.addEventListener('keydown', tecla);
+  raiz.addEventListener('click', e => { if (e.target === raiz || e.target.closest('.vol-fechar')) fechar(); });
+  document.body.appendChild(raiz); document.body.style.overflow = 'hidden'; $('.vol-fechar', raiz).focus();
+}
+document.addEventListener('click', e => { const b = e.target.closest('[data-duvidas]'); if (b && !$('.duv-janela')) abrirDuvidas(b.dataset.duvidas, b); });
+/* canal público do WhatsApp (27/12/2026): botão na tela de entrada e em Questões, e link no rodapé. Endereço em js/config.js (SITE.zapCanal). */
+function canalZapHTML() {
+  return SITE.zapCanal ? `<div class="canal-zap"><a class="btn-canal-zap" href="${esc(SITE.zapCanal)}" target="_blank" rel="noopener noreferrer">${IC_COMP.zap}Siga o canal no WhatsApp</a><span>Receba avisos de aulas novas, dicas e novidades.</span></div>` : '';
 }
 /* página aberta na virada: confere a cada 20 segundos, ao voltar para a aba e no próprio toque em Comprar */
 function conferirPromo() {
@@ -1164,7 +1197,7 @@ function cartaoAvisosApost(l) {
 
 /* ------------------------------------------------------------------ roteador */
 function rodape(aviso = SITE.aviso) {
-  return `<footer class="rodape-site"><span>© ${new Date().getFullYear()} ${esc(SITE.nome)} · ${esc(SITE.projeto)}</span><span>${esc(aviso)}</span><a href="${SITE.canal}" target="_blank" rel="noopener">${esc(SITE.canalNome)}</a></footer>`;
+  return `<footer class="rodape-site"><span>© ${new Date().getFullYear()} ${esc(SITE.nome)} · ${esc(SITE.projeto)}</span><span>${esc(aviso)}</span><a href="${SITE.canal}" target="_blank" rel="noopener">${esc(SITE.canalNome)}</a>${SITE.zapCanal ? `<a href="${esc(SITE.zapCanal)}" target="_blank" rel="noopener noreferrer">Canal no WhatsApp</a>` : ''}</footer>`;
 }
 function faixaDemo() {
   return S.backend?.modo === 'demo' ? `<div class="faixa-demo"><b>Modo demonstração:</b> o Firebase ainda não foi configurado, então contas e progresso ficam só neste navegador. Veja o GUIA_PUBLICACAO.md.</div>` : '';
@@ -1237,6 +1270,7 @@ async function telaQuestoes(c, sub) {
         <div class="botoes"><button class="btn btn-texto" data-acao="limpar-filtros" data-chave="q">Limpar filtros</button>
         <button class="btn btn-ouro" data-acao="iniciar-pratica" data-precisa="q">Resolver questões</button></div></div>
     </section>
+    ${canalZapHTML()}
     <section class="grade g3" style="margin-top:16px">
       ${B.materias.map(m => {
         const ids = B.questoes.filter(q => q.m === m.id);
@@ -3348,8 +3382,9 @@ function telaLogin(aba = 'entrar') {
       </ul>
       <button type="button" class="btn-tutorial-login" data-acao="tutorial">▶ Veja como o site funciona <small>(5 min)</small></button>
       ${APOST_LIBERADA ? '<a class="btn-apost-login" href="#/apostilas">Conheça as apostilas em PDF</a><a class="btn-apost-login btn-resumos-login" href="#/apostilas/resumos">Novo: resumos do TRT&nbsp;8 e do TRT&nbsp;4</a>' : ''}
+      ${canalZapHTML()}
       <span class="dica">estude comigo: teoria e questão, tudo aqui!</span>
-      <div class="rodape-login">${esc(SITE.aviso)} · <a href="${SITE.canal}" target="_blank" rel="noopener">${esc(SITE.canalNome)}</a></div>
+      <div class="rodape-login">${esc(SITE.aviso)} · <a href="${SITE.canal}" target="_blank" rel="noopener">${esc(SITE.canalNome)}</a>${SITE.zapCanal ? ` · <a href="${esc(SITE.zapCanal)}" target="_blank" rel="noopener noreferrer">Canal no WhatsApp</a>` : ''}</div>
     </div>
     <div class="login-form"><div class="login-caixa">
       ${S.backend.modo === 'demo' ? '<div class="aviso-demo"><b>Modo demonstração.</b> O Firebase ainda não foi configurado: a conta fica só neste navegador.</div>' : ''}

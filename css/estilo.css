@@ -1116,3 +1116,34 @@ section:has(#sim-reais:checked) .cartao-sim .comp-gerais { opacity: .4; }
 .venda-capa { display: block; width: 100%; height: auto; margin: 0 0 16px; border-radius: 12px; border: 1px solid var(--borda); }
 .venda-qtd { display: block; margin-bottom: 6px; font-size: 1.08rem; }
 @media (max-width: 860px) { .venda-cargo > .venda-resumos { grid-template-columns: minmax(0, 1fr); } }
+
+/* "Dúvidas sobre este pacote?" (27/12/2026): botão discreto embaixo do Comprar e janelinha com as perguntas */
+.duv-abrir { display: block; width: 100%; min-height: 44px; margin-top: 6px; padding: 8px; border: 0; border-radius: 99px; background: transparent; color: var(--ouro-claro); font: inherit; font-size: .98rem; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.duv-abrir:hover, .duv-abrir:focus-visible { background: color-mix(in srgb, var(--ouro) 14%, transparent); }
+.duv-janela { position: fixed; inset: 0; z-index: 95; display: grid; place-items: center; padding: 14px; background: rgba(4, 10, 24, .8); }
+.duv-quadro { display: flex; flex-direction: column; width: min(560px, 100%); max-height: calc(100vh - 28px); max-height: calc(100dvh - 28px); overflow: hidden; border: 2px solid var(--ouro); border-radius: 20px; background: var(--cartao); box-shadow: var(--sombra); }
+.duv-topo { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 14px 14px 20px; border-bottom: 1px solid var(--borda); }
+.duv-topo h2 { margin: 0; font-size: 1.25rem; }
+.duv-topo small { display: block; margin-top: 3px; font-family: Nunito, system-ui, sans-serif; font-size: .92rem; font-weight: 800; color: var(--ouro-claro); }
+.duv-topo .vol-fechar { width: 46px; height: 46px; font-size: 1.25rem; }
+.duv-corpo { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 6px 20px 20px; }
+.duv-item { border-bottom: 1px solid var(--borda); }
+.duv-item summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 50px; padding: 10px 2px; font-weight: 800; line-height: 1.35; cursor: pointer; list-style: none; }
+.duv-item summary::-webkit-details-marker { display: none; }
+.duv-item summary::after { content: "+"; flex: none; font-size: 1.5rem; line-height: 1; color: var(--ouro-claro); }
+.duv-item[open] summary::after { content: "–"; }
+.duv-item > div { padding: 0 2px 14px; }
+.duv-item p { margin: 0 0 6px; line-height: 1.55; }
+.duv-item p:last-child { margin-bottom: 0; }
+.duv-fim { display: grid; justify-items: center; gap: 10px; padding-top: 20px; text-align: center; }
+.duv-fim .btn { gap: 8px; padding: .7em 1.4em; }
+.duv-fim svg { width: 20px; height: 20px; fill: currentColor; flex: none; }
+.duv-fim small { color: var(--texto2); font-size: .92rem; }
+
+/* canal do WhatsApp (27/12/2026): tela de entrada (fundo sempre escuro) e tela de Questões */
+.canal-zap { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-top: 16px; color: var(--texto2); font-size: .96rem; line-height: 1.4; }
+.btn-canal-zap { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 8px 18px; border: 2px solid var(--ouro); border-radius: 99px; color: var(--ouro-claro); font-weight: 800; text-decoration: none; }
+.btn-canal-zap:hover, .btn-canal-zap:focus-visible { background: color-mix(in srgb, var(--ouro) 16%, transparent); }
+.btn-canal-zap svg { width: 20px; height: 20px; fill: currentColor; flex: none; }
+.login-lado .canal-zap { margin-top: 0; color: #C8D3E6; }
+.login-lado .btn-canal-zap { border-color: #E9CD82; color: #E9CD82; }
