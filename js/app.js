@@ -1040,9 +1040,10 @@ function abrirDuvidas(id, botao) {
   document.body.appendChild(raiz); document.body.style.overflow = 'hidden'; $('.vol-fechar', raiz).focus();
 }
 document.addEventListener('click', e => { const b = e.target.closest('[data-duvidas]'); if (b && !$('.duv-janela')) abrirDuvidas(b.dataset.duvidas, b); });
-/* canal público do WhatsApp (27/12/2026): botão na tela de entrada e em Questões, e link no rodapé. Endereço em js/config.js (SITE.zapCanal). */
-function canalZapHTML() {
-  return SITE.zapCanal ? `<div class="canal-zap"><a class="btn-canal-zap" href="${esc(SITE.zapCanal)}" target="_blank" rel="noopener noreferrer">${IC_COMP.zap}Siga o canal no WhatsApp</a><span>Receba avisos de aulas novas, dicas e novidades.</span></div>` : '';
+/* canal público do WhatsApp (27/12/2026): botão na tela de entrada, em Questões (abaixo dos atalhos) e no alto de cada lista de aulas,
+   uma vez por página, e link no rodapé. Endereço em js/config.js (SITE.zapCanal). alto = versão mais baixa, para não empurrar a página. */
+function canalZapHTML(alto) {
+  return SITE.zapCanal ? `<div class="canal-zap${alto ? ' canal-zap-alto' : ''}"><a class="btn-canal-zap" href="${esc(SITE.zapCanal)}" target="_blank" rel="noopener noreferrer">${IC_COMP.zap}Siga o canal no WhatsApp</a><span>Receba avisos de aulas novas, dicas e novidades.</span></div>` : '';
 }
 /* página aberta na virada: confere a cada 20 segundos, ao voltar para a aba e no próprio toque em Comprar */
 function conferirPromo() {
@@ -1300,6 +1301,7 @@ async function telaQuestoes(c, sub) {
       <span class="dica">${totalResp ? `você já resolveu ${num(totalResp)} questões diferentes!` : 'comece por um tópico que caiu na aula de hoje :)'}</span></div>
     ${faixaNovidade()}
     ${atalhosSite()}
+    ${canalZapHTML(true)}
     ${S.pratica ? `<div class="cartao cartao-ouro" style="margin-bottom:16px;display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:center">
         <div><b>${esc(S.pratica.titulo)}</b><div class="texto2 pequeno">Questão ${S.pratica.i + 1} de ${S.pratica.ids.length} · ${Object.keys(S.pratica.resp).length} respondidas</div></div>
         <div class="botoes"><button class="btn btn-ouro" data-acao="continuar-pratica">Continuar</button><button class="btn btn-texto" data-acao="descartar-pratica">Descartar</button></div></div>` : ''}
@@ -1310,7 +1312,6 @@ async function telaQuestoes(c, sub) {
         <div class="botoes"><button class="btn btn-texto" data-acao="limpar-filtros" data-chave="q">Limpar filtros</button>
         <button class="btn btn-ouro" data-acao="iniciar-pratica" data-precisa="q">Resolver questões</button></div></div>
     </section>
-    ${canalZapHTML()}
     <section class="grade g3" style="margin-top:16px">
       ${B.materias.map(m => {
         const ids = B.questoes.filter(q => q.m === m.id);
@@ -1980,6 +1981,7 @@ function telaAulasMateria(c, m) {
     <div class="cabecalho-pagina"><div><h1>${esc(MAT[m].nome)}</h1>
       <p>${SUB_AULAS[m] ? esc(SUB_AULAS[m]) + ' · ' : ''}${l.length} aula${l.length === 1 ? '' : 's'} na sequência do canal.</p></div>
 </div>
+    ${canalZapHTML(true)}
     <section class="cartao" style="margin-bottom:16px">${barraProg(f, l.length)}</section>
     ${continuarHTML(l, vistas, a => 'aula ' + partesTitulo(a.titulo).num.replace(/^0(?=\d)/, ''))}
     <div class="lista-aulas" data-mat="${m}">${l.map(a => {
@@ -2397,6 +2399,7 @@ function telaIntensivoMateria(c, pv, cg, k, disc, reta) {   // reta = prova da R
     <div class="cabecalho-pagina"><div><h1>${disc ? (reta ? 'Discursiva: ' : 'Curso de Discursiva: ') + (k === 'DISCR' ? 'Redação' : 'Estudo de Caso') : esc(nome)}</h1>
       <p>${disc ? (k === 'DISCR' ? 'Das regras da prova à redação pronta' : 'Das regras da prova à resposta pronta') : INT_CARGO_NOME[cg]} · ${l.length} aula${l.length === 1 ? '' : 's'}</p></div>
 </div>
+    ${canalZapHTML(true)}
     ${intSoAdmin(pv.p, cg, k) ? '<p class="aviso-demo">👁️ Em conferência: só você, administrador, vê esta lista. Os alunos continuam vendo a lista anterior.</p>' : ''}
     <section class="cartao" style="margin-bottom:16px">${barraProg(f, l.length)}</section>
     ${continuarHTML(l, vistas, a => 'aula ' + a.tema)}
@@ -2502,6 +2505,7 @@ function telaRetaMateria(c, k, p, cg) {
       <p>${disc ? `Para Analista Judiciário – Área Judiciária em TRT com banca FCC. Em cada aula, um estudo de caso resolvido do enunciado à resposta final, com o método de 5 passos. ${l.length - 1} aulas e a apresentação.`
         : `Reta Final${p ? ' ' + retaProva(p).nome + ' · Prova: ' + retaProva(p).data : ''} · ${p && cg ? (cg === 'a' ? 'Analista' : 'Técnico') : esc(retaCargos(mt))} · ${l.length} tema${l.length === 1 ? '' : 's'} na sequência do canal.`}</p></div>
 </div>
+    ${canalZapHTML(true)}
     <section class="cartao" style="margin-bottom:16px">${barraProg(f, l.length)}</section>
     ${continuarHTML(l, vistas, a => a.tema ? (disc ? 'aula ' : 'tema ') + a.tema : 'apresentação')}
     <div class="lista-aulas lista-reta" data-reta="${esc(k)}" style="--cor-reta:${mt.cor}">${l.map(a => {

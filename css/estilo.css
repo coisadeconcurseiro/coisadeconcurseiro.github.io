@@ -1145,6 +1145,9 @@ section:has(#sim-reais:checked) .cartao-sim .comp-gerais { opacity: .4; }
 .btn-canal-zap { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 8px 18px; border: 2px solid var(--ouro); border-radius: 99px; color: var(--ouro-claro); font-weight: 800; text-decoration: none; }
 .btn-canal-zap:hover, .btn-canal-zap:focus-visible { background: color-mix(in srgb, var(--ouro) 16%, transparent); }
 .btn-canal-zap svg { width: 20px; height: 20px; fill: currentColor; flex: none; }
+.canal-zap-alto { gap: 4px 12px; margin: 0 0 16px; font-size: .9rem; }
+.canal-zap-alto .btn-canal-zap { min-height: 40px; padding: 6px 16px; }
+@media (max-width: 760px) { .canal-zap-alto { margin-bottom: 12px; font-size: .84rem; } .canal-zap-alto .btn-canal-zap { min-height: 44px; font-size: .92rem; } }
 .login-lado .canal-zap { margin-top: 0; color: #C8D3E6; }
 .login-lado .btn-canal-zap { border-color: #E9CD82; color: #E9CD82; }
 
