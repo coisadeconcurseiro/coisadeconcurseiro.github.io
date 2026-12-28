@@ -87,8 +87,8 @@ Depois, envie o `dados/questoes.js` atualizado para o GitHub.
 
 Hoje, uma questão aparece em dois cadernos: **DCIV-016** (Direito Civil) e **DADM-184** (Direito Administrativo), da prova da ALERR 2026. As duas versões ficam no banco, uma em cada matéria, como nos cadernos.
 
-## Direito do Trabalho: aula de cada questão (26/12/2026)
+## Direito do Trabalho e Processo do Trabalho: aula de cada questão (26 e 27/12/2026)
 
-- As questões de Direito do Trabalho não usam mais a aula do tópico. Cada questão tem a sua aula (ou duas) em `AULAS_Q`, no fim de `dados/aulas.js`, pelo código da aula (ex.: `'DTRAB-001': ['DTRAB-A002']`).
-- Questão nova de Direito do Trabalho: acrescente a linha dela em `AULAS_Q` e troque o `?v=` de `dados/aulas.js` no `index.html`. Sem a linha, a questão aparece sem botão de aula.
+- As questões de Direito do Trabalho e de Processo do Trabalho não usam mais a aula do tópico. Cada questão tem a sua aula (ou duas) em `AULAS_Q`, no fim de `dados/aulas.js`, pelo código da aula (ex.: `'DTRAB-001': ['DTRAB-A002']`).
+- Questão nova de uma dessas duas matérias: acrescente a linha dela em `AULAS_Q` e troque o `?v=` de `dados/aulas.js` no `index.html`. Sem a linha, a questão aparece sem botão de aula.
 - As outras matérias continuam por tópico (`AULAS`).

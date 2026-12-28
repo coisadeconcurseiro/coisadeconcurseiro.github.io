@@ -1,4 +1,5 @@
 /* Novidades do site (página "Novidades" e tarja no topo de Questões).
+   Exceção (27/12/2026, pedido do José): os resumos do TRT 8 e do TRT 4 ficam em primeiro, na página e na tarja.
    A mais nova vem PRIMEIRO. Campos: id (único, nunca repetir; use data e hora, ex. "2026-12-16-2135"),
    data (AAAA-MM-DD), hora ("21h35" ou "" se não souber), t (título curto), p (lista de frases),
    b (opcional: botão no fim, [texto, endereço], ex. ["Conhecer as apostilas", "#/apostilas"]).
@@ -14,6 +15,14 @@ window.NOVIDADES = [
        ["No lançamento, 50% de desconto até 10/01/2027.", "2027-01-11T00:00:00-03:00"]]
     ],
     b: ["Ver os resumos", "#/apostilas/resumos"]
+  },
+  {
+    id: "2026-12-27-2136", data: "2026-12-27", hora: "21h36",
+    t: "Curso de Processo do Trabalho completo: 118 aulas gratuitas, com base nos editais dos TRTs",
+    p: [
+      "Curso TRTs Brasil: 118 aulas para Analista e 94 para Técnico.",
+      "Curso TRT-23 pós-edital: 110 aulas para Analista e 55 para Técnico, conforme a lista de cada cargo."
+    ]
   },
   {
     id: "2026-12-26-1255", data: "2026-12-26", hora: "12h55",
