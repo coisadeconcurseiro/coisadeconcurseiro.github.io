@@ -10,7 +10,7 @@ import {
 import {
   getFirestore, doc, getDoc, getDocs, collection, writeBatch, serverTimestamp,
   FieldPath, addDoc, setDoc, deleteDoc, updateDoc, query, where, Timestamp,
-  getCountFromServer, collectionGroup, increment, documentId
+  getCountFromServer, collectionGroup, increment, documentId, deleteField
 } from './vendor/firebase-firestore.js';
 
 const MATS = ['DTRAB', 'PTRAB', 'DCIV', 'PCIV', 'DADM', 'DCONST', 'ADMPUB', 'NLEG', 'DHUM', 'DPCD', 'LPORT', 'MATRL', 'INFO'];   // igual a mats() do firestore.rules
@@ -192,17 +192,25 @@ export function criarBackendFirebase(config) {
       const s = await getDocs(collection(db, 'appinst'));
       return s.docs.map(x => { const v = x.data(); return { uid: x.id, u: v.u || '', origem: v.origem, plat: v.plat, em: ms(v.em) }; });
     },
-    /* ---------------- avisos das apostilas: avisoapostilas/{uid} = { u, cargo: 'a'|'t'|'at', aceite: true, em } ---------------- */
+    /* ---------------- avisos das apostilas: avisoapostilas/{uid} = { u, cargo: 'a'|'t'|'at', aceite: true, em, visto?: {id, em}, avisado?: {id, em} } ---------------- */
     async lerAvisoApost() {
       const s = await getDoc(doc(db, 'avisoapostilas', atual.uid)); if (!s.exists()) return null;
-      const v = s.data(); return { cargo: v.cargo, em: ms(v.em) };
+      const v = s.data(); return { cargo: v.cargo, em: ms(v.em), visto: v.visto?.id || '' };
     },
-    async salvarAvisoApost(u, cargo) { await setDoc(doc(db, 'avisoapostilas', atual.uid), { u, cargo, aceite: true, em: serverTimestamp() }); },
+    /* mudar o cargo não mexe na data do pedido nem no que já foi visto ou avisado */
+    async salvarAvisoApost(u, cargo) {
+      const r = doc(db, 'avisoapostilas', atual.uid);
+      if ((await getDoc(r)).exists()) await updateDoc(r, { u, cargo });
+      else await setDoc(r, { u, cargo, aceite: true, em: serverTimestamp() });
+    },
+    async marcarRecadoVisto(id) { await updateDoc(doc(db, 'avisoapostilas', atual.uid), { visto: { id, em: serverTimestamp() } }); },
     async cancelarAvisoApost() { await deleteDoc(doc(db, 'avisoapostilas', atual.uid)); },
     async admAvisosApost() {
       const s = await getDocs(collection(db, 'avisoapostilas'));
-      return s.docs.map(x => { const v = x.data(); return { uid: x.id, u: v.u || '', cargo: v.cargo, em: ms(v.em) }; });
+      return s.docs.map(x => { const v = x.data(); return { uid: x.id, u: v.u || '', cargo: v.cargo, em: ms(v.em), visto: v.visto ? { id: v.visto.id, em: ms(v.visto.em) } : null, avisado: v.avisado ? { id: v.avisado.id, em: ms(v.avisado.em) } : null }; });
     },
+    /* só o administrador: guarda quando avisou por e-mail (quando = milissegundos; null desmarca) */
+    async admMarcarAvisado(uid, id, quando) { await updateDoc(doc(db, 'avisoapostilas', uid), { avisado: quando ? { id, em: Timestamp.fromMillis(quando) } : deleteField() }); },
     /* ---------------- amostras das apostilas: contagem/amostras = { a_pdf, t_pdf } (só totais; funciona sem login) ---------------- */
     async contarAmostra(k) { await setDoc(doc(db, 'contagem', 'amostras'), { [k]: increment(1) }, { merge: true }); },
     async admAmostras() { const s = await getDoc(doc(db, 'contagem', 'amostras')); return s.exists() ? s.data() : {}; },

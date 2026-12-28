@@ -1,7 +1,7 @@
 /* =====================================================================
    Coisa de Concurseiro · Questões — aplicativo
    ===================================================================== */
-import { criarBackendLocal } from './backend-local.js?v=20261222b';
+import { criarBackendLocal } from './backend-local.js?v=20261227a';
 
 const B = window.BANCO;
 const SITE = window.SITE;
@@ -124,7 +124,7 @@ function toast(msg, tipo = '') {
 }
 
 /* modal genérico: botoes = [{rot, cls, acao(raiz) -> false para manter aberto}] */
-function modal({ titulo, corpo, botoes = [], aoAbrir }) {
+function modal({ titulo, corpo, botoes = [], aoAbrir, fixo = false }) {   // fixo: tocar fora da janela não fecha
   return new Promise(resolve => {
     const raiz = document.createElement('div');
     raiz.className = 'modal-fundo';
@@ -134,7 +134,7 @@ function modal({ titulo, corpo, botoes = [], aoAbrir }) {
     $('#modal-raiz').appendChild(raiz);
     const fechar = v => { raiz.remove(); resolve(v); };
     raiz.addEventListener('click', async e => {
-      if (e.target === raiz) return fechar(null);
+      if (e.target === raiz) return fixo ? undefined : fechar(null);
       const bt = e.target.closest('button[data-i]');
       if (!bt) return;
       const b = botoes[+bt.dataset.i];
@@ -818,7 +818,7 @@ function telaNovidades(c) {
 
 /* ------------------------------------------------------------------ apostilas do TRT-23 (22/12/2026)
    Item "Apostilas em PDF" no menu (sem faixas, decisão de 23/12/2026) + página #/apostilas (abre com ou sem login) + "Quero ser avisado" (#/apostilas/avisar).
-   Aviso: avisoapostilas/{uid} = { u, cargo: 'a' | 't' | 'at', aceite: true, em }. Cancelar apaga o registro. O e-mail não é copiado: fica só no Firebase Authentication.
+   Aviso: avisoapostilas/{uid} = { u, cargo: 'a' | 't' | 'at', aceite: true, em, visto, avisado }. Cancelar apaga o registro. O e-mail não é copiado: fica só no Firebase Authentication.
    24/12/2026: virou a página de VENDA (só Técnico). Os PDFs pagos NUNCA entram no site nem no repositório: a entrega é da Kiwify.
    Não usar brasão, marca de tribunal ou nome de banca; não prometer aprovação; sem contador nem "últimas vagas".
    APOST_LIBERADA = false: só o administrador vê (item do menu, página, pedido de aviso, texto de privacidade).
@@ -1175,7 +1175,46 @@ async function carregarVisitasApost() {
     </tbody></table>
     <p class="texto2 pequeno" style="margin:10px 0 0">Aparelhos diferentes desde o início: <b>${num(col[2].n || 0)}</b>. Quem voltou em outro dia conta de novo na tabela, mas não aqui. Clicar em Comprar não é o mesmo que comprar: as vendas ficam na Kiwify. Quem clicou em dois pacotes aparece nos dois.</p>`;
 }
-/* painel: quantas pessoas pediram aviso, por cargo */
+/* ------------------------------------------------------------------ recado dentro da conta (27/12/2026)
+   Texto, id e prazo em dados/recados.js. Só para quem está na lista de avisos e pediu antes de "pedidosAte".
+   Depois de "Ver as apostilas" ou "Fechar", não volta: a marca fica na conta (visto) e, se a internet falhar, também no aparelho. */
+const RECADO = window.RECADO_APOST || null;
+const recadoServe = em => !!RECADO && !!em && em < Date.parse(RECADO.pedidosAte);
+const chaveRecado = () => 'cdc_recado_apost_' + S.user.uid;
+async function recadoApostilas() {
+  if (!RECADO || !S.user) return;
+  const uid = S.user.uid; let reg;
+  try { reg = await S.backend.lerAvisoApost(); } catch (e) { console.warn('recado', e); return; }
+  if (S.user?.uid !== uid || !reg || !recadoServe(reg.em) || reg.visto === RECADO.id) return;
+  const gravarVisto = () => S.backend.marcarRecadoVisto(RECADO.id).catch(e => console.warn('recado', e));
+  let local = ''; try { local = localStorage.getItem(chaveRecado()) || ''; } catch (e) { }
+  if (local === RECADO.id) { gravarVisto(); return; }   // já viu neste aparelho, mas a gravação na conta tinha falhado
+  const abrir = async () => {
+    if (S.user?.uid !== uid) return;
+    if ($('.modal-fundo, .duv-janela, .vol-janela') || /^#\/simulados\/fazer/.test(location.hash)) { setTimeout(abrir, 1500); return; }   // espera a outra janela ou o simulado
+    const v = await modal({ titulo: RECADO.titulo, corpo: `<p class="recado-txt">${textoNovidade(RECADO.texto)}</p>`, fixo: true,
+      botoes: [{ rot: 'Fechar', cls: 'btn-texto', valor: 'fechar' }, { rot: esc(RECADO.botao[0]), cls: 'btn-ouro', valor: 'ver' }] });
+    if (S.user?.uid !== uid) return;
+    try { localStorage.setItem(chaveRecado(), RECADO.id); } catch (e) { }
+    gravarVisto();
+    if (v === 'ver') ir(RECADO.botao[1]);
+  };
+  setTimeout(abrir, 700);
+}
+/* painel: quem pediu aviso, por cargo, se já viu o recado e se já foi avisado por e-mail. Não mostra o e-mail. */
+function fmtBrasilia(t) {
+  if (!t) return '—';
+  const [d, h] = new Date(t - 3 * 36e5).toISOString().split('T'), [a, m, x] = d.split('-');
+  return `${x}/${m}/${a}, ${h.slice(0, 5).replace(':', 'h')}`;
+}
+function pedidoAvisoHTML(x, nome) {
+  const viu = RECADO && x.visto?.id === RECADO.id, avisado = RECADO && x.avisado?.id === RECADO.id;
+  const recado = !RECADO ? '' : viu ? `<span class="pilula p-certa">Já viu o recado · ${fmtBrasilia(x.visto.em)}</span>`
+    : recadoServe(x.em) ? '<span class="pilula p-neutra">Ainda não viu o recado</span>' : '<span class="pilula p-neutra">Pediu depois da venda: não recebe este recado</span>';
+  return `<li class="pedido-aviso" data-uid="${esc(x.uid)}"><div class="pa-info"><b>${esc(nome)}</b><span class="texto2 pequeno">${esc(APOST_CARGO[x.cargo] || '')}</span><span class="texto2 pequeno">Pediu em ${fmtBrasilia(x.em)}</span></div>
+    <div class="pa-sit">${recado}${avisado ? `<span class="pilula p-certa">✉ Avisado por e-mail · ${fmtBrasilia(x.avisado.em)}</span>` : ''}
+      ${RECADO ? `<button type="button" class="btn btn-peq${avisado ? ' btn-texto' : ''}" data-acao="adm-avisado" data-id="${esc(x.uid)}" data-u="${esc(nome)}" data-em="${avisado ? x.avisado.em : ''}">${avisado ? 'Corrigir a data' : 'Marcar como avisado por e-mail'}</button>` : ''}</div></li>`;
+}
 function cartaoAmostras(n) {
   setTimeout(carregarVisitasApost, 0);
   const tit = '<h2 style="margin:0 0 4px">⬇ Amostra grátis das apostilas</h2>'; const cx = x => `<section class="cartao" style="margin-top:16px" id="adm-visitas"><p class="texto2 pequeno" style="margin:0">Carregando as visitas da página das apostilas…</p></section><section class="cartao" style="margin-top:16px" id="adm-amostra">${tit}${x}</section>`;
@@ -1185,14 +1224,15 @@ function cartaoAmostras(n) {
   return cx(`<p class="texto2 pequeno" style="margin:0 0 10px">Quantas vezes cada amostra foi baixada. Não guarda quem baixou; a mesma pessoa pode contar mais de uma vez.</p>
     <table class="tabela" style="width:100%"><thead><tr><th>Cargo</th><th style="text-align:right">PDF</th></tr></thead><tbody>${linha('Analista', 'a')}${linha('Técnico', 't')}</tbody></table>`);
 }
-function cartaoAvisosApost(l) {
+function cartaoAvisosApost(l, nomes = {}) {
   const tit = '<h2 style="margin:0 0 4px">🔔 Avisos das apostilas';
   if (l == null) return `<section class="cartao" style="margin-top:16px" id="adm-apost">${tit}</h2><p class="texto2 pequeno" style="margin:0">Não foi possível ler a contagem. Confira se as regras novas do Firebase (avisoapostilas) foram publicadas.</p></section>`;
   const n = k => l.filter(x => x.cargo === k).length;
   const linha = (r, v) => `<tr><td>${r}</td><td style="text-align:right;font-weight:800;font-size:1.2rem">${num(v)}</td></tr>`;
   return `<section class="cartao" style="margin-top:16px" id="adm-apost">${tit} <span class="pilula">${num(l.length)} pessoa${l.length === 1 ? '' : 's'}</span></h2>
-    <p class="texto2 pequeno" style="margin:0 0 10px">Quem pediu para ser avisado e aceitou receber e-mail. Quem cancela sai desta contagem.</p>
-    <table class="tabela" style="width:100%"><tbody>${linha('Só Analista', n('a'))}${linha('Só Técnico', n('t'))}${linha('Os dois cargos', n('at'))}</tbody></table></section>`;
+    <p class="texto2 pequeno" style="margin:0 0 10px">Quem pediu para ser avisado e aceitou receber e-mail. Quem cancela sai desta lista.</p>
+    <table class="tabela" style="width:100%"><tbody>${linha('Só Analista', n('a'))}${linha('Só Técnico', n('t'))}${linha('Os dois cargos', n('at'))}</tbody></table>
+    ${l.length ? `<h3 class="pa-tit">Quem pediu</h3><ul class="pedidos-aviso">${[...l].sort((a, b) => (b.em || 0) - (a.em || 0)).map(x => pedidoAvisoHTML(x, nomes[x.uid] || x.u || '(sem nome)')).join('')}</ul>` : ''}</section>`;
 }
 
 /* ------------------------------------------------------------------ roteador */
@@ -3978,7 +4018,7 @@ async function telaAdmin(c, sub) {
       <div class="stat"><div class="rot">Simulados feitos</div><div class="val">${sims == null ? '—' : num(sims)}</div></div>
     </div>
     ${cartaoAppInstalado(apps)}
-    ${cartaoAvisosApost(avApost)}
+    ${cartaoAvisosApost(avApost, nomes)}
     ${cartaoAmostras(amostras)}
 
     <section class="cartao" style="margin-top:16px" id="adm-msgs">
@@ -4053,6 +4093,26 @@ async function telaAdmin(c, sub) {
 }
 
 Object.assign(ACOES, {
+  'adm-avisado': async el => {
+    const { id: uid, u } = el.dataset, antes = +el.dataset.em || 0;
+    const [dia, hora] = new Date((antes || Date.now()) - 3 * 36e5).toISOString().split('T');   // hora de Brasília
+    const gravar = async (raiz, quando) => {
+      try { await S.backend.admMarcarAvisado(uid, RECADO.id, quando); return true; }
+      catch (e) { console.error(e); $('#pa-erro', raiz).textContent = /permission/i.test(e?.code || '') ? 'O servidor recusou. As regras novas do Firebase já foram publicadas?' : msgErro(e); return false; }
+    };
+    const ok = await modal({ titulo: 'Avisado por e-mail',
+      corpo: `<p>Quando você avisou <b>${esc(u)}</b>? (hora de Brasília)</p>
+        <div class="pa-quando"><label class="campo"><span>Dia</span><input type="date" id="pa-dia" value="${dia}"></label><label class="campo"><span>Hora</span><input type="time" id="pa-hora" value="${hora.slice(0, 5)}"></label></div>
+        <p class="texto2 pequeno" style="margin:0">Isto só guarda a data. O site não envia o e-mail.</p><div class="erro-form" id="pa-erro" role="alert"></div>`,
+      botoes: [{ rot: 'Cancelar', cls: 'btn-texto', valor: null }, ...(antes ? [{ rot: 'Desmarcar', cls: '', acao: raiz => gravar(raiz, null) }] : []), { rot: 'Guardar', cls: 'btn-ouro', acao: async raiz => {
+        const q = Date.parse(`${$('#pa-dia', raiz).value}T${$('#pa-hora', raiz).value}:00-03:00`), er = $('#pa-erro', raiz);
+        if (!q) { er.textContent = 'Preencha o dia e a hora.'; return false; }
+        if (q > Date.now() + 6e4) { er.textContent = 'Essa data ainda não chegou. Confira o dia e a hora.'; return false; }
+        return gravar(raiz, q);
+      } }] });
+    if (ok !== true) return;
+    toast('Guardado.', 'ok'); const y = scrollY; await render(); window.scrollTo({ top: y, behavior: 'instant' });
+  },
   'avisar-erro': async (el) => {
     const qid = el.dataset.id;
     await modal({
@@ -4285,6 +4345,7 @@ async function entrarNoApp() {
   S.backend.registrarAcesso(S.doc.username, hojeISO()).catch(e => console.warn('acesso', e));
   atualizarSelos();
   boasVindasTutorial();
+  recadoApostilas();
 }
 function boasVindasTutorial() {          // só na primeira entrada de uma conta criada neste navegador
   if (apostVisivel() && naApostilas(location.hash)) return;   // veio pelas apostilas: o convite do tutorial fica para a próxima entrada
@@ -4364,7 +4425,7 @@ async function iniciar() {
   const cfg = window.FIREBASE_CONFIG || {};
   if (cfg.apiKey && cfg.projectId) {
     try {
-      const { criarBackendFirebase } = await import('./backend-firebase.js?v=20261224f');
+      const { criarBackendFirebase } = await import('./backend-firebase.js?v=20261227a');
       S.backend = criarBackendFirebase(cfg);
     } catch (e) {
       console.error('Falha ao iniciar o Firebase', e);
