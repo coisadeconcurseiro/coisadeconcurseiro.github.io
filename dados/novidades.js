@@ -17,6 +17,14 @@ window.NOVIDADES = [
     b: ["Ver os resumos", "#/apostilas/resumos"]
   },
   {
+    id: "2026-12-28-2100", data: "2026-12-28", hora: "21h00",
+    t: "Curso de Direito Constitucional completo: 89 aulas gratuitas, com base nos editais dos TRTs",
+    p: [
+      "Curso TRTs Brasil: 89 aulas para Analista e 74 para Técnico.",
+      "Curso TRT-23 pós-edital: 83 aulas para Analista e 79 para Técnico, conforme a lista de cada cargo."
+    ]
+  },
+  {
     id: "2026-12-27-2136", data: "2026-12-27", hora: "21h36",
     t: "Curso de Processo do Trabalho completo: 118 aulas gratuitas, com base nos editais dos TRTs",
     p: [

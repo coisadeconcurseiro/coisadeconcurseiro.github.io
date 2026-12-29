@@ -62,15 +62,16 @@ function dataAula(id) {
   if (!dataAula.m) { dataAula.m = {}; for (const l of Object.values(AULAS)) for (const a of l) if (a[3]) dataAula.m[a[0]] = a[3]; }
   return dataAula.m[id] || '';
 }
-/* Direito do Trabalho (26/12/2026) e Processo do Trabalho (27/12/2026), pedido do José: em Videoaulas e nas questões, valem as aulas do curso novo
-   (100 e 118, em dados/intensivos.js), e a aula é ligada questão por questão (AULAS_Q, no fim de dados/aulas.js). As outras matérias continuam por tópico do edital. */
+/* Direito do Trabalho (26/12/2026), Processo do Trabalho (27/12/2026) e Direito Constitucional (28/12/2026), pedido do José: em Videoaulas e nas questões,
+   valem as aulas do curso novo (100, 118 e 89, em dados/intensivos.js), e a aula é ligada questão por questão (AULAS_Q, no fim de dados/aulas.js).
+   A aula pode ser de outra matéria (ex.: DCONST-026 usa DTRAB-A004): aí o nome da matéria aparece antes do título. As outras matérias continuam por tópico do edital. */
 const AULAS_Q = window.AULAS_Q || {};
-const MAT_ACERVO = ['DTRAB', 'PTRAB'];
+const MAT_ACERVO = ['DTRAB', 'PTRAB', 'DCONST'];
 function aulasAcervo(m) { return intItens('br', 'a', m).map(a => ({ ...a, titulo: `Aula ${a.tema}: ${a.titulo}` })); }
 function aulasDe(q) {              // aulas completas do tópico da questão (só as já publicadas)
   if (MAT_ACERVO.includes(q.m)) {
-    const l = aulasAcervo(q.m);
-    return (AULAS_Q[q.id] || []).map(cod => l.find(a => a.cod === cod)).filter(a => a && a.lib).map(a => [a.id, a.titulo]);
+    const l = {};
+    return (AULAS_Q[q.id] || []).map(cod => { const m = cod.split('-')[0]; const a = (l[m] = l[m] || aulasAcervo(m)).find(x => x.cod === cod); return a && a.lib ? [a.id, (m !== q.m ? (MAT[m]?.nome || m) + ' · ' : '') + a.titulo] : null; }).filter(Boolean);
   }
   return (AULAS[q.m + ':' + q.tp] || []).filter(a => /^[A-Za-z0-9_-]{11}$/.test(a[0] || '') && diaLiberado(a[3]));
 }
