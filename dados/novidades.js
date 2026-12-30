@@ -17,6 +17,15 @@ window.NOVIDADES = [
     b: ["Ver os resumos", "#/apostilas/resumos"]
   },
   {
+    id: "2026-12-30-1811", data: "2026-12-30", hora: "18h11",
+    t: "Administração Pública completa e mais 51 aulas de Direito Administrativo",
+    p: [
+      "Administração Pública e Gestão de Pessoas, completo: no Curso TRTs Brasil, 51 aulas para Técnico e 13 para Analista; no Curso TRT-23 pós-edital, 39 para Técnico e 13 para Analista, conforme a lista de cada cargo.",
+      "Direito Administrativo, primeiras 61 aulas: no Curso TRTs Brasil e no Curso TRT-23 pós-edital, para Analista e Técnico. As outras aulas da matéria aparecem como \"Em produção\" e entram aos poucos.",
+      "Todas as aulas são gratuitas."
+    ]
+  },
+  {
     id: "2026-12-29-2310", data: "2026-12-29", hora: "23h10",
     t: "Mais questões com a aula do assunto",
     p: [

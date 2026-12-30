@@ -172,8 +172,8 @@ window.AULAS = {
    PTRAB, lista de 27/12/2026: 143 questões ligadas; 019 e 105 ficam sem aula de propósito.
    DCONST, lista de 28/12/2026: 160 questões ligadas; 008, 009, 076, 080 e 159 ficam sem aula de propósito.
    A aula pode ser de outra matéria: 026 a 030 usam aulas de DTRAB, e 140 e 158, de PTRAB (o site mostra o nome da matéria).
-   ADMPUB, DPCD, DHUM e NLEG, lista de 29/12/2026: 108, 86, 75 e 57 questões ligadas; as outras ficam sem aula de propósito
-   (em NLEG, 041 a 145 usam a aula do tópico). Aguardando ADMPUB-A041 e A044 entrarem no site: ADMPUB-095, 098 e 101 a 105.
+   ADMPUB, DPCD, DHUM e NLEG, listas de 29 e 30/12/2026: 115, 86, 75 e 57 questões ligadas; as outras ficam sem aula de propósito
+   (em NLEG, 041 a 145 usam a aula do tópico).
    As de NLEG usam aulas de DHUM, e ADMPUB-027, 029 e 030, de DADM. */
 window.AULAS_Q = {
   'DTRAB-001': ['DTRAB-A002'],
@@ -1044,6 +1044,13 @@ window.AULAS_Q = {
   'ADMPUB-142': ['ADMPUB-A016'],
   'ADMPUB-144': ['ADMPUB-A016'],
   'ADMPUB-145': ['ADMPUB-A016'],
+  'ADMPUB-095': ['ADMPUB-A041'],
+  'ADMPUB-098': ['ADMPUB-A041'],
+  'ADMPUB-101': ['ADMPUB-A044'],
+  'ADMPUB-102': ['ADMPUB-A044'],
+  'ADMPUB-103': ['ADMPUB-A044'],
+  'ADMPUB-104': ['ADMPUB-A044'],
+  'ADMPUB-105': ['ADMPUB-A044'],
   'DPCD-001': ['DPCD-A001'],
   'DPCD-002': ['DPCD-A001'],
   'DPCD-003': ['DPCD-A001'],
