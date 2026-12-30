@@ -2259,6 +2259,16 @@ function intItens(p, cg, s) {
     return { cod, tema: i + 1, titulo: a[0], id: a[1] || '', data: a[2] || '', hora: a[3] || '', dur: a[4] || '', comp, atu: intAtualizando(cod), lib: !intAtualizando(cod) && intLiberado(a) };
   });
 }
+/* "Treinar N questões" nas aulas dos cursos TRTs Brasil e pós-edital (30/12/2026, pedido do José): só as questões ligadas àquela aula
+   em AULAS_Q (dados/aulas.js), também as de outra matéria. Aula sem questão ligada: sem botão. */
+function questoesDoCod(cod) {
+  if (!questoesDoCod.m) { questoesDoCod.m = {}; for (const q of B.questoes) for (const c of AULAS_Q[q.id] || []) (questoesDoCod.m[c] = questoesDoCod.m[c] || []).push(q.id); }
+  return questoesDoCod.m[cod] || [];
+}
+function botaoTreinarCurso(a) {
+  const n = a.lib ? questoesDoCod(a.cod).length : 0;
+  return n ? `<button type="button" class="btn btn-peq" data-acao="aula-treinar" data-aid="${a.id}">✏️ Treinar ${n} quest${n === 1 ? 'ão' : 'ões'}</button>` : '';
+}
 function intTodos(p, cg) {   // sem repetir a mesma aula (ex.: DHUM-A017 está em duas matérias)
   const vistos = new Set(); return intMats(p, cg).flatMap(s => intItens(p, cg, s)).filter(a => !vistos.has(a.cod) && vistos.add(a.cod));
 }
@@ -2409,8 +2419,8 @@ function telaIntensivoMateria(c, pv, cg, k, disc, reta) {   // reta = prova da R
     <section class="cartao" style="margin-bottom:16px">${barraProg(f, l.length)}</section>
     ${continuarHTML(l, vistas, a => 'aula ' + a.tema)}
     <div class="lista-aulas lista-reta" data-int="${esc(pv.p + '|' + cg + '|' + k)}" style="--cor-reta:${cor}">${l.map(a => {
-      const v = !!(a.id && vistas[a.id]);
-      return `<article class="aula-item ${v ? 'vista' : ''} ${a.lib ? '' : a.atu ? 'em-atualizacao' : 'em-breve'}" data-aid="${a.lib ? a.id : 'x' + a.cod}" data-cod="${esc(a.cod)}">
+      const v = !!(a.id && vistas[a.id]); const treinar = botaoTreinarCurso(a);
+      return `<article class="aula-item ${v ? 'vista' : ''} ${a.lib ? '' : a.atu ? 'em-atualizacao' : 'em-breve'}${treinar ? ' com-treino' : ''}" data-aid="${a.lib ? a.id : 'x' + a.cod}" data-cod="${esc(a.cod)}">
         <div class="aula-cab">
           <span class="aula-num">${String(a.tema).padStart(2, '0')}</span>
           <div class="aula-info"><b>${esc(a.titulo)}</b>${a.lib && a.dur || a.comp ? `<small>${a.lib && a.dur ? `<span class="aula-dur">⏱ ${esc(a.dur)}</span>` : ''}${a.comp ? '<span class="selo-comp">complemento</span>' : ''}</small>` : ''}</div>
@@ -2418,7 +2428,7 @@ function telaIntensivoMateria(c, pv, cg, k, disc, reta) {   // reta = prova da R
             : a.atu ? (v ? '<span class="aula-check on so-ver">✓<span>Assistida</span></span>' : '<span class="selo-breve selo-atu">🔄 Em atualização</span>')
             : `<span class="selo-breve selo-producao-aula">🛠️ Em produção</span>`}
         </div>${a.atu ? `<p class="aviso-atu">${AVISO_ATU}</p>` : ''}
-        ${a.lib ? `<div class="aula-botoes"><button type="button" class="btn btn-peq btn-ouro" data-acao="aula-ver" data-aid="${a.id}">▶ Assistir</button></div>` : ''}
+        ${a.lib ? `<div class="aula-botoes"><button type="button" class="btn btn-peq btn-ouro" data-acao="aula-ver" data-aid="${a.id}">▶ Assistir</button>${treinar}</div>` : ''}
         <div class="aula-player" hidden></div>${quadroAula(a.cod, a.lib)}
       </article>`;
     }).join('')}</div>
@@ -3093,6 +3103,7 @@ const ACOES = {
     const p = item.querySelector('.aula-player'); p.hidden = false;
     p.innerHTML = `${iframeYT(id, 'Aula completa')}
       <div class="aula-player-botoes"><button type="button" class="btn btn-peq" data-acao="aula-fechar" data-aid="${id}">✕ Fechar vídeo</button>
+      ${L.dataset.int && l[k] ? botaoTreinarCurso(l[k]) : ''}
       ${prox ? `<button type="button" class="btn btn-peq btn-ouro" data-acao="aula-proxima" data-aid="${id}">✓ Concluí · próxima aula ▶</button>` : `<button type="button" class="btn btn-peq btn-ouro" data-acao="aula-proxima" data-aid="${id}">✓ ${listaTela().slice(k + 1).length ? 'Concluí esta aula' : 'Concluí a última aula'}</button>`}</div>`;
     vigiarVideos();
     item.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -3123,6 +3134,11 @@ const ACOES = {
       const a = retaItens(L.dataset.reta).find(x => (x.id || 'x' + x.tema) === el.dataset.aid); if (!a) return;
       const ids = retaQuestoes(a); if (!ids.length) return toast('Ainda não há questões deste assunto.');
       return iniciarPratica(ids, `Reta Final · ${a.titulo}`);
+    }
+    if (L.dataset.int) {   // cursos TRTs Brasil e pós-edital
+      const a = listaTela().find(x => x.lib && x.id === el.dataset.aid); const ids = a ? questoesDoCod(a.cod) : []; if (!ids.length) return;
+      const [p, cg, k] = L.dataset.int.split('|');
+      return iniciarPratica([...ids], `${intMat(p, cg, k, '')[0]} · ${a.titulo}`);
     }
     const m = L.dataset.mat; const a = aulaPorId(m, el.dataset.aid); if (!a) return;
     const ids = questoesDaAula(m, a); if (!ids.length) return toast('Ainda não há questões deste assunto.');

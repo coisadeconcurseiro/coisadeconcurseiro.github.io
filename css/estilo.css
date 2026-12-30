@@ -1025,6 +1025,14 @@ section:has(#sim-reais:checked) .cartao-sim .comp-gerais { opacity: .4; }
 .quadro-aula p + p { margin-top: 6px; }
 @media (max-width: 600px) { .aula-item .quadro-aula { grid-row: 4; } }
 
+/* aula dos cursos com "Assistir" e "Treinar N questões" (30/12/2026): em tela média, os botões descem para não espremer o título; no celular, cabem na tela */
+@media (min-width: 601px) and (max-width: 1100px) {
+  .aula-item.com-treino { grid-template-columns: auto minmax(0, 1fr) auto; }
+  .aula-item.com-treino > .aula-botoes { order: 5; grid-column: 2 / -1; margin-top: 8px; }
+}
+@media (max-width: 600px) { .aula-item.com-treino > .aula-botoes { gap: 6px; flex-wrap: wrap; } .aula-item.com-treino > .aula-botoes .btn { padding-inline: 11px; } }
+@media (max-width: 380px) { .aula-item.com-treino > .aula-botoes { grid-column: 1 / -1; } }
+
 /* venda das apostilas (24/12/2026) */
 .cabecalho-pagina .venda-sub { margin: 8px 0 0; font-size: 1.12rem; line-height: 1.5; color: var(--texto); }
 .venda-faixa { margin: 0 0 28px; padding: 12px 18px; border-radius: 14px; background: linear-gradient(135deg, #EBC96B, #DCAE3F); color: #0A1A33; font-size: 1.05rem; line-height: 1.45; text-align: center; }
