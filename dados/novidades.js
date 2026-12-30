@@ -17,6 +17,16 @@ window.NOVIDADES = [
     b: ["Ver os resumos", "#/apostilas/resumos"]
   },
   {
+    id: "2026-12-29-2220", data: "2026-12-29", hora: "22h20",
+    t: "Mais aulas gratuitas: Legislação do TRT-23, Pessoa com Deficiência, Direitos Humanos e Administração Pública",
+    p: [
+      "Legislação do TRT-23, completa: 47 aulas, com o Regimento Interno. Estão em Noções de Legislação, no Curso TRT-23 pós-edital, para Analista e Técnico.",
+      "Direitos da Pessoa com Deficiência, completo: 17 aulas no Curso TRTs Brasil e 15 no Curso TRT-23 pós-edital, para Analista e Técnico.",
+      "Direitos Humanos, completo: 48 aulas no Curso TRTs Brasil, para Analista e Técnico.",
+      "Administração Pública e Gestão de Pessoas, primeiras 39 aulas: no Curso TRTs Brasil, 39 para Técnico e 13 para Analista; no Curso TRT-23 pós-edital, 30 para Técnico e 13 para Analista."
+    ]
+  },
+  {
     id: "2026-12-28-2100", data: "2026-12-28", hora: "21h00",
     t: "Curso de Direito Constitucional completo: 89 aulas gratuitas, com base nos editais dos TRTs",
     p: [
