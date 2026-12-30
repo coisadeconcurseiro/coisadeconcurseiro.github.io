@@ -1960,6 +1960,7 @@ async function telaAulas(c, partes) {
     <div class="cabecalho-pagina"><div><h1>Video<span class="marca">aulas</span></h1>
       <p>As matérias completas, com todas as aulas do canal na sequência certa. Assista aqui mesmo e treine as questões de cada assunto.</p></div>
       <span class="dica">${num(total)} aulas grátis :)</span></div>
+    <p class="voltar-aulas" style="margin-bottom:16px"><a class="btn" href="cursos/">▶ Ver todos os cursos no YouTube</a></p>
     <div class="grade-aulas">${mats.map(x => {
       const l = listaAulas(x); const f = l.filter(a => vistas[a.id]).length;
       return `<a class="cartao cartao-mat-aulas" href="#/aulas/${x}">
