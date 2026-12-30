@@ -17,6 +17,14 @@ window.NOVIDADES = [
     b: ["Ver os resumos", "#/apostilas/resumos"]
   },
   {
+    id: "2026-12-29-2310", data: "2026-12-29", hora: "23h10",
+    t: "Mais questões com a aula do assunto",
+    p: [
+      "Muitas questões de Administração Pública, Pessoa com Deficiência, Direitos Humanos e Noções de Legislação agora têm a aula do assunto. Responda à questão e toque no botão da aula para assistir.",
+      "Em Videoaulas, entraram os cursos completos de Direitos Humanos (48 aulas) e de Pessoa com Deficiência (17 aulas), gratuitos."
+    ]
+  },
+  {
     id: "2026-12-29-2220", data: "2026-12-29", hora: "22h20",
     t: "Mais aulas gratuitas: Legislação do TRT-23, Pessoa com Deficiência, Direitos Humanos e Administração Pública",
     p: [
