@@ -17,6 +17,14 @@ window.NOVIDADES = [
     b: ["Ver os resumos", "#/apostilas/resumos"]
   },
   {
+    id: "2027-01-01-1746", data: "2027-01-01", hora: "17h46",
+    t: "Administração Pública e Direito Previdenciário em Videoaulas",
+    p: [
+      "Entraram em Videoaulas os cursos de Noções de Administração Pública (51 aulas) e de Direito Previdenciário (49 aulas), gratuitos.",
+      "Em Administração Pública, muitas aulas já têm o botão \"Treinar\", com as questões do assunto."
+    ]
+  },
+  {
     id: "2027-01-01-1721", data: "2027-01-01", hora: "17h21",
     t: "Direito Administrativo: questões com a aula nova do assunto",
     p: [

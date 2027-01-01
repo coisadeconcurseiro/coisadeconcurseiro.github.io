@@ -92,5 +92,6 @@ Hoje, uma questão aparece em dois cadernos: **DCIV-016** (Direito Civil) e **DA
 - As questões de Direito do Trabalho, Processo do Trabalho e Direito Constitucional não usam mais a aula do tópico. Cada questão tem a sua aula (ou duas) em `AULAS_Q`, no fim de `dados/aulas.js`, pelo código da aula (ex.: `'DTRAB-001': ['DTRAB-A002']`). A aula pode ser de outra dessas três matérias (ex.: `'DCONST-026': ['DTRAB-A004']`); o site mostra o nome da matéria.
 - Questão nova de uma dessas três matérias: acrescente a linha dela em `AULAS_Q` e troque o `?v=` de `dados/aulas.js` no `index.html`. Sem a linha, a questão aparece sem botão de aula.
 - Desde 01/01/2027, Direito Administrativo (DADM) segue a mesma regra, com as 96 aulas do curso novo. A DADM-122 fica sem aula de propósito.
+- Desde 01/01/2027, Administração Pública (ADMPUB, 51 aulas) e Direito Previdenciário (DPREV, 49 aulas) também aparecem em Videoaulas, com o curso novo. Previdenciário não tem questões no banco; por isso as aulas ficam sem o botão "Treinar".
 - Desde 29/12/2026, Direitos Humanos (DHUM) e Pessoa com Deficiência (DPCD) seguem a mesma regra. Em Administração Pública (ADMPUB) e Noções de Legislação (NLEG), a questão com linha em `AULAS_Q` usa essa aula; sem linha, vale a do tópico, se houver (NLEG-041 a 145, Regimento Interno do TRT-8).
 - As outras matérias continuam por tópico (`AULAS`).

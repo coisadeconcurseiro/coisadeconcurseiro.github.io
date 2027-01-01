@@ -65,9 +65,10 @@ function dataAula(id) {
 /* Direito do Trabalho (26/12/2026), Processo do Trabalho (27/12/2026), Direito Constitucional (28/12/2026), Direitos Humanos e Pessoa com Deficiência (29/12/2026) e Direito Administrativo (01/01/2027),
    pedido do José: em Videoaulas valem as aulas do curso novo (100, 118, 89, 48, 17 e 96, em dados/intensivos.js).
    Questão com linha em AULAS_Q (no fim de dados/aulas.js), de qualquer matéria: usa a aula dessa linha. Sem linha: nas matérias acima, fica sem aula; nas outras, vale a aula do tópico do edital.
-   A aula pode ser de outra matéria (ex.: DCONST-026 usa DTRAB-A004): aí o nome da matéria aparece antes do título. */
+   A aula pode ser de outra matéria (ex.: DCONST-026 usa DTRAB-A004): aí o nome da matéria aparece antes do título.
+   Administração Pública (51 aulas) e Direito Previdenciário (49) entraram em Videoaulas em 01/01/2027. Previdenciário não tem questões no banco: o nome vem de dados/intensivos.js (nomeMatAula). */
 const AULAS_Q = window.AULAS_Q || {};
-const MAT_ACERVO = ['DTRAB', 'PTRAB', 'DCONST', 'DHUM', 'DPCD', 'DADM'];
+const MAT_ACERVO = ['DTRAB', 'PTRAB', 'DCONST', 'DHUM', 'DPCD', 'DADM', 'ADMPUB', 'DPREV'];
 function aulasAcervo(m) {          // Administração Pública só existe na lista do Técnico
   const l = intItens('br', 'a', m); return (l.length ? l : intItens('br', 't', m)).map(a => ({ ...a, titulo: `Aula ${a.tema}: ${a.titulo}` }));
 }
@@ -1283,7 +1284,7 @@ function textoRetaAtalho() {
   return breve ? `${trib} · ${breve} em breve` : `${trib} ${n === 1 ? 'disponível' : 'disponíveis'}`;
 }
 function atalhosSite() {
-  const nAulas = ORDEM_AULAS.reduce((t, x) => t + (MAT[x] ? listaAulas(x).length : 0), 0);
+  const nAulas = ORDEM_AULAS.reduce((t, x) => t + listaAulas(x).length, 0);
   /* faixa fina (20/12/2026): só ícone e nome, numa linha; a frase de baixo vira dica ao passar o mouse */
   const a = (href, ic, t, sub) => `<a class="atalho" href="${href}" data-atalho="${href}" title="${esc(String(sub).replace(/<[^>]+>/g, ''))}"><span class="atalho-ic">${ic}</span><b>${t}</b></a>`;
   return `<nav class="atalhos" aria-label="Atalhos do site">
@@ -1896,7 +1897,8 @@ function telaConta(c) {
 /* ================================================================== AÇÕES (cliques) */
 
 /* ------------------------------------------------------------------ videoaulas (todas as aulas do canal, por matéria e em sequência) */
-const ORDEM_AULAS = ['DTRAB', 'PTRAB', 'DCIV', 'PCIV', 'DADM', 'DCONST', 'NLEG', 'ADMPUB', 'DHUM', 'DPCD'];
+const ORDEM_AULAS = ['DTRAB', 'PTRAB', 'DCIV', 'PCIV', 'DADM', 'DCONST', 'DPREV', 'NLEG', 'ADMPUB', 'DHUM', 'DPCD'];
+function nomeMatAula(m) { return MAT[m]?.nome || intDados().mats?.[m]?.[0] || m; }   // matéria sem questões no banco (Previdenciário)
 const SUB_AULAS = { NLEG: 'Regimento Interno do TRT-8 · curso completo em 21 aulas' };
 function listaAulas(m) {
   if (MAT_ACERVO.includes(m)) {   // curso novo: aulas do acervo, na ordem da playlist, com as questões ligadas uma a uma
@@ -1955,9 +1957,9 @@ async function telaAulas(c, partes) {
   const m = partes[0];
   if (m === 'reta') return telaReta(c, partes.slice(1));
   if (m === 'discursiva') return telaDiscursiva(c, partes[1]);
-  if (m && MAT[m]) return telaAulasMateria(c, m);
+  if (m && (MAT[m] || ORDEM_AULAS.includes(m))) return telaAulasMateria(c, m);
   const vistas = assistidas();
-  const mats = ORDEM_AULAS.filter(x => MAT[x] && listaAulas(x).length);
+  const mats = ORDEM_AULAS.filter(x => listaAulas(x).length);
   const total = mats.reduce((t, x) => t + listaAulas(x).length, 0);
   c.innerHTML = `${faixaDemo()}
     <div class="cabecalho-pagina"><div><h1>Video<span class="marca">aulas</span></h1>
@@ -1968,7 +1970,7 @@ async function telaAulas(c, partes) {
       const l = listaAulas(x); const f = l.filter(a => vistas[a.id]).length;
       return `<a class="cartao cartao-mat-aulas" href="#/aulas/${x}">
         <span class="qtd-aulas">${l.length} aula${l.length === 1 ? '' : 's'}</span>
-        <h3>${esc(MAT[x].nome)}</h3>
+        <h3>${esc(nomeMatAula(x))}</h3>
         ${SUB_AULAS[x] ? `<p class="sub-aulas">${esc(SUB_AULAS[x])}</p>` : ''}
         ${barraProg(f, l.length)}
         <span class="btn btn-peq btn-ouro">${f && f < l.length ? 'Continuar ▶' : 'Ver aulas ▶'}</span>
@@ -1983,7 +1985,7 @@ function telaAulasMateria(c, m) {
   const prox = l.find(a => a.lib && !vistas[a.id]);
   c.innerHTML = `${faixaDemo()}
     <p class="voltar-aulas"><a href="#/aulas">← Todas as matérias</a></p>
-    <div class="cabecalho-pagina"><div><h1>${esc(MAT[m].nome)}</h1>
+    <div class="cabecalho-pagina"><div><h1>${esc(nomeMatAula(m))}</h1>
       <p>${SUB_AULAS[m] ? esc(SUB_AULAS[m]) + ' · ' : ''}${l.length} aula${l.length === 1 ? '' : 's'} na sequência do canal.</p></div>
 </div>
     ${canalZapHTML(true)}
