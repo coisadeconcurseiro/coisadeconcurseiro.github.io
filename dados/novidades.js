@@ -17,6 +17,15 @@ window.NOVIDADES = [
     b: ["Ver os resumos", "#/apostilas/resumos"]
   },
   {
+    id: "2027-01-01-1647", data: "2027-01-01", hora: "16h47",
+    t: "Direito Previdenciário e Direito Administrativo completos",
+    p: [
+      "Direito Previdenciário, completo: no Curso TRTs Brasil, 49 aulas para Analista e 11 para Técnico; no Curso TRT-23 pós-edital, 43 para Analista. Para Técnico do TRT-23, são 6 aulas, dentro de Direito Constitucional.",
+      "Direito Administrativo, completo: no Curso TRTs Brasil, 96 aulas para Analista e Técnico; no Curso TRT-23 pós-edital, 95 para Analista e Técnico.",
+      "Todas as aulas são gratuitas."
+    ]
+  },
+  {
     id: "2026-12-30-1811", data: "2026-12-30", hora: "18h11",
     t: "Administração Pública completa e mais 51 aulas de Direito Administrativo",
     p: [
