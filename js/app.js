@@ -62,12 +62,12 @@ function dataAula(id) {
   if (!dataAula.m) { dataAula.m = {}; for (const l of Object.values(AULAS)) for (const a of l) if (a[3]) dataAula.m[a[0]] = a[3]; }
   return dataAula.m[id] || '';
 }
-/* Direito do Trabalho (26/12/2026), Processo do Trabalho (27/12/2026), Direito Constitucional (28/12/2026), Direitos Humanos e Pessoa com Deficiência (29/12/2026),
-   pedido do José: em Videoaulas valem as aulas do curso novo (100, 118, 89, 48 e 17, em dados/intensivos.js).
+/* Direito do Trabalho (26/12/2026), Processo do Trabalho (27/12/2026), Direito Constitucional (28/12/2026), Direitos Humanos e Pessoa com Deficiência (29/12/2026) e Direito Administrativo (01/01/2027),
+   pedido do José: em Videoaulas valem as aulas do curso novo (100, 118, 89, 48, 17 e 96, em dados/intensivos.js).
    Questão com linha em AULAS_Q (no fim de dados/aulas.js), de qualquer matéria: usa a aula dessa linha. Sem linha: nas matérias acima, fica sem aula; nas outras, vale a aula do tópico do edital.
    A aula pode ser de outra matéria (ex.: DCONST-026 usa DTRAB-A004): aí o nome da matéria aparece antes do título. */
 const AULAS_Q = window.AULAS_Q || {};
-const MAT_ACERVO = ['DTRAB', 'PTRAB', 'DCONST', 'DHUM', 'DPCD'];
+const MAT_ACERVO = ['DTRAB', 'PTRAB', 'DCONST', 'DHUM', 'DPCD', 'DADM'];
 function aulasAcervo(m) {          // Administração Pública só existe na lista do Técnico
   const l = intItens('br', 'a', m); return (l.length ? l : intItens('br', 't', m)).map(a => ({ ...a, titulo: `Aula ${a.tema}: ${a.titulo}` }));
 }

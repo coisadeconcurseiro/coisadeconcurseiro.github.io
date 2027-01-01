@@ -17,6 +17,14 @@ window.NOVIDADES = [
     b: ["Ver os resumos", "#/apostilas/resumos"]
   },
   {
+    id: "2027-01-01-1721", data: "2027-01-01", hora: "17h21",
+    t: "Direito Administrativo: questões com a aula nova do assunto",
+    p: [
+      "As questões de Direito Administrativo agora abrem a aula do curso novo sobre aquele assunto. Responda à questão e toque no botão da aula para assistir.",
+      "Em Videoaulas, o curso novo de Direito Administrativo, com 96 aulas gratuitas, entrou no lugar do antigo. Suas respostas, seu histórico e seus pontos continuam iguais."
+    ]
+  },
+  {
     id: "2027-01-01-1647", data: "2027-01-01", hora: "16h47",
     t: "Direito Previdenciário e Direito Administrativo completos",
     p: [
