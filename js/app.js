@@ -4276,6 +4276,7 @@ function desenharConferir() {
   const brilhava = (window.FAIXA || []).length && faixaAtual().some(b => b.novo !== false);
   const notas = [
     sit.w && cx.clientWidth < sit.w * .7 && 'Aqui o desenho está apertado para caber no celular. No computador, a tela é mais larga, e os botões ficam em menos linhas.',
+    !sit.w && 'Aqui a <b>faixa de botões</b> aparece inteira, em várias linhas, para você conferir todos. No celular do aluno, ela fica numa linha só e passa para o lado com o dedo.',
     !sit.w &&'O botão <b>Menu</b> para de brilhar depois que o aluno abre o menu pela primeira vez.',
     brilhava && 'Cada botão novo da faixa para de brilhar depois do seu próprio toque.',
     'O <b>aviso de novidade</b> some quando o aluno fecha ou abre a página Novidades. Volta quando entra uma novidade nova.',
@@ -4287,7 +4288,7 @@ function desenharConferir() {
   [...telas, ...jans].forEach((x, i) => {
     const q = $(`iframe[data-n="${i}"]`, cx), w = sit.w || 390; q.dataset.w = w; q.style.width = w + 'px'; q.style.height = '10px';
     q.onload = () => { brilharExemplo(q); medirExemplo(q); q.contentDocument.fonts?.ready.then(() => medirExemplo(q)); };
-    q.srcdoc = `<!doctype html><html lang="pt-BR" data-tema="${tema()}"><head><meta charset="utf-8">${estilos}<style>html,body{min-height:0!important;height:auto!important;overflow:hidden}.conteudo{padding-bottom:10px!important;min-height:0!important;max-width:none}.topo-mobile{position:static!important}.modal-fundo{position:static;padding:22px 16px}.modal{max-height:none}.conf-sistema{width:100%;max-width:340px;box-sizing:border-box;padding:20px;border-radius:24px;background:#fff;color:#1f1f1f;font-family:system-ui,sans-serif}.conf-sistema>b{font-size:1.2rem}.conf-sistema p{display:flex;gap:12px;align-items:center;margin:18px 0}.conf-sistema p img{border-radius:10px}.conf-sistema small{display:block;color:#555}.conf-sistema div{display:flex;justify-content:flex-end;gap:26px;color:#0B57D0;font-weight:700}</style></head><body inert>${x[2]}</body></html>`;
+    q.srcdoc = `<!doctype html><html lang="pt-BR" data-tema="${tema()}"><head><meta charset="utf-8">${estilos}<style>html,body{min-height:0!important;height:auto!important;overflow:hidden}.conteudo{padding-bottom:10px!important;min-height:0!important;max-width:none}.topo-mobile{position:static!important}.atalhos{flex-wrap:wrap!important;overflow:visible!important}.modal-fundo{position:static;padding:22px 16px}.modal{max-height:none}.conf-sistema{width:100%;max-width:340px;box-sizing:border-box;padding:20px;border-radius:24px;background:#fff;color:#1f1f1f;font-family:system-ui,sans-serif}.conf-sistema>b{font-size:1.2rem}.conf-sistema p{display:flex;gap:12px;align-items:center;margin:18px 0}.conf-sistema p img{border-radius:10px}.conf-sistema small{display:block;color:#555}.conf-sistema div{display:flex;justify-content:flex-end;gap:26px;color:#0B57D0;font-weight:700}</style></head><body inert>${x[2]}</body></html>`;
   });
 }
 function medirExemplo(q) {   // a telinha encolhe para caber no quadro, sem mudar o desenho
