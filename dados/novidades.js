@@ -17,6 +17,15 @@ window.NOVIDADES = [
     b: ["Ver os resumos", "#/apostilas/resumos"]
   },
   {
+    id: "2027-01-02-0400", data: "2027-01-02", hora: "4h00",
+    t: "Língua Portuguesa completa e mais 34 aulas de Noções de Informática",
+    p: [
+      "Língua Portuguesa, completa: 69 aulas no Curso TRTs Brasil e 69 no Curso TRT-23 pós-edital, para Analista e Técnico.",
+      "Noções de Informática, mais aulas: no Curso TRTs Brasil, agora são 39 das 46 para Analista e Técnico; no Curso TRT-23 pós-edital, 37 das 44 para Analista e Técnico. As outras aparecem como \"Em produção\" e entram aos poucos.",
+      "Todas as aulas são gratuitas."
+    ]
+  },
+  {
     id: "2027-01-01-1746", data: "2027-01-01", hora: "17h46",
     t: "Administração Pública e Direito Previdenciário em Videoaulas",
     p: [
