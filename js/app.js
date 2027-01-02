@@ -68,7 +68,7 @@ function dataAula(id) {
    A aula pode ser de outra matéria (ex.: DCONST-026 usa DTRAB-A004): aí o nome da matéria aparece antes do título.
    Administração Pública (51 aulas) e Direito Previdenciário (49) entraram em Videoaulas em 01/01/2027. Previdenciário não tem questões no banco: o nome vem de dados/intensivos.js (nomeMatAula). */
 const AULAS_Q = window.AULAS_Q || {};
-const MAT_ACERVO = ['DTRAB', 'PTRAB', 'DCONST', 'DHUM', 'DPCD', 'DADM', 'ADMPUB', 'DPREV'];
+const MAT_ACERVO = ['DTRAB', 'PTRAB', 'DCONST', 'DHUM', 'DPCD', 'DADM', 'ADMPUB', 'DPREV', 'LPORT'];   // LPORT: 02/01/2027, 69 aulas
 function aulasAcervo(m) {          // Administração Pública só existe na lista do Técnico
   const l = intItens('br', 'a', m); return (l.length ? l : intItens('br', 't', m)).map(a => ({ ...a, titulo: `Aula ${a.tema}: ${a.titulo}` }));
 }
@@ -1897,7 +1897,7 @@ function telaConta(c) {
 /* ================================================================== AÇÕES (cliques) */
 
 /* ------------------------------------------------------------------ videoaulas (todas as aulas do canal, por matéria e em sequência) */
-const ORDEM_AULAS = ['DTRAB', 'PTRAB', 'DCIV', 'PCIV', 'DADM', 'DCONST', 'DPREV', 'NLEG', 'ADMPUB', 'DHUM', 'DPCD'];
+const ORDEM_AULAS = ['DTRAB', 'PTRAB', 'DCIV', 'PCIV', 'DADM', 'DCONST', 'DPREV', 'NLEG', 'ADMPUB', 'DHUM', 'DPCD', 'LPORT'];
 function nomeMatAula(m) { return MAT[m]?.nome || intDados().mats?.[m]?.[0] || m; }   // matéria sem questões no banco (Previdenciário)
 const SUB_AULAS = { NLEG: 'Regimento Interno do TRT-8 · curso completo em 21 aulas' };
 function listaAulas(m) {

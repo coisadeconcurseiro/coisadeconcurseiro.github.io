@@ -17,6 +17,13 @@ window.NOVIDADES = [
     b: ["Ver os resumos", "#/apostilas/resumos"]
   },
   {
+    id: "2027-01-02-0409", data: "2027-01-02", hora: "4h09",
+    t: "Língua Portuguesa em Videoaulas",
+    p: [
+      "Entrou em Videoaulas o curso completo de Língua Portuguesa, com 69 aulas gratuitas."
+    ]
+  },
+  {
     id: "2027-01-02-0400", data: "2027-01-02", hora: "4h00",
     t: "Língua Portuguesa completa e mais 34 aulas de Noções de Informática",
     p: [
