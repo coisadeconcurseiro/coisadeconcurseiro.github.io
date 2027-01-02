@@ -198,6 +198,7 @@ function alternarTema() {
   try { localStorage.setItem('cdc_tema', novo); } catch (e) { }
   desenharMenu();
   if (location.hash.startsWith('#/conta')) render();
+  if ($('#adm-conferir')) desenharConferir();
 }
 
 /* ------------------------------------------------------------------ progresso: gravação em fila */
@@ -578,6 +579,26 @@ const ROTAS = [
   ['raio-x', 'Raio-X', IC.raiox], ['ranking', 'Ranking', IC.ranking], ['contato', 'Fale comigo', IC.contato], ['tutorial', 'Como usar o site', IC.tutorial], ['novidades', 'Novidades', IC.novidades], ['conta', 'Minha conta', IC.conta]
 ];
 const ehAdmin = () => !!(S.user && window.ADMIN_UID && S.user.uid === window.ADMIN_UID);
+/* ------------------------------------------------------------------ modo conferência (02/01/2027, pedido do José)
+   Só na conta do Administrador e com a chave do painel ligada (cdc_conferencia; começa ligada; vale para o aparelho).
+   O que some para o aluno depois do 1º toque, ou que não aparece em certos aparelhos, continua aparecendo, com a etiqueta "só você vê".
+   Os toques nesse modo ficam só em cdc_conf_toques: não gravam as marcas dos alunos no aparelho e não entram em contagem.
+   REGRA: toda novidade que some depois do 1º uso, ou que só aparece em certos aparelhos, entra aqui também (guia: ATUALIZAR_BANCO.md).
+   SIMULA: usado só pelos exemplos do quadro "Conferir novidades"; fora deles, é sempre null. */
+let SIMULA = null;
+function comoAluno(situacao, tocado, f) { SIMULA = { ...situacao, tocado }; try { return f(); } finally { SIMULA = null; } }
+function chaveConf() {
+  if (S.confLigado != null) return S.confLigado;
+  try { return localStorage.getItem('cdc_conferencia') !== '0'; } catch (e) { return true; }
+}
+const conferindo = () => !SIMULA && ehAdmin() && chaveConf();
+function toquesConf() {
+  if (!S.confToques) { try { S.confToques = JSON.parse(localStorage.getItem('cdc_conf_toques')) || {}; } catch (e) { S.confToques = {}; } }
+  return S.confToques;
+}
+function anotarConf(k) { toquesConf()[k] = 1; try { localStorage.setItem('cdc_conf_toques', JSON.stringify(S.confToques)); } catch (e) { } }
+const tocouConf = k => conferindo() && !!toquesConf()[k];
+const soVoce = mostrar => mostrar && conferindo() ? '<em class="so-voce" title="Aparece só por causa do Modo conferência. O aluno não vê mais.">só você vê</em>' : '';
 function rotas() {
   /* "Corrija sua discursiva" (liberada a todos em 21/12/2026), logo abaixo do Curso de Discursiva */
   const l = [...ROTAS]; const i = l.findIndex(r => r[0] === 'discursiva');
@@ -588,7 +609,7 @@ function rotas() {
 }
 function seloMenu(r) {
   if (r === 'contato' && S.respostasNovas) return `<span class="selo-menu">${S.respostasNovas}</span>`;
-  if (r === 'novidades' && novidadeNaoVista()) return `<span class="selo-menu selo-novo">novo</span>`;
+  if (r === 'novidades' && novidadeNaoVista()) return `${soVoce(novidadeSoVoce())}<span class="selo-menu selo-novo">novo</span>`;
   if (r === 'intensivos' && INTENSIVOS.length && intEmProducao()) return `<span class="selo-menu selo-novo selo-producao">em produção</span>`;
   if (r === 'apostilas' && apostNova()) return `<span class="selo-menu selo-novo">novo</span>`;
     if (r === 'admin' && S.naoLidas) return `<span class="selo-menu">${S.naoLidas}</span>`;
@@ -632,7 +653,8 @@ function atualizarBotaoMenu() {
   const n = S.respostasNovas || 0;
   s.hidden = !n; s.textContent = n || '';
   b.setAttribute('aria-label', 'Abrir o menu' + (n ? ` (${n} resposta${n === 1 ? ' nova' : 's novas'} em Fale comigo)` : ''));
-  b.classList.toggle('brilha', !menuJaAberto());
+  b.classList.toggle('brilha', conferindo() || !menuJaAberto());
+  $('.so-voce', b)?.remove(); b.insertAdjacentHTML('beforeend', soVoce(menuJaAberto() || tocouConf('menu')));
 }
 /* Brilho das novidades, UM DE CADA VEZ (02/01/2027, pedido do José): botão Menu, vídeos da faixa e "Instalar o app".
    Quem ainda é novidade tem a classe brilha (borda dourada) e data-brilho (apelido). A cada vez, um deles, que esteja à vista, pisca uma vez (classe pulsa).
@@ -656,7 +678,8 @@ function recomecarBrilho() {   // abriu uma página: cada novidade volta a pisca
   S.iniBrilho = setTimeout(() => { passoBrilho(); S.timerBrilho = setInterval(passoBrilho, BRILHO_MS); }, 400);
 }
 function abrirMenuMobile() {
-  S.menuAberto = true; try { localStorage.setItem('cdc_menu_aberto', '1'); } catch (e) { }
+  if (conferindo()) anotarConf('menu');
+  else { S.menuAberto = true; try { localStorage.setItem('cdc_menu_aberto', '1'); } catch (e) { } }
   $('#menu').classList.add('aberto'); $('#veu').classList.add('aberto'); atualizarBotaoMenu();
 }
 function fecharMenuMobile() { $('#menu').classList.remove('aberto'); $('#veu').classList.remove('aberto'); }
@@ -666,32 +689,34 @@ function fecharMenuMobile() { $('#menu').classList.remove('aberto'); $('#veu').c
    Android com o pedido do Chrome guardado (index.html) → abre a janela de instalação do próprio celular.
    Sem o pedido, ou no iPhone → mostra as instruções. Nada abre sozinho. */
 const UA = navigator.userAgent || '';
-const ehIOS = () => /iPhone|iPad|iPod/i.test(UA) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-const ehAndroid = () => /Android/i.test(UA);
-const abertoComoApp = () => { try { return window.matchMedia('(display-mode: standalone)').matches || window.matchMedia('(display-mode: fullscreen)').matches || navigator.standalone === true; } catch (e) { return false; } };
+const ehIOS = () => SIMULA ? !!SIMULA.ios : /iPhone|iPad|iPod/i.test(UA) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const ehAndroid = () => SIMULA ? !!SIMULA.android : /Android/i.test(UA);
+const abertoComoApp = () => { if (SIMULA) return !!SIMULA.app; try { return window.matchMedia('(display-mode: standalone)').matches || window.matchMedia('(display-mode: fullscreen)').matches || navigator.standalone === true; } catch (e) { return false; } };
 /* site aberto por dentro de outro aplicativo: pelos nomes conhecidos e pelo sinal geral ("; wv" no Android; no iPhone, sem "Safari" e fora do app instalado) */
-const navegadorDeApp = () => /Instagram|FBAN|FBAV|FB_IAB|BytedanceWebview|musical_ly|TikTok|Line\/|WhatsApp|; wv\)/i.test(UA) || (/iPhone|iPad|iPod/i.test(UA) && !/Safari\//i.test(UA) && !abertoComoApp());
+const navegadorDeApp = () => SIMULA ? !!SIMULA.dentro : /Instagram|FBAN|FBAV|FB_IAB|BytedanceWebview|musical_ly|TikTok|Line\/|WhatsApp|; wv\)/i.test(UA) || (/iPhone|iPad|iPod/i.test(UA) && !/Safari\//i.test(UA) && !abertoComoApp());
 /* "Instalar o app" (menu e alto de Questões; 02/01/2027, pedido do José): só no navegador do celular ou do tablet e só para quem não instalou.
    Some depois da instalação (cdc_app_instalado) ou do "Já instalei" (cdc_ja_instalei). Brilha até o primeiro toque em qualquer um dos dois (cdc_instalar_tocado).
    Sem localStorage, vale enquanto a página estiver aberta (S.app). O passo a passo continua sempre em #/instalar. */
-const lerApp = k => { if (S.app?.[k]) return true; try { return !!localStorage.getItem(k); } catch (e) { return false; } };
+const lerApp = k => { if (SIMULA) return k === 'cdc_instalar_tocado' ? SIMULA.tocado : !!SIMULA.instalado; if (S.app?.[k]) return true; try { return !!localStorage.getItem(k); } catch (e) { return false; } };
 const guardarApp = k => { (S.app = S.app || {})[k] = 1; try { localStorage.setItem(k, '1'); } catch (e) { } };
-function mostrarInstalar() {
+function alunoVeInstalar() {
   if (abertoComoApp() || !(ehIOS() || ehAndroid()) || lerApp('cdc_ja_instalei')) return false;
-  return !(lerApp('cdc_app_instalado') && !window.__pedidoInstalar);
+  return !(lerApp('cdc_app_instalado') && (SIMULA || !window.__pedidoInstalar));
 }
-const brilhoInstalar = () => lerApp('cdc_instalar_tocado') ? '' : ' brilha';
+const mostrarInstalar = () => conferindo() || alunoVeInstalar();
+const brilhoInstalar = () => !conferindo() && lerApp('cdc_instalar_tocado') ? '' : ' brilha';
+const instalarSoVoce = () => soVoce(!alunoVeInstalar() || lerApp('cdc_instalar_tocado') || tocouConf('instalar') || tocouConf('ja-instalei'));
 function itemInstalar() {
   if (!mostrarInstalar()) return '';
-  return `<a href="#" class="item-instalar${brilhoInstalar()}" data-brilho="instalar-menu" data-acao="instalar-app">${IC.celular}<span>Instalar o app</span></a>`;
+  return `<a href="#" class="item-instalar${brilhoInstalar()}" data-brilho="instalar-menu" data-acao="instalar-app">${IC.celular}<span>Instalar o app</span>${instalarSoVoce()}</a>`;
 }
 function altoQuestoesHTML() {   // logo abaixo da faixa: "Instalar o app" primeiro, depois o canal do WhatsApp
   const app = mostrarInstalar();
-  return `<div class="alto-questoes${app ? ' com-app' : ''}">${app ? `<div class="instalar-alto"><button type="button" class="btn-instalar${brilhoInstalar()}" data-brilho="instalar" data-acao="instalar-app">${IC.celular}<span>Instalar o app</span></button><button type="button" class="ja-instalei" data-acao="ja-instalei">Já instalei</button></div>` : ''}${canalZapHTML(true)}</div>`;
+  return `<div class="alto-questoes${app ? ' com-app' : ''}">${app ? `<div class="instalar-alto"><button type="button" class="btn-instalar${brilhoInstalar()}" data-brilho="instalar" data-acao="instalar-app">${IC.celular}<span>Instalar o app</span></button><button type="button" class="ja-instalei" data-acao="ja-instalei">Já instalei</button>${instalarSoVoce()}</div>` : ''}${canalZapHTML(true)}</div>`;
 }
 function atualizarInstalar() {
   if (!S.user || !S.doc) return;
-  desenharMenu(); const a = $('.alto-questoes'); if (a) a.outerHTML = altoQuestoesHTML();
+  desenharMenu(); const a = $('#conteudo > .alto-questoes'); if (a) a.outerHTML = altoQuestoesHTML();
 }
 document.addEventListener('cdc-instalar', atualizarInstalar);
 /* aviso curto para quem abriu o site por dentro de outro aplicativo */
@@ -705,10 +730,11 @@ function abrirForaHTML(depois) {
 /* PDF (cadernos e Cronograma) por dentro de outro aplicativo: avisa, sem bloquear. Devolve true para seguir com a impressão.
    Não sugere instalar o app: ainda não se sabe se o PDF funciona por ele no iPhone (decisão do José, 02/01/2027). */
 const pdfPodeFalhar = () => navegadorDeApp() && !abertoComoApp();
+const corpoPdfNoApp = onde => `<p>Você abriu o site <b>por dentro de outro aplicativo</b> (Instagram, Facebook, TikTok…). Por aqui, o PDF pode não ser gerado.</p>${abrirForaHTML(`No ${ehIOS() ? 'Safari' : 'Chrome'}, entre na sua conta, ${onde} e toque de novo no botão do PDF.`)}`;
 async function avisoPdfNoApp(onde = 'abra o caderno') {
   if (!pdfPodeFalhar()) return true;
   return await modal({ titulo: 'O PDF pode não abrir por aqui', aoAbrir: raiz => { raiz.style.zIndex = 75; },   // acima da prévia de impressão (70)
-    corpo: `<p>Você abriu o site <b>por dentro de outro aplicativo</b> (Instagram, Facebook, TikTok…). Por aqui, o PDF pode não ser gerado.</p>${abrirForaHTML(`No ${ehIOS() ? 'Safari' : 'Chrome'}, entre na sua conta, ${onde} e toque de novo no botão do PDF.`)}`,
+    corpo: corpoPdfNoApp(onde),
     botoes: [{ rot: 'Tentar assim mesmo', cls: 'btn-texto', valor: true }, { rot: 'Entendi', cls: 'btn-ouro', valor: false }] }) === true;
 }
 const ICI = {
@@ -725,7 +751,7 @@ function passosInstalar() {
       ${abrirForaHTML(`No ${ehIOS() ? 'Safari' : 'Chrome'}, toque de novo em <b>Instalar o app</b>.`)}`;
   }
   if (ehIOS()) {
-    const safari = !/CriOS|FxiOS|EdgiOS|OPiOS|GSA\//i.test(UA);
+    const safari = SIMULA ? !SIMULA.outroNavegador : !/CriOS|FxiOS|EdgiOS|OPiOS|GSA\//i.test(UA);
     return `${safari ? '' : `<p class="pi-aviso">Para instalar no iPhone, abra o site no <b>Safari</b>: <b>coisadeconcurseiro.github.io</b></p>`}
       <ol class="passos-instalar">
         ${passo(1, `No Safari, toque no botão <b>Compartilhar</b> ${ICI.compartilhar} (na barra de baixo; no iPad, no alto da tela). Se não aparecer, toque antes em ${ICI.reticencias}.`)}
@@ -741,10 +767,10 @@ function passosInstalar() {
     </ol>${fim}
     <p class="pi-nota">Em outro navegador (Samsung Internet, por exemplo), procure no menu a opção <b>Adicionar página a › Tela inicial</b>.</p>`;
 }
-function marcarOrigemApp(o) { try { localStorage.setItem('cdc_origem_app', o); } catch (e) { } }
+function marcarOrigemApp(o) { if (conferindo()) return; try { localStorage.setItem('cdc_origem_app', o); } catch (e) { } }
 /* conta a instalação uma única vez: na primeira entrada pela app (já com a conta), com a origem anotada */
 function contarInstalacaoApp() {
-  if (!abertoComoApp() || !S.backend.registrarApp) return;
+  if (!abertoComoApp() || !S.backend.registrarApp || conferindo()) return;
   try { if (localStorage.getItem('cdc_app_contado') === '1') return; } catch (e) { return; }
   let origem = 'desconhecida'; try { origem = localStorage.getItem('cdc_origem_app') || 'desconhecida'; } catch (e) { }
   if (!['site', 'link'].includes(origem)) origem = 'desconhecida';
@@ -756,7 +782,10 @@ function contarInstalacaoApp() {
 async function instalarApp() {
   fecharMenuMobile();
   marcarOrigemApp('site');
-  guardarApp('cdc_instalar_tocado'); $$('[data-acao="instalar-app"]').forEach(e => e.classList.remove('brilha', 'pulsa'));   // tocou em um, os dois param de brilhar
+  if (conferindo()) {   // Administrador: o botão continua brilhando; só a etiqueta muda
+    anotarConf('instalar'); atualizarInstalar();
+    if (!alunoVeInstalar() && (abertoComoApp() || !(ehIOS() || ehAndroid()))) return instalarConferencia();
+  } else { guardarApp('cdc_instalar_tocado'); $$('[data-acao="instalar-app"]').forEach(e => e.classList.remove('brilha', 'pulsa')); }   // tocou em um, os dois param de brilhar
   const pedido = window.__pedidoInstalar;
   if (pedido && !navegadorDeApp()) {
     try {
@@ -769,6 +798,12 @@ async function instalarApp() {
     } catch (e) { window.__pedidoInstalar = null; }
   }
   await modal({ titulo: 'Instalar o app no celular', corpo: passosInstalar(), botoes: [{ rot: 'Entendi', cls: 'btn-ouro', valor: true }] });
+}
+/* Modo conferência, no computador ou dentro do app: ali o aluno não tem o botão, e nenhuma janela abre. Não pede instalação de verdade. */
+async function instalarConferencia() {
+  const v = await modal({ titulo: 'Modo conferência', corpo: `<p>${abertoComoApp() ? 'Dentro do app' : 'No computador'}, o aluno <b>não vê</b> o botão “Instalar o app”. Por isso, aqui nenhuma janela de instalação abre.</p><p>As janelas que aparecem em cada aparelho estão no painel, em <b>Conferir novidades</b>.</p>`,
+    botoes: [{ rot: 'Fechar', cls: 'btn-texto', valor: false }, { rot: 'Ver no painel', cls: 'btn-ouro', valor: true }] });
+  if (v) { S.irConferir = true; ir('#/admin'); }
 }
 const contaNoApp = () => { try { return localStorage.getItem('cdc_conta_no_app') === '1'; } catch (e) { return false; } };
 /* Página de instalação (link para divulgar: coisadeconcurseiro.github.io/#/instalar).
@@ -852,14 +887,15 @@ async function telaInstalarDentro(c) {
 /* ------------------------------------------------------------------ novidades
    Lista em dados/novidades.js (a mais nova primeiro). "Já vi" fica no aparelho (localStorage cdc_novidade_vista). */
 const NOVIDADES = window.NOVIDADES || [];
-function novidadeVista() { try { return localStorage.getItem('cdc_novidade_vista') || ''; } catch (e) { return ''; } }
-function novidadeNaoVista() { return NOVIDADES.length && novidadeVista() !== NOVIDADES[0].id ? NOVIDADES[0] : null; }
-function marcarNovidadeVista() { if (!NOVIDADES.length) return; try { localStorage.setItem('cdc_novidade_vista', NOVIDADES[0].id); } catch (e) { } }
+function novidadeVista() { if (SIMULA) return SIMULA.tocado ? NOVIDADES[0]?.id : ''; try { return localStorage.getItem('cdc_novidade_vista') || ''; } catch (e) { return ''; } }
+function novidadeNaoVista() { return NOVIDADES.length && (conferindo() || novidadeVista() !== NOVIDADES[0].id) ? NOVIDADES[0] : null; }
+const novidadeSoVoce = () => novidadeVista() === NOVIDADES[0]?.id || tocouConf('nov-' + NOVIDADES[0]?.id);
+function marcarNovidadeVista() { if (!NOVIDADES.length) return; if (conferindo()) return anotarConf('nov-' + NOVIDADES[0].id); try { localStorage.setItem('cdc_novidade_vista', NOVIDADES[0].id); } catch (e) { } }
 function dataNovidade(n) { const [a, m, d] = n.data.split('-'); return `${d}/${m}/${a}${n.hora ? ', ' + n.hora : ''}`; }
 function faixaNovidade() {
   const n = novidadeNaoVista(); if (!n) return '';
   return `<div class="faixa-novidade" role="status"><span class="fn-ic">${IC.novidades}</span>
-    <span class="fn-txt"><b>Novidade de ${dataNovidade(n)}:</b> ${esc(n.t)}${/[!?.]$/.test(n.t) ? '' : '.'} <a href="${n.b ? esc(n.b[1]) : '#/novidades'}">${n.b ? esc(n.b[0]) : 'Ver as novidades'}</a></span>
+    <span class="fn-txt"><b>Novidade de ${dataNovidade(n)}:</b> ${esc(n.t)}${/[!?.]$/.test(n.t) ? '' : '.'} <a href="${n.b ? esc(n.b[1]) : '#/novidades'}">${n.b ? esc(n.b[0]) : 'Ver as novidades'}</a></span>${soVoce(novidadeSoVoce())}
     <button class="fn-fechar" data-acao="fechar-novidade" aria-label="Fechar aviso de novidade" title="Fechar">✕</button></div>`;
 }
 /* nome da tela de um endereço, para o botão Voltar (ex.: '#/aulas/reta/8' -> 'Reta Final') */
@@ -872,7 +908,7 @@ function nomeDaTela(h) {
 /* frase com prazo: dentro de p, uma lista mistura textos e [texto, fim]; depois do fim, só aquela frase some */
 const textoNovidade = x => Array.isArray(x) ? x.map(y => !Array.isArray(y) ? esc(y) : Date.now() < Date.parse(y[1]) ? `<span class="nov-ate" data-ate="${esc(y[1])}">${esc(y[0])}</span>` : '').filter(Boolean).join(' ') : esc(x);
 function telaNovidades(c) {
-  const antes = novidadeVista();
+  const antes = conferindo() ? '' : novidadeVista(), etiqueta = soVoce(novidadeSoVoce());
   marcarNovidadeVista(); desenharMenu();
   const volta = S.hashAnterior && !S.hashAnterior.startsWith('#/novidades') ? S.hashAnterior : '';
   c.innerHTML = `${volta ? `<p class="voltar-aulas"><a href="${esc(volta)}">← Voltar para ${esc(nomeDaTela(volta))}</a></p>` : ''}<div class="cabecalho-pagina"><div><h1><span class="marca">Novidades</span> do site</h1>
@@ -880,7 +916,7 @@ function telaNovidades(c) {
     <div class="lista-novidades">${NOVIDADES.length ? NOVIDADES.map((n, i) => {
       const nova = i === 0 && antes !== n.id;
       return `<article class="cartao novidade${nova ? ' novidade-nova' : ''}">
-        <div class="nov-data">${dataNovidade(n)}${nova ? ' <span class="selo-novo">novo</span>' : ''}</div>
+        <div class="nov-data">${dataNovidade(n)}${nova ? ' <span class="selo-novo">novo</span>' + (etiqueta && ' ' + etiqueta) : ''}</div>
         <h2>${esc(n.t)}</h2><ul>${n.p.map(x => `<li>${textoNovidade(x)}</li>`).join('')}</ul>${n.b ? `<p class="nov-botao"><a class="btn btn-ouro" href="${esc(n.b[1])}">${esc(n.b[0])}</a></p>` : ''}</article>`;
     }).join('') : '<div class="cartao"><p>Nenhuma novidade por enquanto.</p></div>'}</div>`;
   topo();
@@ -1366,14 +1402,18 @@ function faixaAtual() {
 const faixaSinal = l => l.map(b => b.id + b.nome + b.link).join('|');
 function atalhosSite() {
   const l = faixaAtual(); if (!l.length) return '';
-  const vistos = faixaVistos();
+  const vistos = SIMULA ? {} : faixaVistos(), conf = conferindo();
   return `<nav class="atalhos" aria-label="Atalhos do site" data-sinal="${esc(faixaSinal(l))}">${l.map(b => {
-    const fora = /^https:/.test(b.link), nova = b.novo !== false && !vistos[b.id];
-    return `<a class="atalho${nova ? ' brilha' : ''}" href="${esc(b.link)}" data-faixa="${esc(b.id)}"${nova ? ` data-brilho="${esc(b.id)}"` : ''}${fora ? ' target="_blank" rel="noopener noreferrer" title="Assistir no YouTube (abre em outra aba)"' : ` data-atalho="${esc(b.link)}"`}><span class="atalho-ic">${fora ? IC_PLAY : IC[b.ic] || IC.aulas}</span><b>${esc(b.nome)}</b></a>`;
+    const fora = /^https:/.test(b.link), nova = b.novo !== false && (conf || !(SIMULA ? SIMULA.tocado : vistos[b.id]));
+    return `<a class="atalho${nova ? ' brilha' : ''}" href="${esc(b.link)}" data-faixa="${esc(b.id)}"${nova ? ` data-brilho="${esc(b.id)}"` : ''}${fora ? ' target="_blank" rel="noopener noreferrer" title="Assistir no YouTube (abre em outra aba)"' : ` data-atalho="${esc(b.link)}"`}><span class="atalho-ic">${fora ? IC_PLAY : IC[b.ic] || IC.aulas}</span><b>${esc(b.nome)}</b>${soVoce(nova && (vistos[b.id] || tocouConf('faixa-' + b.id)))}</a>`;
   }).join('')}</nav>`;
 }
 function faixaClicada(e) {
   const a = e.target.closest?.('[data-faixa]'); if (!a || (e.type === 'auxclick' && e.button !== 1)) return;
+  if (conferindo()) {   // Administrador: continua brilhando e ganha a etiqueta
+    if (a.classList.contains('brilha')) { anotarConf('faixa-' + a.dataset.faixa); if (!$('.so-voce', a)) a.insertAdjacentHTML('beforeend', soVoce(true)); }
+    return;
+  }
   const v = faixaVistos(); v[a.dataset.faixa] = 1; a.classList.remove('brilha');
   try { localStorage.setItem('cdc_faixa_vistos', JSON.stringify(v)); } catch (x) { }
 }
@@ -3116,7 +3156,7 @@ function imprimirCrono(aba) {
 
 const ACOES = {
   'instalar-app': () => instalarApp(),
-  'ja-instalei': () => { guardarApp('cdc_ja_instalei'); atualizarInstalar(); toast('Certo! Se quiser instalar de novo, o passo a passo está em coisadeconcurseiro.github.io/#/instalar', 'ok'); },
+  'ja-instalei': () => { if (conferindo()) { anotarConf('ja-instalei'); atualizarInstalar(); return toast('Modo conferência: para o aluno, os botões sumiriam agora.'); } guardarApp('cdc_ja_instalei'); atualizarInstalar(); toast('Certo! Se quiser instalar de novo, o passo a passo está em coisadeconcurseiro.github.io/#/instalar', 'ok'); },
   'ir-aula': el => {
     const it = $$('.lista-aulas .aula-item')[+el.dataset.i]; if (!it) return;
     $$('.aula-item.destaque').forEach(x => x.classList.remove('destaque'));
@@ -3278,7 +3318,7 @@ const ACOES = {
   },
   'tema': () => alternarTema(),
   'apost-avisar': () => ir('#/apostilas/avisar'),
-  'fechar-novidade': () => { marcarNovidadeVista(); $$('.faixa-novidade').forEach(el => el.remove()); desenharMenu(); },
+  'fechar-novidade': () => { marcarNovidadeVista(); if (conferindo()) { const f = $('#conteudo > .faixa-novidade'); if (f) f.outerHTML = faixaNovidade(); desenharMenu(); toast('Modo conferência: para o aluno, o aviso sumiria agora.'); return; } $$('.faixa-novidade').forEach(el => el.remove()); desenharMenu(); },
   'ms-limpar': (el) => { const ms = el.closest('[data-ms]'); $$('input', ms).forEach(i => { i.checked = false; }); ms.querySelector('input')?.dispatchEvent(new Event('change', { bubbles: true })); },
   'ms-ok': (el) => { el.closest('details').open = false; },
   'limpar-filtros': (el) => { S.filtros[el.dataset.chave] = filtrosPadrao(); render(); },
@@ -4178,6 +4218,90 @@ function irQuadroAdm(id) {
   q.scrollIntoView({ behavior: 'instant', block: 'start' });
   q.tabIndex = -1; q.focus({ preventScroll: true });
 }
+/* ---- painel: chave do Modo conferência e quadro "Conferir novidades" (02/01/2027, pedido do José).
+   Os exemplos são os botões e avisos de verdade, desenhados por comoAluno(...) numa telinha separada (iframe sem programa e sem toque).
+   Novidade nova que some depois do 1º uso, ou que só aparece em certos aparelhos: pôr em telaExemplo ou em janelasExemplo. */
+const CONF_SIT = {
+  android: { nome: 'Android', s: { android: 1 }, barra: 'coisadeconcurseiro.github.io', fim: 'Depois de instalar ou de tocar em “Já instalei”' },
+  iphone: { nome: 'iPhone', s: { ios: 1 }, barra: 'coisadeconcurseiro.github.io', fim: 'Depois de tocar em “Já instalei”' },
+  pc: { nome: 'Computador', s: {}, barra: 'coisadeconcurseiro.github.io', w: 1040 },
+  app: { nome: 'Dentro do app', s: { android: 1, app: 1 }, barra: '' },
+  insta: { nome: 'Dentro do Instagram', s: { android: 1, dentro: 1 }, barra: '✕   Instagram · coisadeconcurseiro.github.io   ⋮', fim: 'Depois de tocar em “Já instalei”' }
+};
+function chaveConfHTML() {
+  const on = chaveConf();
+  return `<div class="conf-chave" id="conf-chave"><button type="button" class="chave" role="switch" aria-checked="${on}" data-acao="conf-chave"><i aria-hidden="true"></i><span>Modo conferência: ${on ? 'ligado' : 'desligado'}</span></button>
+    <p>${on ? 'Nesta conta e neste aparelho, o que some para o aluno continua aparecendo, com a etiqueta <em class="so-voce">só você vê</em>.' : 'Neste aparelho, a sua conta vê o site como um aluno comum.'}</p></div>`;
+}
+function telaExemplo(sit, tocado, instalado) {
+  return comoAluno({ ...sit.s, instalado }, tocado, () => {
+    let barra = '';
+    if (!sit.w) {
+      const b = $('#abrir-menu').cloneNode(true); $$('.so-voce, .selo-menu', b).forEach(e => e.remove()); b.classList.remove('pulsa'); b.classList.toggle('brilha', !tocado);
+      barra = `<header class="topo-mobile">${b.outerHTML}<span class="marca-mini"><img src="img/favicon-64.png" alt="" width="34" height="34"><span>Coisa de <b>Concurseiro</b></span></span><span></span></header>`;
+    }
+    return `${barra}<main class="conteudo" id="conteudo"><div class="cabecalho-pagina"><div><h1>Resolver <span class="marca">questões</span></h1></div></div>${faixaNovidade()}${atalhosSite()}${altoQuestoesHTML()}</main>`;
+  });
+}
+function janelasExemplo(k) {
+  const jan = (titulo, corpo, botoes) => `<div class="modal-fundo"><div class="modal"><h2>${titulo}</h2><div class="modal-corpo">${corpo}</div><div class="botoes">${botoes}</div></div></div>`;
+  const ok = '<button type="button" class="btn btn-ouro">Entendi</button>';
+  const passos = s => comoAluno(s, false, () => jan('Instalar o app no celular', passosInstalar(), ok));
+  const pdf = s => comoAluno(s, false, () => jan('O PDF pode não abrir por aqui', corpoPdfNoApp('abra o caderno'), '<button type="button" class="btn btn-texto">Tentar assim mesmo</button>' + ok));
+  if (k === 'android') return [
+    ['Quando o Chrome oferece a instalação', 'Desenho aproximado: esta janela é do próprio celular.', `<div class="modal-fundo"><div class="conf-sistema"><b>Instalar app</b><p><img src="img/app-icon-180.png" alt="" width="44" height="44"><span><b>Coisa de Concurseiro</b><small>coisadeconcurseiro.github.io</small></span></p><div><span>Cancelar</span><span>Instalar</span></div></div></div>`],
+    ['Quando o Chrome não oferece', 'O site mostra o passo a passo.', passos({ android: 1 })]];
+  if (k === 'iphone') return [
+    ['No Safari', 'O iPhone não tem janela de instalação: o site mostra o passo a passo.', passos({ ios: 1 })],
+    ['No Chrome do iPhone', 'O passo a passo, com o aviso para abrir no Safari.', passos({ ios: 1, outroNavegador: 1 })]];
+  if (k === 'insta') return [
+    ['Celular Android', 'Aviso para abrir no Chrome.', passos({ android: 1, dentro: 1 })],
+    ['iPhone', 'Aviso para abrir no Safari.', passos({ ios: 1, dentro: 1 })],
+    ['Ao gerar um PDF, no Android', 'Nos cadernos. No Cronograma, muda só “abra o Cronograma”.', pdf({ android: 1, dentro: 1 })],
+    ['Ao gerar um PDF, no iPhone', 'Igual, com o Safari.', pdf({ ios: 1, dentro: 1 })]];
+  return [];
+}
+function quadroConferir() {
+  return `<section class="cartao" style="margin-top:16px" id="adm-conferir" data-quadro="longo"><h2 style="margin:0 0 4px">🔎 Conferir novidades</h2>
+    <p class="texto2 pequeno" style="margin:0">Exemplos de como cada novidade aparece para o aluno. Escolha onde ele está. Nada aqui responde ao toque, instala o app ou entra em contagem.</p>
+    <div class="conf-abas" role="group" aria-label="Onde o aluno está">${Object.entries(CONF_SIT).map(([k, x]) => `<button type="button" data-acao="conf-sit" data-v="${k}">${x.nome}</button>`).join('')}</div><div id="conf-corpo"></div></section>`;
+}
+function desenharConferir() {
+  const k = S.confSit = S.confSit || 'android', sit = CONF_SIT[k], cx = $('#conf-corpo'); if (!cx) return;
+  $$('.conf-abas button').forEach(b => { const on = b.dataset.v === k; b.classList.toggle('ativa', on); b.setAttribute('aria-pressed', on); });
+  const telas = [['Antes do primeiro toque', '', telaExemplo(sit, false)], ['Depois do primeiro toque', 'em cada item', telaExemplo(sit, true)]];
+  if (sit.fim) telas.push([sit.fim, '', telaExemplo(sit, true, true)]);
+  const jans = janelasExemplo(k), fig = ([t, d], i) => `<figure class="conf-tela"><figcaption>${t}${d ? `<small>${d}</small>` : ''}</figcaption><div class="conf-moldura">${sit.barra ? `<div class="conf-barra">${sit.barra}</div>` : ''}<iframe class="conf-quadro" title="Exemplo: ${t}" sandbox="allow-same-origin" tabindex="-1" data-n="${i}"></iframe></div></figure>`;
+  const brilhava = (window.FAIXA || []).length && faixaAtual().some(b => b.novo !== false);
+  const notas = [
+    !sit.w && 'O botão <b>Menu</b> para de brilhar depois que o aluno abre o menu pela primeira vez.',
+    brilhava && 'Cada botão novo da faixa para de brilhar depois do seu próprio toque.',
+    'O <b>aviso de novidade</b> some quando o aluno fecha ou abre a página Novidades. Volta quando entra uma novidade nova.',
+    sit.fim ? '<b>Instalar o app</b> para de brilhar depois do toque, e continua ali até o aluno instalar ou tocar em “Já instalei”.' : `<b>Instalar o app</b> não aparece ${k === 'app' ? 'dentro do app' : 'no computador'}, e nenhuma janela de instalação abre.`
+  ].filter(Boolean);
+  cx.innerHTML = `<div class="conf-grade${sit.w ? ' larga' : ''}">${telas.map(fig).join('')}</div><ul class="conf-notas">${notas.map(n => `<li>${n}</li>`).join('')}</ul>
+    ${jans.length ? `<h3>${k === 'insta' ? 'Janelas que o aluno vê' : 'O que abre ao tocar em “Instalar o app”'}</h3><div class="conf-grade">${jans.map((j, i) => fig(j, i + telas.length)).join('')}</div>` : ''}`;
+  const estilos = $$('link[rel=stylesheet], head style').map(e => e.outerHTML).join('');
+  [...telas, ...jans].forEach((x, i) => {
+    const q = $(`iframe[data-n="${i}"]`, cx), w = sit.w || 390; q.dataset.w = w; q.style.width = w + 'px'; q.style.height = '10px';
+    q.onload = () => { brilharExemplo(q); medirExemplo(q); q.contentDocument.fonts?.ready.then(() => medirExemplo(q)); };
+    q.srcdoc = `<!doctype html><html lang="pt-BR" data-tema="${tema()}"><head><meta charset="utf-8">${estilos}<style>html,body{min-height:0!important;height:auto!important;overflow:hidden}.conteudo{padding-bottom:10px!important;min-height:0!important;max-width:none}.topo-mobile{position:static!important}.modal-fundo{position:static;padding:22px 16px}.modal{max-height:none}.conf-sistema{width:100%;max-width:340px;box-sizing:border-box;padding:20px;border-radius:24px;background:#fff;color:#1f1f1f;font-family:system-ui,sans-serif}.conf-sistema>b{font-size:1.2rem}.conf-sistema p{display:flex;gap:12px;align-items:center;margin:18px 0}.conf-sistema p img{border-radius:10px}.conf-sistema small{display:block;color:#555}.conf-sistema div{display:flex;justify-content:flex-end;gap:26px;color:#0B57D0;font-weight:700}</style></head><body inert>${x[2]}</body></html>`;
+  });
+}
+function medirExemplo(q) {   // a telinha encolhe para caber no quadro, sem mudar o desenho
+  const d = q.contentDocument; if (!d?.body || !q.isConnected) return;
+  const w = +q.dataset.w, cabe = q.parentElement.clientWidth / w, z = Math.min(1, w > 400 ? Math.max(.6, cabe) : cabe); if (!cabe) return;
+  q.style.width = Math.max(w, q.parentElement.clientWidth) + 'px'; q.style.height = '10px';
+  const h = Math.ceil(d.body.getBoundingClientRect().height);
+  q.style.height = h + 'px'; q.style.transform = z < 1 ? `scale(${z})` : ''; q.style.marginBottom = z < 1 ? (h * z - h) + 'px' : '';
+}
+function brilharExemplo(q) {   // brilho um de cada vez, sem parar
+  const d = q.contentDocument, l = $$('.brilha', d).filter(e => e.getBoundingClientRect().right <= +q.dataset.w + 4); if (!l.length || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const st = d.createElement('style'), n = l.length, nada = 'box-shadow:0 0 0 0 rgba(219,176,64,0)';
+  st.textContent = `@keyframes vez{0%,${100 / n}%,100%{${nada}}${50 / n}%{box-shadow:0 0 0 2px rgba(219,176,64,.75),0 0 9px 3px rgba(219,176,64,.6)}}`; d.head.append(st);
+  l.forEach((e, i) => { e.style.animation = `vez ${n * BRILHO_MS}ms ease-in-out ${i * BRILHO_MS}ms infinite`; });
+}
+addEventListener('resize', () => { clearTimeout(S.tConf); S.tConf = setTimeout(() => $$('iframe.conf-quadro').forEach(medirExemplo), 200); });
 function quadroMsgsAdm() {
   const A = S.adm, { msgs, nomes } = A, naoLidas = msgs.filter(m => !m.lida).length;
   const listaMsg = msgs.filter(m => A.filtroMsg === 'todas' || !m.lida).sort((a, b) => (b.criadoEm || 0) - (a.criadoEm || 0));
@@ -4237,6 +4361,7 @@ async function telaAdmin(c, sub) {
     <div class="cabecalho-pagina"><div><h1>Painel do <span class="marca">administrador</span></h1>
       <p>Só você vê esta área. Os acessos começaram a ser contados a partir da publicação do painel.</p></div>
       <div class="botoes"><button class="btn" data-acao="adm-testar-descanso" title="Abre agora a janela de aviso de descanso, só para conferir">☕ Testar aviso de descanso</button><button class="btn" data-acao="adm-atualizar">↻ Atualizar</button></div></div>
+    ${chaveConfHTML()}
     <nav class="adm-jan" aria-label="Quadros do painel">
       ${janelaAdm('Mensagens não lidas', naoLidas, { alvo: 'adm-msgs', cls: naoLidas ? 'pede' : '', sub: `${num(msgs.length)} no total` })}
       ${janelaAdm('Avisos das apostilas', avApost?.length, { alvo: 'adm-apost', sub: 'pediram aviso' })}
@@ -4251,6 +4376,7 @@ async function telaAdmin(c, sub) {
       ${janelaAdm('Questões anuladas ou desatualizadas', marcadas.length, { alvo: 'adm-avisos' })}
       ${janelaAdm('Vídeos assistidos no site', A.vidAlunos, { alvo: 'adm-videos', sub: 'alunos · ' + ({ hoje: 'hoje', 7: '7 dias', 30: '30 dias', tudo: 'desde o início' }[A.vper || '7']) })}
       ${janelaAdm('Usuários bloqueados', dados.bloqueados.length, { alvo: 'adm-bloqueados' })}
+      ${janelaAdm('Conferir novidades', Object.keys(CONF_SIT).length, { alvo: 'adm-conferir', sub: 'exemplos do que o aluno vê' })}
     </nav>
     ${cartaoAppInstalado(apps)}
     ${cartaoAvisosApost(avApost, nomes)}
@@ -4305,9 +4431,13 @@ async function telaAdmin(c, sub) {
           <li>Procure o código (UID) que aparece na tabela acima, clique nos <b>três pontinhos ⋮</b> da linha e escolha <b>Excluir conta</b>.</li>
           <li>Pronto: o e-mail fica livre. Se a pessoa criar uma conta nova, ela recebe outro código e não fica bloqueada; nesse caso, exclua de novo pelo painel.</li>
         </ol></div></details>
-    </section>${rodape()}<div id="adm-sobra"></div>`;
+    </section>
+
+    ${quadroConferir()}${rodape()}<div id="adm-sobra"></div>`;
   botoesTopoAdm(c);
+  desenharConferir();
   desenharMenu();
+  if (S.irConferir) { S.irConferir = false; A.irAlvo = 'adm-conferir'; A.irEm = Date.now(); irQuadroAdm('adm-conferir'); }
   const b = $('#adm-busca');
   if (b) { b.oninput = () => { A.busca = b.value; clearTimeout(A.tb); A.tb = setTimeout(() => { const pos = b.selectionStart; telaAdmin(c).then(() => { const n = $('#adm-busca'); if (n) { n.focus(); n.setSelectionRange(pos, pos); } }); }, 350); }; }
 }
@@ -4392,6 +4522,13 @@ Object.assign(ACOES, {
     await salvarAviso(id, null); toast('Questão desmarcada.'); render();
   },
   'adm-atualizar': () => { render(); },
+  'conf-chave': () => {   // liga e desliga o Modo conferência neste aparelho; os toques anotados recomeçam
+    S.confLigado = !chaveConf(); S.confToques = {};
+    try { localStorage.setItem('cdc_conferencia', S.confLigado ? '1' : '0'); localStorage.removeItem('cdc_conf_toques'); } catch (e) { }
+    $('#conf-chave').outerHTML = chaveConfHTML(); $('#conf-chave .chave').focus({ preventScroll: true });
+    desenharMenu(); recomecarBrilho();
+  },
+  'conf-sit': el => { S.confSit = el.dataset.v; desenharConferir(); },
   'adm-ir': el => {   // janelinha do alto: leva ao quadro, sem consultar o banco de novo
     const A = S.adm, id = el.dataset.alvo;
     if (id === 'adm-msgs') {
@@ -4478,6 +4615,7 @@ function carregarGA() {
 /* origem da visita (ex.: ?utm_source=youtube): vai só na primeira página contada, e só os utm_ */
 let gaOrigem = (() => { const p = new URLSearchParams([...new URLSearchParams(location.search)].filter(([k]) => /^utm_[a-z_]+$/.test(k))).toString(); return p ? '?' + p : ''; })();
 function gaPagina(caminho) {
+  if (conferindo()) return;   // o que o Administrador faz no Modo conferência não é contado
   if (!gaPronto) { gaUltima = caminho; return; }
   if (caminho === gaUltima) return;
   gaUltima = caminho;
@@ -4485,7 +4623,7 @@ function gaPagina(caminho) {
   window.gtag('event', 'page_view', { page_location: location.origin + '/' + caminho.replace(/^\//, '') + gaOrigem, page_path: caminho, page_title: titulos[caminho] || 'Coisa de Concurseiro' });
   gaOrigem = '';
 }
-function gaEvento(nome, params = {}) { if (gaPronto) window.gtag('event', nome, params); }
+function gaEvento(nome, params = {}) { if (gaPronto && !conferindo()) window.gtag('event', nome, params); }
 function avisoCookies() {
   if (!gaId() || consentimento() || $('#aviso-cookies')) return;
   const d = document.createElement('div'); d.id = 'aviso-cookies';
@@ -4604,7 +4742,7 @@ function gravarDesc(d) { try { localStorage.setItem(chaveDesc(), JSON.stringify(
 function estudandoAgora() {
   if (document.visibilityState !== 'visible' || !S.doc) return false;
   if (/^#\/simulados\/fazer/.test(location.hash)) return true;
-  if ($('#conteudo iframe')) return true;                       // videoaula ou resolução em vídeo aberta
+  if ($('#conteudo iframe:not(.conf-quadro)')) return true;                     // videoaula ou resolução em vídeo aberta
   return Date.now() - descUltAtiv < DESC_INATIVO;
 }
 function tiqueDescanso() {

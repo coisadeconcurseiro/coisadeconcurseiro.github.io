@@ -119,4 +119,12 @@ O botão "Menu" do celular e a etiqueta "Vista pelo aluno" estão explicados nos
 ## Brilho das novidades e "Instalar o app" (02/01/2027)
 
 - Botão Menu, vídeos da faixa e "Instalar o app" brilham **um de cada vez** (`passoBrilho`, em `js/app.js`). Para outro botão entrar na vez: classe `brilha` e um `data-brilho` só dele.
-- "Instalar o app" (menu e alto de Questões) só aparece no navegador do celular ou do tablet, para quem não instalou. Regras em `mostrarInstalar`. O passo a passo fica sempre em `#/instalar`.
+- "Instalar o app" (menu e alto de Questões) só aparece no navegador do celular ou do tablet, para quem não instalou. Regras em `alunoVeInstalar`. O passo a passo fica sempre em `#/instalar`.
+
+## Modo conferência: só para a conta do Administrador (02/01/2027)
+
+- **Regra do José: toda novidade que some depois do primeiro uso, ou que só aparece em certos aparelhos, entra também no Modo conferência.** Ela continua aparecendo para ele, com a etiqueta "só você vê", e ganha um exemplo no quadro "Conferir novidades" do painel.
+- A chave fica no alto do painel, começa ligada e vale para aquele aparelho (`cdc_conferencia`). Quem decide é `conferindo()`, em `js/app.js`: só é verdadeiro na conta do Administrador e com a chave ligada.
+- Como incluir uma novidade: (1) onde ela decide se aparece, acrescentar `conferindo() ||`; (2) onde o toque é guardado, com o modo ligado chamar `anotarConf('apelido')` no lugar de gravar a marca do aluno; (3) pôr `soVoce(...)` com a condição em que o aluno não veria mais; (4) acrescentar o exemplo em `telaExemplo` ou `janelasExemplo`.
+- Os toques com o modo ligado ficam só em `cdc_conf_toques`. Não gravam as marcas dos alunos no aparelho, não contam instalação e não vão para o Google Analytics. Mudar a chave apaga esses toques.
+- O quadro usa as mesmas funções do site, dentro de `comoAluno(situação, tocado, função)`: quando um botão muda no site, o exemplo muda junto. Não faz nenhuma consulta ao banco.

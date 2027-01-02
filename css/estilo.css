@@ -1247,4 +1247,36 @@ section[data-quadro] { position: relative; }
 .btn-instalar { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 6px 18px 6px 14px; border: 2px solid #DBB040; border-radius: 99px; background: #DBB040; color: #0E2449; font: 800 .98rem Nunito, system-ui, sans-serif; cursor: pointer; }
 .btn-instalar:hover { background: #E9CD82; }
 .btn-instalar svg { width: 20px; height: 20px; flex: none; }
+.instalar-alto .so-voce { margin-left: 2px; }
+
+/* Modo conferência (02/01/2027): só a conta do Administrador vê a etiqueta, a chave e o quadro "Conferir novidades" */
+.so-voce { display: inline-block; flex: none; padding: 1px 7px; border-radius: 99px; background: #7C3AED; color: #fff; font: 800 .68rem/1.5 Nunito, system-ui, sans-serif; letter-spacing: 0; white-space: nowrap; }
+.atalho { position: relative; }
+.atalho > .so-voce { position: absolute; top: -9px; right: 10px; }
+.btn-menu > .so-voce { position: absolute; left: 50%; bottom: -10px; transform: translateX(-50%); font-size: .62rem; padding: 0 6px; }
+.menu nav a:has(> .so-voce) { position: relative; }   /* no menu, a etiqueta fica no canto, sem alargar a coluna */
+.menu nav a > .so-voce { position: absolute; top: -3px; right: 8px; font-size: .62rem; }
+.conf-chave { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; margin: 0 0 16px; padding: 10px 16px; border: 1.5px solid #7C3AED; border-radius: 16px; background: color-mix(in srgb, #7C3AED 12%, var(--cartao)); }
+.conf-chave p { flex: 1 1 260px; margin: 0; font-size: .92rem; line-height: 1.45; color: var(--texto2); }
+.chave { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; padding: 4px 6px; border: 0; border-radius: 10px; background: none; color: var(--texto); font: 800 1rem Nunito, system-ui, sans-serif; cursor: pointer; }
+.chave i { position: relative; flex: none; width: 50px; height: 28px; border-radius: 99px; background: #6B7A94; transition: background .15s; }
+.chave i::after { content: ""; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; transition: transform .15s; }
+.chave[aria-checked="true"] i { background: #7C3AED; }
+.chave[aria-checked="true"] i::after { transform: translateX(22px); }
+.chave:focus-visible, .conf-abas button:focus-visible { outline: 3px solid var(--ouro); outline-offset: 2px; }
+.conf-abas { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0; }
+.conf-abas button { min-height: 44px; padding: 6px 16px; border: 2px solid var(--borda); border-radius: 99px; background: transparent; color: var(--texto); font: 800 .95rem Nunito, system-ui, sans-serif; cursor: pointer; }
+.conf-abas button.ativa { background: #DBB040; border-color: #DBB040; color: #0E2449; }
+.conf-grade { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 18px; align-items: start; }
+.conf-grade.larga { grid-template-columns: minmax(0, 1fr); }
+.conf-tela { min-width: 0; width: 100%; max-width: 400px; margin: 0; }
+.larga > .conf-tela { max-width: none; }
+.larga .conf-moldura { overflow-x: auto; }   /* no celular, o exemplo do computador passa para o lado com o dedo */
+.conf-tela figcaption { margin: 0 0 6px; font-weight: 800; line-height: 1.3; }
+.conf-tela figcaption small { display: block; font-weight: 600; color: var(--texto2); }
+.conf-moldura { overflow: hidden; border: 3px solid var(--borda); border-radius: 18px; background: var(--fundo); }
+.conf-barra { padding: 7px 12px; background: #DDE3EC; color: #1B2A4A; font-size: .8rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.conf-moldura iframe { display: block; border: 0; transform-origin: 0 0; pointer-events: none; }
+.conf-notas { margin: 14px 0 0; padding-left: 20px; line-height: 1.55; }
+#adm-conferir h3 { margin: 22px 0 10px; }
 .ja-instalei { min-height: 44px; padding: 6px 12px; border: 0; background: none; color: var(--texto2); font: 700 .86rem Nunito, system-ui, sans-serif; text-decoration: underline; cursor: pointer; }
