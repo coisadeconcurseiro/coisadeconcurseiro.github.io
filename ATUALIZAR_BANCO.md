@@ -115,3 +115,8 @@ Hoje, uma questão aparece em dois cadernos: **DCIV-016** (Direito Civil) e **DA
 Cada quadro do painel tem uma janelinha no alto, que leva até ele. Ao criar um quadro novo: pôr `id` e `data-quadro` na `<section>` (`data-quadro="longo"` põe também um "Voltar ao topo" no fim) e acrescentar a janelinha em `telaAdmin`, com `janelaAdm(...)`. Ordem: primeiro o que pede ação, depois os números gerais, depois o resto. Usar só números que o painel já carrega; consulta nova, só com aviso ao José.
 
 O botão "Menu" do celular e a etiqueta "Vista pelo aluno" estão explicados nos comentários do código (`atualizarBotaoMenu` e `mostrarMinhasMsgs`).
+
+## Brilho das novidades e "Instalar o app" (02/01/2027)
+
+- Botão Menu, vídeos da faixa e "Instalar o app" brilham **um de cada vez** (`passoBrilho`, em `js/app.js`). Para outro botão entrar na vez: classe `brilha` e um `data-brilho` só dele.
+- "Instalar o app" (menu e alto de Questões) só aparece no navegador do celular ou do tablet, para quem não instalou. Regras em `mostrarInstalar`. O passo a passo fica sempre em `#/instalar`.

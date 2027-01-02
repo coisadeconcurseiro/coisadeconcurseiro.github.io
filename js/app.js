@@ -627,13 +627,33 @@ function desenharMenu() {
 /* botão "Menu" do celular e do tablet (02/01/2027, pedido do José): número de respostas novas, para aparecer com o menu fechado,
    e o brilho da faixa até a pessoa abrir o menu pela 1ª vez neste aparelho (localStorage cdc_menu_aberto) */
 function menuJaAberto() { if (S.menuAberto) return true; try { return localStorage.getItem('cdc_menu_aberto') === '1'; } catch (e) { return false; } }
-function atualizarBotaoMenu(recomecar = false) {
+function atualizarBotaoMenu() {
   const b = $('#abrir-menu'), s = $('#menu-selo'); if (!b || !s) return;
   const n = S.respostasNovas || 0;
   s.hidden = !n; s.textContent = n || '';
   b.setAttribute('aria-label', 'Abrir o menu' + (n ? ` (${n} resposta${n === 1 ? ' nova' : 's novas'} em Fale comigo)` : ''));
-  if (recomecar) { b.classList.remove('brilha'); void b.offsetWidth; }   // trocou de página: o brilho começa de novo, como na faixa
   b.classList.toggle('brilha', !menuJaAberto());
+}
+/* Brilho das novidades, UM DE CADA VEZ (02/01/2027, pedido do José): botão Menu, vídeos da faixa e "Instalar o app".
+   Quem ainda é novidade tem a classe brilha (borda dourada) e data-brilho (apelido). A cada vez, um deles, que esteja à vista, pisca uma vez (classe pulsa).
+   Cada um pisca BRILHO_VEZES por página aberta. Com o menu do celular aberto, só o que está dentro dele. */
+const BRILHO_MS = 1600, BRILHO_VEZES = 2;   // BRILHO_MS é a duração em .brilha.pulsa, no css
+function passoBrilho() {
+  $$('.pulsa').forEach(e => e.classList.remove('pulsa'));
+  if (document.visibilityState !== 'visible' || $('.modal-fundo')) return;
+  const noMenu = $('#menu').classList.contains('aberto'), barra = Math.max(0, $('.topo-mobile').getBoundingClientRect().bottom);
+  const vez = S.brilho = S.brilho || {};
+  const l = (noMenu ? $$('#menu .brilha') : [...$$('#abrir-menu.brilha'), ...$$('#conteudo .brilha')]).filter(e => {
+    const r = e.getBoundingClientRect(), min = e.closest('#conteudo') ? barra : 0;
+    return r.width > 0 && r.top >= min - 4 && r.bottom <= innerHeight + 4 && r.left >= -4 && Math.min(r.right, innerWidth) - r.left >= r.width * .6 && (vez[e.dataset.brilho] || 0) < BRILHO_VEZES;
+  });
+  if (!l.length) return;
+  const menos = Math.min(...l.map(e => vez[e.dataset.brilho] || 0)), e = l.find(x => (vez[x.dataset.brilho] || 0) === menos);
+  vez[e.dataset.brilho] = menos + 1; void e.offsetWidth; e.classList.add('pulsa');
+}
+function recomecarBrilho() {   // abriu uma página: cada novidade volta a piscar
+  S.brilho = {}; clearInterval(S.timerBrilho); clearTimeout(S.iniBrilho);
+  S.iniBrilho = setTimeout(() => { passoBrilho(); S.timerBrilho = setInterval(passoBrilho, BRILHO_MS); }, 400);
 }
 function abrirMenuMobile() {
   S.menuAberto = true; try { localStorage.setItem('cdc_menu_aberto', '1'); } catch (e) { }
@@ -649,17 +669,48 @@ const UA = navigator.userAgent || '';
 const ehIOS = () => /iPhone|iPad|iPod/i.test(UA) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const ehAndroid = () => /Android/i.test(UA);
 const abertoComoApp = () => { try { return window.matchMedia('(display-mode: standalone)').matches || window.matchMedia('(display-mode: fullscreen)').matches || navigator.standalone === true; } catch (e) { return false; } };
-const navegadorDeApp = () => /Instagram|FBAN|FBAV|FB_IAB|BytedanceWebview|musical_ly|TikTok|Line\/|WhatsApp/i.test(UA);
+/* site aberto por dentro de outro aplicativo: pelos nomes conhecidos e pelo sinal geral ("; wv" no Android; no iPhone, sem "Safari" e fora do app instalado) */
+const navegadorDeApp = () => /Instagram|FBAN|FBAV|FB_IAB|BytedanceWebview|musical_ly|TikTok|Line\/|WhatsApp|; wv\)/i.test(UA) || (/iPhone|iPad|iPod/i.test(UA) && !/Safari\//i.test(UA) && !abertoComoApp());
+/* "Instalar o app" (menu e alto de Questões; 02/01/2027, pedido do José): só no navegador do celular ou do tablet e só para quem não instalou.
+   Some depois da instalação (cdc_app_instalado) ou do "Já instalei" (cdc_ja_instalei). Brilha até o primeiro toque em qualquer um dos dois (cdc_instalar_tocado).
+   Sem localStorage, vale enquanto a página estiver aberta (S.app). O passo a passo continua sempre em #/instalar. */
+const lerApp = k => { if (S.app?.[k]) return true; try { return !!localStorage.getItem(k); } catch (e) { return false; } };
+const guardarApp = k => { (S.app = S.app || {})[k] = 1; try { localStorage.setItem(k, '1'); } catch (e) { } };
 function mostrarInstalar() {
-  if (abertoComoApp() || !(ehIOS() || ehAndroid())) return false;
-  try { if (localStorage.getItem('cdc_app_instalado') && !window.__pedidoInstalar) return false; } catch (e) { }
-  return true;
+  if (abertoComoApp() || !(ehIOS() || ehAndroid()) || lerApp('cdc_ja_instalei')) return false;
+  return !(lerApp('cdc_app_instalado') && !window.__pedidoInstalar);
 }
+const brilhoInstalar = () => lerApp('cdc_instalar_tocado') ? '' : ' brilha';
 function itemInstalar() {
   if (!mostrarInstalar()) return '';
-  return `<a href="#" class="item-instalar" data-acao="instalar-app">${IC.celular}<span>Instalar o app</span></a>`;
+  return `<a href="#" class="item-instalar${brilhoInstalar()}" data-brilho="instalar-menu" data-acao="instalar-app">${IC.celular}<span>Instalar o app</span></a>`;
 }
-document.addEventListener('cdc-instalar', () => { if ($('#menu') && S.user) desenharMenu(); });
+function altoQuestoesHTML() {   // logo abaixo da faixa: "Instalar o app" primeiro, depois o canal do WhatsApp
+  const app = mostrarInstalar();
+  return `<div class="alto-questoes${app ? ' com-app' : ''}">${app ? `<div class="instalar-alto"><button type="button" class="btn-instalar${brilhoInstalar()}" data-brilho="instalar" data-acao="instalar-app">${IC.celular}<span>Instalar o app</span></button><button type="button" class="ja-instalei" data-acao="ja-instalei">Já instalei</button></div>` : ''}${canalZapHTML(true)}</div>`;
+}
+function atualizarInstalar() {
+  if (!S.user || !S.doc) return;
+  desenharMenu(); const a = $('.alto-questoes'); if (a) a.outerHTML = altoQuestoesHTML();
+}
+document.addEventListener('cdc-instalar', atualizarInstalar);
+/* aviso curto para quem abriu o site por dentro de outro aplicativo */
+function abrirForaHTML(depois) {
+  const nav = ehIOS() ? 'Safari' : 'Chrome';
+  return `<ol class="passos-instalar">
+        <li><span class="pi-n">1</span><span>Toque no menu do aplicativo (${ICI.pontos} ou ${ICI.reticencias}) e escolha <b>abrir no navegador</b>. Se não achar essa opção, abra o <b>${nav}</b> e digite <b>coisadeconcurseiro.github.io</b></span></li>
+        <li><span class="pi-n">2</span><span>${depois}</span></li>
+      </ol>`;
+}
+/* PDF (cadernos e Cronograma) por dentro de outro aplicativo: avisa, sem bloquear. Devolve true para seguir com a impressão.
+   Não sugere instalar o app: ainda não se sabe se o PDF funciona por ele no iPhone (decisão do José, 02/01/2027). */
+const pdfPodeFalhar = () => navegadorDeApp() && !abertoComoApp();
+async function avisoPdfNoApp(onde = 'abra o caderno') {
+  if (!pdfPodeFalhar()) return true;
+  return await modal({ titulo: 'O PDF pode não abrir por aqui', aoAbrir: raiz => { raiz.style.zIndex = 75; },   // acima da prévia de impressão (70)
+    corpo: `<p>Você abriu o site <b>por dentro de outro aplicativo</b> (Instagram, Facebook, TikTok…). Por aqui, o PDF pode não ser gerado.</p>${abrirForaHTML(`No ${ehIOS() ? 'Safari' : 'Chrome'}, entre na sua conta, ${onde} e toque de novo no botão do PDF.`)}`,
+    botoes: [{ rot: 'Tentar assim mesmo', cls: 'btn-texto', valor: true }, { rot: 'Entendi', cls: 'btn-ouro', valor: false }] }) === true;
+}
 const ICI = {
   compartilhar: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#2F7DF6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M8 7l4-4 4 4"/><path d="M6 11H5v10h14V11h-1"/></svg>',
   mais: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="M12 8v8M8 12h8"/></svg>',
@@ -670,12 +721,8 @@ function passosInstalar() {
   const passo = (n, txt) => `<li><span class="pi-n">${n}</span><span>${txt}</span></li>`;
   const fim = `<p class="pi-fim">Pronto: o ícone <img src="img/app-icon-180.png" alt="" width="26" height="26"> <b>Coisa de Concurseiro</b> aparece na tela do celular. Abra por ele, em tela cheia, com a mesma conta e o mesmo progresso.</p>`;
   if (navegadorDeApp()) {
-    return `<p>Você abriu o site <b>dentro de outro aplicativo</b> (Instagram, TikTok, WhatsApp…). Por ali não dá para instalar.</p>
-      <ol class="passos-instalar">
-        ${passo(1, `Toque no menu do aplicativo (${ICI.pontos} ou ${ICI.reticencias}, no canto de cima).`)}
-        ${passo(2, `Escolha <b>Abrir no navegador</b> (${ehIOS() ? 'Safari' : 'Chrome'}).`)}
-        ${passo(3, 'No navegador, abra o menu do site e toque de novo em <b>Instalar o app</b>.')}
-      </ol>`;
+    return `<p>Você abriu o site <b>por dentro de outro aplicativo</b> (Instagram, Facebook, TikTok…). Por aqui, pode não dar para instalar.</p>
+      ${abrirForaHTML(`No ${ehIOS() ? 'Safari' : 'Chrome'}, toque de novo em <b>Instalar o app</b>.`)}`;
   }
   if (ehIOS()) {
     const safari = !/CriOS|FxiOS|EdgiOS|OPiOS|GSA\//i.test(UA);
@@ -709,14 +756,15 @@ function contarInstalacaoApp() {
 async function instalarApp() {
   fecharMenuMobile();
   marcarOrigemApp('site');
+  guardarApp('cdc_instalar_tocado'); $$('[data-acao="instalar-app"]').forEach(e => e.classList.remove('brilha', 'pulsa'));   // tocou em um, os dois param de brilhar
   const pedido = window.__pedidoInstalar;
   if (pedido && !navegadorDeApp()) {
     try {
       await pedido.prompt();
       const r = await pedido.userChoice;
       window.__pedidoInstalar = null;
-      if (r && r.outcome === 'accepted') { try { localStorage.setItem('cdc_app_instalado', '1'); } catch (e) { } toast('App instalado! Procure o ícone Coisa de Concurseiro na tela do celular.', 'ok'); }
-      desenharMenu();
+      if (r && r.outcome === 'accepted') { guardarApp('cdc_app_instalado'); toast('App instalado! Procure o ícone Coisa de Concurseiro na tela do celular.', 'ok'); }
+      atualizarInstalar();
       return;
     } catch (e) { window.__pedidoInstalar = null; }
   }
@@ -1279,7 +1327,7 @@ async function render() {
   /* lembra a tela anterior (20/12/2026): a página Novidades mostra "← Voltar" para onde o aluno estava */
   const hAgora = location.hash || '#/questoes';
   if (S.hashAtual && S.hashAtual !== hAgora) S.hashAnterior = S.hashAtual;
-  if (S.hashAtual !== hAgora) { S.faixaIni = Date.now(); atualizarBotaoMenu(true); }   // abriu a página: o brilho da faixa começa de novo
+  if (S.hashAtual !== hAgora) recomecarBrilho();
   S.hashAtual = hAgora;
   const partes = location.hash.replace(/^#\/?/, '').split('/');
   const rota = partes[0] || 'questoes';
@@ -1305,9 +1353,8 @@ function topo() { window.scrollTo({ top: 0, behavior: 'instant' in window ? 'ins
 
 /* ================================================================== QUESTÕES */
 /* faixa de botões no alto de Questões, Ranking e Raio-X (02/01/2027, pedido do José). Botões, ordem, datas e novidades: dados/faixa.js.
-   Novidade (sem "novo: false"): brilho dourado até o primeiro clique, um botão depois do outro, por uns 10 segundos; depois, só a borda dourada.
+   Novidade (sem "novo: false"): brilho dourado até o primeiro clique, um botão de cada vez (passoBrilho); depois, só a borda dourada.
    Os já clicados ficam só neste aparelho (localStorage cdc_faixa_vistos); sem localStorage, valem enquanto a página estiver aberta. */
-const FAIXA_CICLO = 2;   // segundos de cada brilho (o número de repetições está no css, .atalho.brilha)
 const IC_PLAY = '<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M7 4.500v15l13-7.500z"/></svg>';
 function faixaVistos() {
   if (!S.faixaVistos) { try { S.faixaVistos = JSON.parse(localStorage.getItem('cdc_faixa_vistos')) || {}; } catch (e) { S.faixaVistos = {}; } }
@@ -1319,11 +1366,10 @@ function faixaAtual() {
 const faixaSinal = l => l.map(b => b.id + b.nome + b.link).join('|');
 function atalhosSite() {
   const l = faixaAtual(); if (!l.length) return '';
-  const vistos = faixaVistos(), brilham = l.filter(b => b.novo !== false && !vistos[b.id]);
-  const ja = (Date.now() - (S.faixaIni || Date.now())) / 1000;   // a tela foi refeita sem trocar de página: o brilho continua de onde estava
+  const vistos = faixaVistos();
   return `<nav class="atalhos" aria-label="Atalhos do site" data-sinal="${esc(faixaSinal(l))}">${l.map(b => {
-    const fora = /^https:/.test(b.link), i = brilham.indexOf(b);
-    return `<a class="atalho${i >= 0 ? ' brilha' : ''}" href="${esc(b.link)}" data-faixa="${esc(b.id)}"${i >= 0 ? ` style="--atraso:${(i * FAIXA_CICLO / brilham.length - ja).toFixed(2)}s"` : ''}${fora ? ' target="_blank" rel="noopener noreferrer" title="Assistir no YouTube (abre em outra aba)"' : ` data-atalho="${esc(b.link)}"`}><span class="atalho-ic">${fora ? IC_PLAY : IC[b.ic] || IC.aulas}</span><b>${esc(b.nome)}</b></a>`;
+    const fora = /^https:/.test(b.link), nova = b.novo !== false && !vistos[b.id];
+    return `<a class="atalho${nova ? ' brilha' : ''}" href="${esc(b.link)}" data-faixa="${esc(b.id)}"${nova ? ` data-brilho="${esc(b.id)}"` : ''}${fora ? ' target="_blank" rel="noopener noreferrer" title="Assistir no YouTube (abre em outra aba)"' : ` data-atalho="${esc(b.link)}"`}><span class="atalho-ic">${fora ? IC_PLAY : IC[b.ic] || IC.aulas}</span><b>${esc(b.nome)}</b></a>`;
   }).join('')}</nav>`;
 }
 function faixaClicada(e) {
@@ -1356,7 +1402,7 @@ async function telaQuestoes(c, sub) {
       <span class="dica">${totalResp ? `você já resolveu ${num(totalResp)} questões diferentes!` : 'comece por um tópico que caiu na aula de hoje :)'}</span></div>
     ${faixaNovidade()}
     ${atalhosSite()}
-    ${canalZapHTML(true)}
+    ${altoQuestoesHTML()}
     ${S.pratica ? `<div class="cartao cartao-ouro" style="margin-bottom:16px;display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:center">
         <div><b>${esc(S.pratica.titulo)}</b><div class="texto2 pequeno">Questão ${S.pratica.i + 1} de ${S.pratica.ids.length} · ${Object.keys(S.pratica.resp).length} respondidas</div></div>
         <div class="botoes"><button class="btn btn-ouro" data-acao="continuar-pratica">Continuar</button><button class="btn btn-texto" data-acao="descartar-pratica">Descartar</button></div></div>` : ''}
@@ -1808,6 +1854,7 @@ async function imprimirCaderno(cad, formato) {
   el.onclick = async e => {
     const b = e.target.closest('[data-pr]'); if (!b) return;
     if (b.dataset.pr === 'fechar') return fecharImpressao();
+    if (!await avisoPdfNoApp()) return;
     try { await document.fonts.ready; } catch (_) { }
     window.print();
   };
@@ -3069,6 +3116,7 @@ function imprimirCrono(aba) {
 
 const ACOES = {
   'instalar-app': () => instalarApp(),
+  'ja-instalei': () => { guardarApp('cdc_ja_instalei'); atualizarInstalar(); toast('Certo! Se quiser instalar de novo, o passo a passo está em coisadeconcurseiro.github.io/#/instalar', 'ok'); },
   'ir-aula': el => {
     const it = $$('.lista-aulas .aula-item')[+el.dataset.i]; if (!it) return;
     $$('.aula-item.destaque').forEach(x => x.classList.remove('destaque'));
@@ -3153,7 +3201,11 @@ const ACOES = {
     const a = document.createElement('a'); a.href = url; a.download = `cronograma-${aba}.ics`; document.body.appendChild(a); a.click(); a.remove();
     toast('Arquivo da agenda baixado. Abra o arquivo no celular para adicionar os horários ao Google Agenda ou à agenda do iPhone.', 'ok');
   },
-  'crono-imprimir': () => imprimirCrono($('.crono-lista').dataset.aba),
+  'crono-imprimir': async () => {
+    const aba = $('.crono-lista').dataset.aba;
+    if (pdfPodeFalhar() && !await avisoPdfNoApp('abra o Cronograma')) return;
+    imprimirCrono(aba);
+  },
   'aula-ver': el => {
     const id = el.dataset.aid; const item = $(`.aula-item[data-aid="${id}"]`); if (!item) return;
     $$('.aula-player').forEach(p => { if (p !== item.querySelector('.aula-player')) { p.innerHTML = ''; p.hidden = true; } });
@@ -4507,7 +4559,7 @@ async function entrarNoApp() {
   ['r', 'dias'].forEach(k => { S.doc[k] = S.doc[k] || {}; });
   ['pc', 'pe', 'ciclo'].forEach(k => { S.doc[k] = S.doc[k] || {}; MATS.forEach(m => { S.doc[k][m] = S.doc[k][m] || (k === 'ciclo' ? [] : {}); }); });
   S.ultimaGravacao = Date.now();
-  if (abertoComoApp()) { try { localStorage.setItem('cdc_conta_no_app', '1'); } catch (e) { } contarInstalacaoApp(); }
+  if (abertoComoApp()) { try { localStorage.setItem('cdc_conta_no_app', '1'); } catch (e) { } guardarApp('cdc_app_instalado'); contarInstalacaoApp(); }   // no Android, o navegador e o app dividem a memória: o botão "Instalar" some do navegador também
   /* veio da tela de entrada (criou a conta ou entrou): começa no alto da página, e não na altura em que estava o formulário.
      Quem só atualizou a página (F5) não passa por aqui; o link direto de uma aula rola até ela depois, em irParaAula */
   const veioDaEntrada = !$('#tela-login').hidden;
