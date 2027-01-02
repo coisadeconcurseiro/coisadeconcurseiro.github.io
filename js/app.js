@@ -4231,7 +4231,8 @@ const CONF_SIT = {
 function chaveConfHTML() {
   const on = chaveConf();
   return `<div class="conf-chave" id="conf-chave"><button type="button" class="chave" role="switch" aria-checked="${on}" data-acao="conf-chave"><i aria-hidden="true"></i><span>Modo conferência: ${on ? 'ligado' : 'desligado'}</span></button>
-    <p>${on ? 'Nesta conta e neste aparelho, o que some para o aluno continua aparecendo, com a etiqueta <em class="so-voce">só você vê</em>.' : 'Neste aparelho, a sua conta vê o site como um aluno comum.'}</p></div>`;
+    <p>${on ? 'Nesta conta e neste aparelho, o que some para o aluno continua aparecendo, com a etiqueta <em class="so-voce">só você vê</em>.' : 'Neste aparelho, a sua conta vê o site como um aluno comum.'}</p>
+    <button type="button" class="btn btn-ouro btn-peq conf-ver" data-acao="adm-ir" data-alvo="adm-conferir">Ver os exemplos</button></div>`;
 }
 function telaExemplo(sit, tocado, instalado) {
   return comoAluno({ ...sit.s, instalado }, tocado, () => {
