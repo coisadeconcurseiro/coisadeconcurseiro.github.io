@@ -151,7 +151,7 @@ NOMES = {'Direito do Trabalho': 'DTRAB', 'Direito Processual do Trabalho': 'PTRA
 CURTO = {'DTRAB': 'D. Trabalho', 'PTRAB': 'Proc. Trabalho', 'DCIV': 'D. Civil', 'PCIV': 'Proc. Civil', 'DADM': 'D. Administrativo', 'DCONST': 'D. Constitucional', 'ADMPUB': 'Adm. Pública',
          'NLEG': 'Legislação', 'DHUM': 'D. Humanos', 'DPCD': 'Pessoas c/ Deficiência',
          'LPORT': 'Português', 'MATRL': 'Matemática e RL', 'INFO': 'Informática'}
-ORDEM = ['DTRAB', 'PTRAB', 'DCIV', 'PCIV', 'DADM', 'DCONST', 'ADMPUB', 'NLEG', 'DHUM', 'DPCD', 'LPORT', 'MATRL', 'INFO']
+ORDEM = ['DTRAB', 'PTRAB', 'DCIV', 'PCIV', 'DADM', 'DCONST', 'ADMPUB', 'NLEG', 'DHUM', 'DPCD', 'LPORT', 'MATRL', 'INFO', 'DPREV']
 
 def norm_orgao(o):
     o = o.replace('‑', '-')

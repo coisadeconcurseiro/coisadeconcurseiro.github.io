@@ -47,7 +47,7 @@ service cloud.firestore {
     function isAdmin() { return logado() && request.auth.uid == adminUid(); }
     function bloqueado() { return exists(/databases/$(database)/documents/bloqueios/$(request.auth.uid)); }
     function dono(uid) { return logado() && request.auth.uid == uid; }
-    function mats() { return ['DTRAB', 'PTRAB', 'DCIV', 'PCIV', 'DADM', 'DCONST', 'ADMPUB', 'NLEG', 'DHUM', 'DPCD', 'LPORT', 'MATRL', 'INFO']; }
+    function mats() { return ['DTRAB', 'PTRAB', 'DCIV', 'PCIV', 'DADM', 'DCONST', 'ADMPUB', 'NLEG', 'DHUM', 'DPCD', 'LPORT', 'MATRL', 'INFO', 'DPREV']; }
     function matsBase() { return ['DTRAB', 'PTRAB', 'DCIV', 'PCIV', 'DADM', 'DCONST']; }   // obrigatórias
     function caminhoUser(uid) { return /databases/$(database)/documents/users/$(uid); }
     function mapasVazios() { return {'DTRAB': {}, 'PTRAB': {}, 'DCIV': {}, 'PCIV': {}, 'DADM': {}, 'DCONST': {}}; }
@@ -57,6 +57,8 @@ service cloud.firestore {
     function mapasVazios10() { return {'DTRAB': {}, 'PTRAB': {}, 'DCIV': {}, 'PCIV': {}, 'DADM': {}, 'DCONST': {}, 'ADMPUB': {}, 'NLEG': {}, 'DHUM': {}, 'DPCD': {}}; }
     function listasVazias10() { return {'DTRAB': [], 'PTRAB': [], 'DCIV': [], 'PCIV': [], 'DADM': [], 'DCONST': [], 'ADMPUB': [], 'NLEG': [], 'DHUM': [], 'DPCD': []}; }
     function mapasVazios13() { return {'DTRAB': {}, 'PTRAB': {}, 'DCIV': {}, 'PCIV': {}, 'DADM': {}, 'DCONST': {}, 'ADMPUB': {}, 'NLEG': {}, 'DHUM': {}, 'DPCD': {}, 'LPORT': {}, 'MATRL': {}, 'INFO': {}}; }
+    function mapasVazios14() { return {'DTRAB': {}, 'PTRAB': {}, 'DCIV': {}, 'PCIV': {}, 'DADM': {}, 'DCONST': {}, 'ADMPUB': {}, 'NLEG': {}, 'DHUM': {}, 'DPCD': {}, 'LPORT': {}, 'MATRL': {}, 'INFO': {}, 'DPREV': {}}; }
+    function listasVazias14() { return {'DTRAB': [], 'PTRAB': [], 'DCIV': [], 'PCIV': [], 'DADM': [], 'DCONST': [], 'ADMPUB': [], 'NLEG': [], 'DHUM': [], 'DPCD': [], 'LPORT': [], 'MATRL': [], 'INFO': [], 'DPREV': []}; }
     function listasVazias13() { return {'DTRAB': [], 'PTRAB': [], 'DCIV': [], 'PCIV': [], 'DADM': [], 'DCONST': [], 'ADMPUB': [], 'NLEG': [], 'DHUM': [], 'DPCD': [], 'LPORT': [], 'MATRL': [], 'INFO': []}; }
     function camposUser() { return ['username', 'criadoEm', 'r', 'dias', 'pc', 'pe', 'ciclo', 'em', 'zeradoEm']; }
 
@@ -81,8 +83,8 @@ service cloud.firestore {
         && d.criadoEm == request.time
         && d.em == request.time
         && d.r == {} && d.dias == {}
-        && ((d.pc == mapasVazios13() && d.pe == mapasVazios13()) || (d.pc == mapasVazios10() && d.pe == mapasVazios10()) || (d.pc == mapasVazios7() && d.pe == mapasVazios7()) || (d.pc == mapasVazios() && d.pe == mapasVazios()))
-        && (d.ciclo == listasVazias13() || d.ciclo == listasVazias10() || d.ciclo == listasVazias7() || d.ciclo == listasVazias())
+        && ((d.pc == mapasVazios14() && d.pe == mapasVazios14()) || (d.pc == mapasVazios13() && d.pe == mapasVazios13()) || (d.pc == mapasVazios10() && d.pe == mapasVazios10()) || (d.pc == mapasVazios7() && d.pe == mapasVazios7()) || (d.pc == mapasVazios() && d.pe == mapasVazios()))
+        && (d.ciclo == listasVazias14() || d.ciclo == listasVazias13() || d.ciclo == listasVazias10() || d.ciclo == listasVazias7() || d.ciclo == listasVazias())
         && d.zeradoEm == null
         && !bloqueado()
         && getAfter(/databases/$(database)/documents/usernames/$(d.username.lower())).data.uid == request.auth.uid;
@@ -128,7 +130,8 @@ service cloud.firestore {
         && (!('DPCD' in mud) || materiaOk(a, d, 'DPCD'))
         && (!('LPORT' in mud) || materiaOk(a, d, 'LPORT'))
         && (!('MATRL' in mud) || materiaOk(a, d, 'MATRL'))
-        && (!('INFO' in mud) || materiaOk(a, d, 'INFO'));
+        && (!('INFO' in mud) || materiaOk(a, d, 'INFO'))
+        && (!('DPREV' in mud) || materiaOk(a, d, 'DPREV'));
     }
 
     match /users/{uid} {
@@ -197,13 +200,13 @@ service cloud.firestore {
         && contaOk(d, u, 'DTRAB') && contaOk(d, u, 'PTRAB') && contaOk(d, u, 'DCIV')
         && contaOk(d, u, 'PCIV') && contaOk(d, u, 'DADM') && contaOk(d, u, 'DCONST')
         && contaOk(d, u, 'ADMPUB') && contaOk(d, u, 'NLEG') && contaOk(d, u, 'DHUM') && contaOk(d, u, 'DPCD')
-        && contaOk(d, u, 'LPORT') && contaOk(d, u, 'MATRL') && contaOk(d, u, 'INFO')
+        && contaOk(d, u, 'LPORT') && contaOk(d, u, 'MATRL') && contaOk(d, u, 'INFO') && contaOk(d, u, 'DPREV')
         && d.total == d.pts.DTRAB + d.pts.PTRAB + d.pts.DCIV + d.pts.PCIV + d.pts.DADM + d.pts.DCONST + d.pts.get('ADMPUB', 0)
                       + d.pts.get('NLEG', 0) + d.pts.get('DHUM', 0) + d.pts.get('DPCD', 0)
-                      + d.pts.get('LPORT', 0) + d.pts.get('MATRL', 0) + d.pts.get('INFO', 0)
+                      + d.pts.get('LPORT', 0) + d.pts.get('MATRL', 0) + d.pts.get('INFO', 0) + d.pts.get('DPREV', 0)
         && d.totalResp == d.resp.DTRAB + d.resp.PTRAB + d.resp.DCIV + d.resp.PCIV + d.resp.DADM + d.resp.DCONST + d.resp.get('ADMPUB', 0)
                       + d.resp.get('NLEG', 0) + d.resp.get('DHUM', 0) + d.resp.get('DPCD', 0)
-                      + d.resp.get('LPORT', 0) + d.resp.get('MATRL', 0) + d.resp.get('INFO', 0);
+                      + d.resp.get('LPORT', 0) + d.resp.get('MATRL', 0) + d.resp.get('INFO', 0) + d.resp.get('DPREV', 0);
     }
     match /ranking/{uid} {
       allow read: if logado();

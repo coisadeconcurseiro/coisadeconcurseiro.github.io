@@ -1,7 +1,7 @@
 /* =====================================================================
    Coisa de Concurseiro · Questões — aplicativo
    ===================================================================== */
-import { criarBackendLocal } from './backend-local.js?v=20261227a';
+import { criarBackendLocal } from './backend-local.js?v=20270102a';
 
 const B = window.BANCO;
 const SITE = window.SITE;
@@ -4452,7 +4452,7 @@ async function iniciar() {
   const cfg = window.FIREBASE_CONFIG || {};
   if (cfg.apiKey && cfg.projectId) {
     try {
-      const { criarBackendFirebase } = await import('./backend-firebase.js?v=20261227a');
+      const { criarBackendFirebase } = await import('./backend-firebase.js?v=20270102a');
       S.backend = criarBackendFirebase(cfg);
     } catch (e) {
       console.error('Falha ao iniciar o Firebase', e);

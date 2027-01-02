@@ -19,6 +19,7 @@ Todo o progresso dos usuários fica preso ao **código fixo** de cada questão, 
 | Língua Portuguesa (inéditas, padrão FCC) | LPORT | LPORT-001 a LPORT-100 |
 | Matemática e Raciocínio Lógico (inéditas, padrão FCC) | MATRL | MATRL-001 a MATRL-060 |
 | Noções de Informática (inéditas, padrão FCC) | INFO | INFO-001 a INFO-060 |
+| Direito Previdenciário (02/01/2027, questões reais FCC) | DPREV | DPREV-001 a DPREV-008 |
 
 **Regra de ouro:** um código, depois de publicado, **nunca muda de questão e nunca é reaproveitado**. Questões novas recebem sempre o próximo número livre da matéria. Por exemplo, a próxima questão de Direito Civil será a `DCIV-121`, mesmo que no caderno em PDF ela apareça no meio do tópico 3.
 
