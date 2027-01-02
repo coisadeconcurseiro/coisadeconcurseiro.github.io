@@ -17,6 +17,15 @@ window.NOVIDADES = [
     b: ["Ver os resumos", "#/apostilas/resumos"]
   },
   {
+    id: "2027-01-02-1322", data: "2027-01-02", hora: "13h22",
+    t: "Revisões em 1 vídeo e um nome novo: Cursos por matéria",
+    p: [
+      "Quatro vídeos longos e gratuitos para revisar antes da prova: Regimento Interno do TRT 8, Regimento Interno do TRT 4 com Código de Conduta, Estudo de Caso com 7 casos resolvidos e Redação com 5 redações resolvidas.",
+      "Eles estão nos botões do alto de Questões, Ranking e Raio-X e, com as capas, na Reta Final e em Cursos por matéria. Toque para assistir no YouTube.",
+      "Videoaulas agora se chama Cursos por matéria. As aulas e as suas marcações continuam iguais."
+    ]
+  },
+  {
     id: "2027-01-02-1111", data: "2027-01-02", hora: "11h11",
     t: "Mais questões com a aula do assunto e mais aulas com \"Treinar\"",
     p: [

@@ -93,7 +93,19 @@ Hoje, uma questão aparece em dois cadernos: **DCIV-016** (Direito Civil) e **DA
 - As questões de Direito do Trabalho, Processo do Trabalho e Direito Constitucional não usam mais a aula do tópico. Cada questão tem a sua aula (ou duas) em `AULAS_Q`, no fim de `dados/aulas.js`, pelo código da aula (ex.: `'DTRAB-001': ['DTRAB-A002']`). A aula pode ser de outra dessas três matérias (ex.: `'DCONST-026': ['DTRAB-A004']`); o site mostra o nome da matéria.
 - Questão nova de uma dessas três matérias: acrescente a linha dela em `AULAS_Q` e troque o `?v=` de `dados/aulas.js` no `index.html`. Sem a linha, a questão aparece sem botão de aula.
 - Desde 01/01/2027, Direito Administrativo (DADM) segue a mesma regra, com as 96 aulas do curso novo. Em 02/01/2027, a DADM-122 também ganhou aula.
-- Desde 01/01/2027, Administração Pública (ADMPUB, 51 aulas) e Direito Previdenciário (DPREV, 49 aulas) também aparecem em Videoaulas, com o curso novo. Desde 02/01/2027, as questões de Previdenciário também têm linha em `AULAS_Q` (só a DPREV-012 fica sem aula). Desde 02/01/2027, Língua Portuguesa (LPORT, 69 aulas) também aparece, e as 143 questões (LPORT-001 a 143) estão ligadas em `AULAS_Q`. Questão nova de Português: acrescentar a linha dela.
+- Desde 01/01/2027, Administração Pública (ADMPUB, 51 aulas) e Direito Previdenciário (DPREV, 49 aulas) também aparecem em Cursos por matéria (antes, Videoaulas), com o curso novo. Desde 02/01/2027, as questões de Previdenciário também têm linha em `AULAS_Q` (só a DPREV-012 fica sem aula). Desde 02/01/2027, Língua Portuguesa (LPORT, 69 aulas) também aparece, e as 143 questões (LPORT-001 a 143) estão ligadas em `AULAS_Q`. Questão nova de Português: acrescentar a linha dela.
 - Desde 29/12/2026, Direitos Humanos (DHUM) e Pessoa com Deficiência (DPCD) seguem a mesma regra. Em Administração Pública (ADMPUB) e Noções de Legislação (NLEG), a questão com linha em `AULAS_Q` usa essa aula; sem linha, vale a do tópico, se houver (NLEG-021 a 040, Código de Ética do TRT-8; NLEG-041 a 145, Regimento Interno do TRT-8).
-- Desde 02/01/2027, `AULAS_Q` tem 1.909 questões. Em Noções de Informática (INFO), 67 questões têm linha e abrem a aula do curso novo; as outras ficam sem aula, e a matéria só entra em Videoaulas quando o curso estiver completo. O botão "Treinar" conta também as questões de outra matéria ligadas à aula, nos cursos e em Videoaulas.
+- Desde 02/01/2027, `AULAS_Q` tem 1.909 questões. Em Noções de Informática (INFO), 67 questões têm linha e abrem a aula do curso novo; as outras ficam sem aula, e a matéria só entra em Cursos por matéria quando o curso estiver completo. O botão "Treinar" conta também as questões de outra matéria ligadas à aula, nos cursos e em Cursos por matéria.
 - As outras matérias continuam por tópico (`AULAS`).
+
+## Faixa de botões (Questões, Ranking e Raio-X)
+
+- Lista única em `dados/faixa.js`: nome, link, ordem, data para sair, troca com data e marcação de novidade. Mudou ali, muda nas três páginas. Trocar o `?v=` de `dados/faixa.js` no `index.html`.
+- **Regra do José (02/01/2027): todo botão novo que entrar na faixa já entra marcado como novidade, brilhando até o primeiro clique, a não ser que ele diga o contrário.** É automático: botão sem o campo `novo` brilha; só não brilha com `novo: false`.
+- O `id` de um botão nunca muda nem se repete: é por ele que o aparelho lembra quem já clicou. Botão novo, `id` novo.
+- Datas valem a partir da 0h de Brasília. Já programado: em 18/01/2027 sai o vídeo do Regimento do TRT 8 e a Reta Final passa a ser só a do TRT 4; em 01/02/2027 saem os outros 3 vídeos e a Reta Final. As capas do quadro "Revisões em 1 vídeo" (`dados/videos.js`) saem nos mesmos dias; em 01/02/2027 o quadro some inteiro.
+- Nenhum link de apostila, resumo ou material à venda na faixa.
+
+## Nome da página
+
+- A página `#/aulas` se chama "Cursos por matéria" desde 02/01/2027 (antes, "Videoaulas"). O endereço não muda. As novidades antigas ficam com o nome antigo.
