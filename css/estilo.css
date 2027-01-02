@@ -1201,3 +1201,40 @@ section:has(#sim-reais:checked) .cartao-sim .comp-gerais { opacity: .4; }
   .revisao { flex: 0 0 172px; scroll-snap-align: start; }
   .revisao b { font-size: .84rem; }
 }
+
+/* Botão "Menu" do celular e do tablet (02/01/2027): com nome e borda dourada; brilha como a faixa até a pessoa abrir o menu pela 1ª vez no aparelho.
+   Se faltar espaço, quem diminui é o "estudando agora", nunca o botão. */
+.btn-menu { flex: none; position: relative; display: inline-flex; align-items: center; gap: 7px; min-height: 42px; padding: 0 12px 0 10px; border: 1.5px solid rgba(219, 176, 64, .75); border-radius: 12px; background: rgba(219, 176, 64, .14); color: #F4F1E9; font: 800 1rem Nunito, system-ui, sans-serif; cursor: pointer; }
+.btn-menu:hover { background: rgba(219, 176, 64, .26); }
+.btn-menu.brilha { border-color: #DBB040; animation: brilho-faixa 2s ease-in-out 5; }
+.btn-menu .selo-menu { position: absolute; top: -8px; right: -5px; margin: 0; min-width: 22px; height: 22px; padding: 0 5px; font-style: normal; box-shadow: 0 0 0 2px var(--fundo-menu); }
+.btn-menu .selo-menu[hidden] { display: none; }
+@media (prefers-reduced-motion: reduce) { .btn-menu.brilha { animation: none; } }
+
+/* Janelinhas do painel do administrador usadas como menu (02/01/2027) */
+.adm-jan { display: grid; grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); gap: 12px; }
+.adm-jan .stat { min-width: 0; font: inherit; color: inherit; text-align: left; overflow-wrap: break-word; }
+.adm-jan button.stat { cursor: pointer; transition: border-color .15s, background .15s; }
+.adm-jan button.stat:hover, .adm-jan button.stat:focus-visible { border-color: var(--ouro); background: color-mix(in srgb, var(--ouro) 13%, var(--cartao)); }
+.adm-jan button.stat:focus-visible, .adm-topo:focus-visible { outline: 3px solid var(--ouro); outline-offset: 2px; }
+.adm-jan button.stat.pede, .adm-jan button.stat.pede:hover { background: #DBB040; border-color: #DBB040; }
+.adm-jan button.stat.pede:hover, .adm-jan button.stat.pede:focus-visible { background: #E9CD82; }
+.adm-jan .stat.pede .rot, .adm-jan .stat.pede .val, .adm-jan .stat.pede .texto2 { color: #0E2449; }
+[data-quadro] { scroll-margin-top: 14px; outline: none; }
+.adm-topo { float: right; margin: 0 0 6px 12px; }
+.adm-topo.fim { float: none; display: block; margin: 14px 0 0 auto; }
+@media (max-width: 900px) { [data-quadro] { scroll-margin-top: calc(72px + env(safe-area-inset-top)); } }
+@media (max-width: 600px) {
+  .adm-jan { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .adm-jan .stat { padding: 12px; }
+  .adm-jan .stat .rot { font-size: .72rem; letter-spacing: .02em; }
+}
+@media (max-width: 460px) { .topo-mobile .online-agora { white-space: normal; line-height: 1.15; border-radius: 12px; font-size: .73rem; padding: 4px 8px; gap: 4px; max-width: 114px; } .topo-mobile .online-agora i { flex: none; } }
+@media (max-width: 384px) { .topo-mobile .online-agora { display: block; max-width: 82px; padding: 3px 8px; text-align: center; font-size: .72rem; line-height: 1.12; } .topo-mobile .online-agora i { display: inline-block; width: 8px; height: 8px; margin-right: 4px; } }
+@media (max-width: 345px) { .topo-mobile .marca-mini img { display: none; } }
+.adm-jan .stat { display: flex; flex-direction: column; justify-content: flex-start; align-items: flex-start; }
+section[data-quadro] { position: relative; }
+@media (max-width: 600px) {   /* no celular, "Voltar ao topo" fica no canto do título, sem apertar o resto do quadro */
+  .adm-topo:not(.fim) { float: none; position: absolute; top: 14px; right: 14px; margin: 0; padding-inline: 10px; font-size: .8rem; }
+  section[data-quadro] > h2, section[data-quadro] > .q-barra > h2 { box-sizing: border-box; width: 100%; padding-right: 128px; font-size: 1.12rem; min-height: 38px; }
+}

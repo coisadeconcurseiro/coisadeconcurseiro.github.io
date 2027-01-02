@@ -29,7 +29,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Fredoka:wght@400;500;600;700&family=Nunito:ital,wght@0,400;0,600;0,700;0,800;1,400&family=Playfair+Display:wght@700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/estilo.css?v=20270102a">
+<link rel="stylesheet" href="css/estilo.css?v=20270102b">
 <link rel="stylesheet" href="css/impressao.css?v=20261220a">
 <script>
   try { var t = localStorage.getItem('cdc_tema'); if (t) document.documentElement.setAttribute('data-tema', t); } catch (e) {}
@@ -51,8 +51,8 @@
   <!-- APLICATIVO -->
   <div id="layout" class="layout" hidden>
     <header class="topo-mobile">
-      <button class="btn-icone" id="abrir-menu" aria-label="Abrir menu">
-        <svg viewBox="0 0 24 24" width="26" height="26"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
+      <button type="button" class="btn-menu" id="abrir-menu" aria-label="Abrir o menu">
+        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg><span>Menu</span><em id="menu-selo" class="selo-menu" hidden></em>
       </button>
       <a href="#/questoes" class="marca-mini"><img src="img/favicon-64.png" alt="" width="34" height="34"><span>Coisa de <b>Concurseiro</b></span></a>
       <span></span>
@@ -81,6 +81,6 @@
   <script src="dados/intensivos.js?v=20270102a"></script>
   <script src="dados/correcao.js?v=20261221c"></script>
   <script src="dados/duvidas.js?v=20261227a"></script>
-  <script type="module" src="js/app.js?v=20270102e"></script>
+  <script type="module" src="js/app.js?v=20270102f"></script>
 </body>
 </html>

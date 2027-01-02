@@ -622,6 +622,22 @@ function desenharMenu() {
       <a class="btn-canal" href="${SITE.canal}" target="_blank" rel="noopener">${IC.yt} Assista às aulas no canal</a>
       <span>${esc(SITE.projeto)}</span>
     </div>`;
+  atualizarBotaoMenu();
+}
+/* botão "Menu" do celular e do tablet (02/01/2027, pedido do José): número de respostas novas, para aparecer com o menu fechado,
+   e o brilho da faixa até a pessoa abrir o menu pela 1ª vez neste aparelho (localStorage cdc_menu_aberto) */
+function menuJaAberto() { if (S.menuAberto) return true; try { return localStorage.getItem('cdc_menu_aberto') === '1'; } catch (e) { return false; } }
+function atualizarBotaoMenu(recomecar = false) {
+  const b = $('#abrir-menu'), s = $('#menu-selo'); if (!b || !s) return;
+  const n = S.respostasNovas || 0;
+  s.hidden = !n; s.textContent = n || '';
+  b.setAttribute('aria-label', 'Abrir o menu' + (n ? ` (${n} resposta${n === 1 ? ' nova' : 's novas'} em Fale comigo)` : ''));
+  if (recomecar) { b.classList.remove('brilha'); void b.offsetWidth; }   // trocou de página: o brilho começa de novo, como na faixa
+  b.classList.toggle('brilha', !menuJaAberto());
+}
+function abrirMenuMobile() {
+  S.menuAberto = true; try { localStorage.setItem('cdc_menu_aberto', '1'); } catch (e) { }
+  $('#menu').classList.add('aberto'); $('#veu').classList.add('aberto'); atualizarBotaoMenu();
 }
 function fecharMenuMobile() { $('#menu').classList.remove('aberto'); $('#veu').classList.remove('aberto'); }
 
@@ -1161,7 +1177,7 @@ async function carregarVisitasApost() {
   const cx = $('#adm-visitas'); if (!cx) return;
   const tit = '<h2 style="margin:0 0 4px">🛒 Página das apostilas</h2>'; let dias;
   try { dias = await S.backend.admApost(APOST_CONTA_DESDE, diaBrasilia()); }
-  catch (e) { console.warn('contagem', e); cx.innerHTML = tit + '<p class="texto2 pequeno" style="margin:0">Não foi possível ler a contagem. Confira se as regras novas do Firebase (contagem) foram publicadas.</p>'; return; }
+  catch (e) { console.warn('contagem', e); cx.innerHTML = tit + '<p class="texto2 pequeno" style="margin:0">Não foi possível ler a contagem. Confira se as regras novas do Firebase (contagem) foram publicadas.</p>'; visitasProntas(cx, null); return; }
   const hoje = diaBrasilia(), de7 = diaBrasilia(6);
   const col = [d => d === hoje, d => d >= de7, () => true].map(f => { const t = {}; for (const [d, v] of Object.entries(dias)) if (f(d)) for (const [k, n] of Object.entries(v)) t[k] = (t[k] || 0) + n; return t; });
   const soma = re => col.map(t => Object.entries(t).reduce((s, [k, n]) => s + (re.test(k) ? n : 0), 0));
@@ -1181,6 +1197,15 @@ async function carregarVisitasApost() {
       ${[['Técnico', APOST_PACOTES], ['Analista', APOST_PACOTES_A], ['Resumos TRT 8 e TRT 4', APOST_RESUMOS]].map(([r, l]) => linha(r + ': cliques por pacote', ['', '', ''], 'divide') + l.map(p => linha(p.trt ? `TRT ${p.trt} · ${p.k === 'a' ? 'Analista' : 'Técnico'}` : p.t, soma(new RegExp('^c_' + p.id + '$')), 'sub')).join('')).join('')}
     </tbody></table>
     <p class="texto2 pequeno" style="margin:10px 0 0">Aparelhos diferentes desde o início: <b>${num(col[2].n || 0)}</b>. Quem voltou em outro dia conta de novo na tabela, mas não aqui. Clicar em Comprar não é o mesmo que comprar: as vendas ficam na Kiwify. Quem clicou em dois pacotes aparece nos dois.</p>`;
+  visitasProntas(cx, vis);
+}
+/* o quadro das visitas carrega depois dos outros: põe o número na janelinha e, se o José acabou de clicar numa janelinha, acerta a posição */
+function visitasProntas(cx, vis) {
+  const v = $('#jan-visitas .val'), h = $('#jan-visitas .texto2');
+  if (v) v.textContent = vis ? num(vis[2]) : '—';
+  if (h && vis) h.textContent = `visitas · ${num(vis[0])} hoje`;
+  botoesTopoAdm(cx);
+  if (S.adm?.irAlvo && Date.now() - S.adm.irEm < 3000) irQuadroAdm(S.adm.irAlvo);
 }
 /* ------------------------------------------------------------------ recado dentro da conta (27/12/2026)
    Texto, id e prazo em dados/recados.js. Só para quem está na lista de avisos e pediu antes de "pedidosAte".
@@ -1224,7 +1249,7 @@ function pedidoAvisoHTML(x, nome) {
 }
 function cartaoAmostras(n) {
   setTimeout(carregarVisitasApost, 0);
-  const tit = '<h2 style="margin:0 0 4px">⬇ Amostra grátis das apostilas</h2>'; const cx = x => `<section class="cartao" style="margin-top:16px" id="adm-visitas"><p class="texto2 pequeno" style="margin:0">Carregando as visitas da página das apostilas…</p></section><section class="cartao" style="margin-top:16px" id="adm-amostra">${tit}${x}</section>`;
+  const tit = '<h2 style="margin:0 0 4px">⬇ Amostra grátis das apostilas</h2>'; const cx = x => `<section class="cartao" style="margin-top:16px" id="adm-visitas" data-quadro><p class="texto2 pequeno" style="margin:0">Carregando as visitas da página das apostilas…</p></section><section class="cartao" style="margin-top:16px" id="adm-amostra" data-quadro>${tit}${x}</section>`;
   if (!amostrasProntas()) return cx('<p class="texto2 pequeno" style="margin:0">Em preparação. A contagem começa quando os arquivos da amostra entrarem no site.</p>');
   if (n == null) return cx('<p class="texto2 pequeno" style="margin:0">Não foi possível ler a contagem. Confira se as regras novas do Firebase (contagem) foram publicadas.</p>');
   const linha = (r, k) => `<tr><td>${r}</td><td style="text-align:right;font-weight:800">${num(n[k + '_pdf'] || 0)}</td></tr>`;
@@ -1233,10 +1258,10 @@ function cartaoAmostras(n) {
 }
 function cartaoAvisosApost(l, nomes = {}) {
   const tit = '<h2 style="margin:0 0 4px">🔔 Avisos das apostilas';
-  if (l == null) return `<section class="cartao" style="margin-top:16px" id="adm-apost">${tit}</h2><p class="texto2 pequeno" style="margin:0">Não foi possível ler a contagem. Confira se as regras novas do Firebase (avisoapostilas) foram publicadas.</p></section>`;
+  if (l == null) return `<section class="cartao" style="margin-top:16px" id="adm-apost" data-quadro>${tit}</h2><p class="texto2 pequeno" style="margin:0">Não foi possível ler a contagem. Confira se as regras novas do Firebase (avisoapostilas) foram publicadas.</p></section>`;
   const n = k => l.filter(x => x.cargo === k).length;
   const linha = (r, v) => `<tr><td>${r}</td><td style="text-align:right;font-weight:800;font-size:1.2rem">${num(v)}</td></tr>`;
-  return `<section class="cartao" style="margin-top:16px" id="adm-apost">${tit} <span class="pilula">${num(l.length)} pessoa${l.length === 1 ? '' : 's'}</span></h2>
+  return `<section class="cartao" style="margin-top:16px" id="adm-apost" data-quadro>${tit} <span class="pilula">${num(l.length)} pessoa${l.length === 1 ? '' : 's'}</span></h2>
     <p class="texto2 pequeno" style="margin:0 0 10px">Quem pediu para ser avisado e aceitou receber e-mail. Quem cancela sai desta lista.</p>
     <table class="tabela" style="width:100%"><tbody>${linha('Só Analista', n('a'))}${linha('Só Técnico', n('t'))}${linha('Os dois cargos', n('at'))}</tbody></table>
     ${l.length ? `<h3 class="pa-tit">Quem pediu</h3><ul class="pedidos-aviso">${[...l].sort((a, b) => (b.em || 0) - (a.em || 0)).map(x => pedidoAvisoHTML(x, nomes[x.uid] || x.u || '(sem nome)')).join('')}</ul>` : ''}</section>`;
@@ -1254,7 +1279,7 @@ async function render() {
   /* lembra a tela anterior (20/12/2026): a página Novidades mostra "← Voltar" para onde o aluno estava */
   const hAgora = location.hash || '#/questoes';
   if (S.hashAtual && S.hashAtual !== hAgora) S.hashAnterior = S.hashAtual;
-  if (S.hashAtual !== hAgora) S.faixaIni = Date.now();   // abriu a página: o brilho da faixa começa de novo
+  if (S.hashAtual !== hAgora) { S.faixaIni = Date.now(); atualizarBotaoMenu(true); }   // abriu a página: o brilho da faixa começa de novo
   S.hashAtual = hAgora;
   const partes = location.hash.replace(/^#\/?/, '').split('/');
   const rota = partes[0] || 'questoes';
@@ -2198,6 +2223,7 @@ function telaTutorial(c) {
     <section class="cartao tutorial-cartao"><div class="tutorial-video">${playerTutorial()}</div></section>
     <section class="cartao"><h3 style="margin-top:0">Por onde começar</h3>
       <ul class="tutorial-passos">
+        <li><b>No celular:</b> toque em Menu, no alto da tela, para ver todas as páginas.</li>
         <li><b>Questões:</b> escolha a matéria e o assunto e resolva com o comentário de cada alternativa.</li>
         <li><b>Reta Final:</b> vídeos curtos por tema e a discursiva do seu cargo, para cada prova (hoje, TRT-8 e TRT-4), cada uma com a sua cor.</li>
         <li><b>Cursos por matéria:</b> as matérias completas, com todas as aulas do canal na sequência.</li>
@@ -3421,6 +3447,12 @@ document.addEventListener('click', e => {
 });
 /* faixa de botões: lembra de onde o aluno veio, para mostrar "Voltar para Questões" (ou Ranking, ou Raio-X) */
 document.addEventListener('click', e => { const a = e.target.closest('[data-atalho]'); if (a) { S.deAtalho = a.dataset.atalho; S.atalhoDe = '#/' + itemMenuAtual(); } else if (e.target.closest('#menu a')) S.deAtalho = null; }, true);
+/* menu do celular: tocar na página em que a pessoa já está fecha o menu e volta ao alto (o endereço não muda, e a tela não é refeita) */
+document.addEventListener('click', e => {
+  const a = e.target.closest('#menu a[href^="#/"]');
+  if (!a || !$('#menu').classList.contains('aberto') || a.getAttribute('href') !== (location.hash || '#/questoes')) return;
+  e.preventDefault(); fecharMenuMobile(); topo();
+});
 document.addEventListener('change', aoMudarFiltro);
 document.addEventListener('change', e => {
   const f = e.target.closest('.crono-form'); if (!f) return;
@@ -3608,7 +3640,8 @@ async function atualizarSelos() {
   try {
     const minhas = await S.backend.minhasMensagens();
     S.minhasMsgs = minhas;
-    S.respostasNovas = minhas.filter(m => m.resposta && !m.vista).length;
+    S.respostasNovas = minhas.filter(respostaNova).length;
+    if (S.respostasNovas) mostrarMinhasMsgs(minhas);   // Fale comigo já estava aberto: a resposta nova aparece sem recarregar a página
     await carregarAvisos();
     if (ehAdmin()) S.naoLidas = await S.backend.admContarNaoLidas();
     desenharMenu();
@@ -3647,17 +3680,67 @@ async function enviarMensagem({ tipo, texto, qid }) {
   await S.backend.enviarMensagem({ u: S.doc.username, tipo, texto, qid: qid || null });
   S.ultimaMsg = Date.now();
 }
+/* Resposta vista (02/01/2027, pedido do José): a resposta nova aparece no alto de Fale comigo, antes do formulário, e "vista" só é marcada
+   quando ela aparece mesmo na tela (aba na frente, sem janela nem menu por cima). Fica no alto até a pessoa sair da página;
+   na próxima vez, está na lista de baixo. Resposta editada volta a ser nova: a chave leva a hora da resposta. */
+const chaveResp = m => m.id + ':' + (m.respondidaEm || 0);
+const respostaNova = m => !!m.resposta && !m.vista && !S.respVistas?.has(chaveResp(m));
+function respostasTopoHTML(l) {
+  return `<section class="cartao cartao-ouro" style="margin-bottom:16px"><h2>${l.length === 1 ? 'Você tem uma resposta nova' : `Você tem ${l.length} respostas novas`}</h2>
+      <div class="lista-msg">${l.map(m => `
+        <article class="msg msg-nova">
+          <div class="msg-topo">${pilulaTipo(m.tipo)}<span class="pilula p-fcc">NOVA RESPOSTA</span></div>
+          <div class="msg-resposta" data-resp-nova="${esc(chaveResp(m))}"><div class="pequeno" style="font-weight:800;color:var(--ouro)">Resposta do administrador · ${fmtData(m.respondidaEm, true)}</div><p class="msg-texto">${esc(m.resposta)}</p></div>
+          <div class="pequeno texto2" style="margin-top:12px">Sua mensagem · ${fmtData(m.criadoEm, true)}</div>
+          ${m.qid ? `<div class="pequeno texto2">Questão: ${rotuloQuestao(m.qid)}</div>` : ''}
+          <p class="msg-texto texto2">${esc(m.texto)}</p>
+        </article>`).join('')}</div></section>`;
+}
+function minhasMsgsHTML(minhas) {
+  return `<h2>Minhas mensagens</h2>
+      ${minhas.length ? `<div class="lista-msg">${minhas.map(m => `
+        <article class="msg">
+          <div class="msg-topo">${pilulaTipo(m.tipo)}<span class="apagado pequeno">${fmtData(m.criadoEm, true)}</span>
+            ${m.resposta ? '<span class="pilula p-certa">Respondida</span>' : '<span class="pilula p-neutra">Aguardando resposta</span>'}</div>
+          ${m.qid ? `<div class="pequeno texto2">Questão: ${rotuloQuestao(m.qid)}</div>` : ''}
+          <p class="msg-texto">${esc(m.texto)}</p>
+          ${m.resposta ? `<div class="msg-resposta"><div class="pequeno" style="font-weight:800;color:var(--ouro)">Resposta do administrador · ${fmtData(m.respondidaEm, true)}</div><p class="msg-texto">${esc(m.resposta)}</p></div>` : ''}
+        </article>`).join('')}</div>` : '<div class="vazio">Você ainda não mandou nenhuma mensagem.</div>'}`;
+}
+function mostrarMinhasMsgs(minhas) {
+  const cx = $('#minhas-msgs'), alto = $('#resp-novas'); if (!cx || !alto || !location.hash.startsWith('#/contato')) return;
+  S.minhasMsgs = [...minhas].sort((a, b) => (b.criadoEm || 0) - (a.criadoEm || 0));
+  const noTopo = S.respTopo = S.respTopo || new Set();
+  S.minhasMsgs.filter(respostaNova).forEach(m => noTopo.add(chaveResp(m)));
+  const l = S.minhasMsgs.filter(m => noTopo.has(chaveResp(m))), resto = S.minhasMsgs.filter(m => !noTopo.has(chaveResp(m)));
+  alto.innerHTML = l.length ? respostasTopoHTML(l) : '';
+  cx.hidden = !!l.length && !resto.length; cx.innerHTML = minhasMsgsHTML(resto);
+  verRespostasNovas();
+}
+/* marca como vista cada resposta nova que está mesmo aparecendo na tela */
+function verRespostasNovas() {
+  const caixas = $$('[data-resp-nova]'); if (!caixas.length || !S.user || document.visibilityState !== 'visible') return;
+  clearTimeout(S.timerResp);
+  if ($('.modal-fundo') || $('#menu').classList.contains('aberto')) { S.timerResp = setTimeout(verRespostasNovas, 700); return; }   // algo por cima: espera
+  const barra = $('.topo-mobile').getBoundingClientRect().bottom, alto = innerHeight - Math.max(0, barra);
+  const vistas = caixas.filter(e => { const r = e.getBoundingClientRect(), v = Math.min(r.bottom, innerHeight) - Math.max(r.top, barra, 0); return r.height > 0 && v >= Math.min(r.height * .6, alto * .3); }).map(e => e.dataset.respNova);
+  const novas = S.minhasMsgs.filter(m => respostaNova(m) && vistas.includes(chaveResp(m))); if (!novas.length) return;
+  S.respVistas = S.respVistas || new Set(); novas.forEach(m => S.respVistas.add(chaveResp(m)));
+  Promise.all(novas.map(m => S.backend.marcarVista(m.id).catch(e => { console.warn('vista', e); S.respVistas?.delete(chaveResp(m)); }))).then(() => { if (!S.user) return; S.respostasNovas = S.minhasMsgs.filter(respostaNova).length; desenharMenu(); });
+}
+['scroll', 'resize'].forEach(ev => window.addEventListener(ev, verRespostasNovas, { passive: true }));
+document.addEventListener('visibilitychange', verRespostasNovas);
 async function telaContato(c) {
   c.innerHTML = '<div class="vazio">Carregando…</div>';
   let minhas = [];
   try { minhas = await S.backend.minhasMensagens(); } catch (e) { console.warn(e); }
-  minhas.sort((a, b) => (b.criadoEm || 0) - (a.criadoEm || 0));
-  S.minhasMsgs = minhas;
+  if (!location.hash.startsWith('#/contato')) return;   // saiu antes de carregar: não desenha por cima da outra página nem marca como vista
   const tipoPre = S.contatoTipo || 'sugestao';
   c.innerHTML = `${faixaDemo()}
     <div class="cabecalho-pagina"><div><h1>Fale <span class="marca">comigo</span></h1>
       <p>Mande sugestões, pedidos, dúvidas sobre o site ou avise um erro em alguma questão. Eu leio tudo!</p></div>
       <span class="dica">sua ideia ajuda a melhorar o site :)</span></div>
+    <div id="resp-novas"></div>
     <section class="cartao cartao-ouro">
       <h2>Nova mensagem</h2>
       <form id="form-msg">
@@ -3671,17 +3754,7 @@ async function telaContato(c) {
         <div class="erro-form" id="erro-msg"></div>
       </form>
     </section>
-    <section class="cartao" style="margin-top:16px"><h2>Minhas mensagens</h2>
-      ${minhas.length ? `<div class="lista-msg">${minhas.map(m => `
-        <article class="msg ${m.resposta && !m.vista ? 'msg-nova' : ''}">
-          <div class="msg-topo">${pilulaTipo(m.tipo)}<span class="apagado pequeno">${fmtData(m.criadoEm, true)}</span>
-            ${m.resposta ? '<span class="pilula p-certa">Respondida</span>' : '<span class="pilula p-neutra">Aguardando resposta</span>'}
-            ${m.resposta && !m.vista ? '<span class="pilula p-fcc">NOVA RESPOSTA</span>' : ''}</div>
-          ${m.qid ? `<div class="pequeno texto2">Questão: ${rotuloQuestao(m.qid)}</div>` : ''}
-          <p class="msg-texto">${esc(m.texto)}</p>
-          ${m.resposta ? `<div class="msg-resposta"><div class="pequeno" style="font-weight:800;color:var(--ouro)">Resposta do administrador · ${fmtData(m.respondidaEm, true)}</div><p class="msg-texto">${esc(m.resposta)}</p></div>` : ''}
-        </article>`).join('')}</div>` : '<div class="vazio">Você ainda não mandou nenhuma mensagem.</div>'}
-    </section>${rodape()}`;
+    <section class="cartao" style="margin-top:16px" id="minhas-msgs"></section>${rodape()}`;
   S.contatoTipo = null; S.contatoQid = null;
   const f = $('#form-msg');
   f.elements.tipo.onchange = () => { $('#campo-qid').hidden = f.elements.tipo.value !== 'erro'; };
@@ -3697,11 +3770,9 @@ async function telaContato(c) {
       telaContato(c);
     } catch (err) { er.textContent = err.msg || msgErro(err); } finally { bt.disabled = false; }
   };
-  // marca respostas como vistas
-  const novas = minhas.filter(m => m.resposta && !m.vista);
-  if (novas.length) {
-    Promise.all(novas.map(m => S.backend.marcarVista(m.id).catch(() => { }))).then(() => { S.respostasNovas = 0; desenharMenu(); });
-  }
+  S.respTopo = null;   // abriu a página: as já vistas voltam para a lista
+  if (minhas.some(respostaNova)) topo();
+  mostrarMinhasMsgs(minhas);
 }
 
 /* ================================================================== ADMINISTRADOR */
@@ -3726,7 +3797,8 @@ function secaoVideosAdm(vids, nomes) {
   const A = S.adm; const per = A.vper || '7';
   const titulo = `<div class="q-barra"><h2 style="margin:0">Vídeos assistidos no site</h2>
     <div class="seg">${[['hoje', 'Hoje'], ['7', '7 dias'], ['30', '30 dias'], ['tudo', 'Tudo']].map(([v, r]) => `<button class="${per === v ? 'ativa' : ''}" data-acao="adm-vper" data-v="${v}">${r}</button>`).join('')}</div></div>`;
-  if (vids == null) return `<section class="cartao" style="margin-top:16px" id="adm-videos">${titulo}<p class="apagado" style="margin-bottom:0">Não foi possível carregar os vídeos assistidos. Confira se as regras novas do Firestore já foram publicadas.</p></section>`;
+  A.vidAlunos = null;
+  if (vids == null) return `<section class="cartao" style="margin-top:16px" id="adm-videos" data-quadro>${titulo}<p class="apagado" style="margin-bottom:0">Não foi possível carregar os vídeos assistidos. Confira se as regras novas do Firestore já foram publicadas.</p></section>`;
   const dias = per === 'tudo' ? null : new Set(diasAtras(per === 'hoje' ? 1 : +per));
   const cat = catalogoVideos(); const porVid = {}; const porAl = [];
   for (const x of vids) {
@@ -3745,11 +3817,12 @@ function secaoVideosAdm(vids, nomes) {
   }
   const vl = Object.values(porVid).sort((a, b) => b.s - a.s || b.a - a.a);
   porAl.sort((a, b) => b.s - a.s || b.a - a.a);
+  A.vidAlunos = porAl.length;   // número da janelinha "Vídeos assistidos"
   const totS = porAl.reduce((t, x) => t + x.s, 0), totA = porAl.reduce((t, x) => t + x.a, 0);
   const nomeV = vid => cat[vid] || { titulo: vid, curso: 'Outro vídeo' };
   const linhaV = v => { const c = nomeV(v.vid); return `<tr><td><b>${esc(c.titulo)}</b><div class="pequeno apagado">${esc(c.curso)}</div></td><td class="num">${num(v.al.size)}</td><td class="num some-cel">${num(v.a)}</td><td class="num">${fmtTempoVideo(v.s)}</td></tr>`; };
   const verV = A.vtodos ? vl : vl.slice(0, 10), verA = A.atodos ? porAl : porAl.slice(0, 20);
-  return `<section class="cartao" style="margin-top:16px" id="adm-videos">${titulo}
+  return `<section class="cartao" style="margin-top:16px" id="adm-videos" data-quadro="longo">${titulo}
     <p class="texto2 pequeno" style="margin-top:6px">Tempo em que o vídeo ficou tocando dentro do site, contado a partir de 14/12/2026, só de alunos logados (a sua conta não entra). É uma conta aproximada: o número oficial para as metas é o do YouTube Studio.</p>
     <div class="grade" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">
       <div class="stat ouro"><div class="rot">Alunos que assistiram</div><div class="val">${num(porAl.length)}</div></div>
@@ -3772,12 +3845,12 @@ function secaoVideosAdm(vids, nomes) {
 
 /* painel: quantas pessoas instalaram o app e por onde (appinst) */
 function cartaoAppInstalado(apps) {
-  if (apps == null) return `<section class="cartao" style="margin-top:16px"><h2 style="margin:0 0 6px">📲 App instalado</h2><p class="texto2 pequeno" style="margin:0">Não foi possível ler a contagem. Confira se as regras novas do Firebase (appinst) foram publicadas.</p></section>`;
+  if (apps == null) return `<section class="cartao" style="margin-top:16px" id="adm-app" data-quadro><h2 style="margin:0 0 6px">📲 App instalado</h2><p class="texto2 pequeno" style="margin:0">Não foi possível ler a contagem. Confira se as regras novas do Firebase (appinst) foram publicadas.</p></section>`;
   const c = { site: 0, link: 0, desconhecida: 0 }, ip = { site: 0, link: 0, desconhecida: 0 };
   apps.forEach(a => { const o = c[a.origem] != null ? a.origem : 'desconhecida'; c[o]++; if (a.plat === 'iphone') ip[o]++; });
   const linha = (rot, o, dica) => `<tr><td>${rot}<div class="pequeno apagado">${dica}</div></td><td style="text-align:right;font-weight:800;font-size:1.2rem">${num(c[o])}</td><td style="text-align:right" class="pequeno texto2">${ip[o] ? `${num(ip[o])} iPhone` : ''}</td></tr>`;
   const ult = [...apps].sort((a, b) => (b.em || 0) - (a.em || 0)).slice(0, 5);
-  return `<section class="cartao" style="margin-top:16px">
+  return `<section class="cartao" style="margin-top:16px" id="adm-app" data-quadro>
     <h2 style="margin:0 0 4px">📲 App instalado <span class="pilula">${num(apps.length)} pessoa(s)</span></h2>
     <p class="texto2 pequeno" style="margin:0 0 10px">Conta cada pessoa uma vez, quando ela entra na conta pelo app pela primeira vez. Começou a contar em 17/12/2026.</p>
     <table class="tabela" style="width:100%"><tbody>
@@ -4030,6 +4103,50 @@ ${texto.trim()}
 """`;
 }
 
+/* ---- painel: janelinhas do alto usadas como menu (02/01/2027, pedido do José). Só usam números que o painel já carrega.
+   Quadro novo: pôr id e data-quadro na <section> ("longo" = também um "Voltar ao topo" no fim) e a janelinha em telaAdmin. */
+function janelaAdm(rot, val, { alvo = '', sub = '', cls = '', id = '' } = {}) {
+  const dentro = `<div class="rot">${rot}</div><div class="val">${val == null ? '—' : typeof val === 'number' ? num(val) : val}</div>${sub || id ? `<div class="pequeno texto2">${sub}</div>` : ''}`;
+  const a = `class="stat ${cls}"${id ? ` id="${id}"` : ''}`;
+  return alvo ? `<button type="button" ${a} data-acao="adm-ir" data-alvo="${alvo}" title="Ir para este quadro">${dentro}</button>` : `<div ${a}>${dentro}</div>`;
+}
+function botoesTopoAdm(raiz) {
+  const b = f => `<button type="button" class="btn btn-peq adm-topo${f}" data-acao="adm-topo">↑ Voltar ao topo</button>`;
+  (raiz.matches('[data-quadro]') ? [raiz] : $$('section[data-quadro]', raiz)).forEach(q => {
+    q.insertAdjacentHTML('afterbegin', b('')); if (q.dataset.quadro === 'longo') q.insertAdjacentHTML('beforeend', b(' fim'));
+  });
+}
+function irQuadroAdm(id) {
+  const q = document.getElementById(id), fim = $('#adm-sobra'); if (!q) return;
+  if (fim) {   // quadro no fim da página: sobra espaço embaixo para o título chegar ao alto da tela
+    fim.style.height = '0px';
+    const falta = q.getBoundingClientRect().top + scrollY - parseFloat(getComputedStyle(q).scrollMarginTop) + innerHeight - document.documentElement.scrollHeight;
+    fim.style.height = Math.max(0, Math.ceil(falta)) + 'px';
+  }
+  q.scrollIntoView({ behavior: 'instant', block: 'start' });
+  q.tabIndex = -1; q.focus({ preventScroll: true });
+}
+function quadroMsgsAdm() {
+  const A = S.adm, { msgs, nomes } = A, naoLidas = msgs.filter(m => !m.lida).length;
+  const listaMsg = msgs.filter(m => A.filtroMsg === 'todas' || !m.lida).sort((a, b) => (b.criadoEm || 0) - (a.criadoEm || 0));
+  return `<section class="cartao" style="margin-top:16px" id="adm-msgs" data-quadro="longo">
+      <div class="q-barra"><h2 style="margin:0">Mensagens dos usuários</h2>
+        <div class="seg"><button class="${A.filtroMsg === 'naolidas' ? 'ativa' : ''}" data-acao="adm-filtro-msg" data-v="naolidas">Não lidas (${naoLidas})</button><button class="${A.filtroMsg === 'todas' ? 'ativa' : ''}" data-acao="adm-filtro-msg" data-v="todas">Todas (${msgs.length})</button></div></div>
+      ${listaMsg.length ? `<div class="lista-msg">${listaMsg.map(m => `
+        <article class="msg ${m.lida ? '' : 'msg-nova'}" data-mid="${m.id}">
+          <div class="msg-topo">${pilulaTipo(m.tipo)}<b>${esc(m.u || nomes[m.uid] || '(usuário removido)')}</b><span class="apagado pequeno">${fmtData(m.criadoEm, true)}</span>${m.lida ? '' : '<span class="pilula p-fcc">NÃO LIDA</span>'}</div>
+          ${m.qid ? `<div class="pequeno texto2">Questão: ${rotuloQuestao(m.qid)} ${pilulaAviso(m.qid)}</div>` : ''}
+          <p class="msg-texto">${esc(m.texto)}</p>
+          ${m.resposta ? `<div class="msg-resposta"><div class="pequeno" style="font-weight:800;color:var(--ouro)">Sua resposta · ${fmtData(m.respondidaEm, true)} ${m.vista ? '<span class="pilula p-certa">Vista pelo aluno</span>' : '<span class="pilula p-neutra">Ainda não vista</span>'}</div><p class="msg-texto">${esc(m.resposta)}</p></div>` : ''}
+          <textarea class="adm-resp" rows="2" maxlength="${MAX_MSG}" placeholder="${m.resposta ? 'Editar a resposta…' : 'Escrever uma resposta (aparece para o usuário em “Fale comigo”)…'}"></textarea>
+          <div class="botoes" style="margin-top:8px">
+            <button class="btn btn-ouro btn-peq" data-acao="adm-responder" data-id="${m.id}">Responder</button>
+            <button class="btn btn-peq" data-acao="adm-lida" data-id="${m.id}" data-v="${m.lida ? 0 : 1}">${m.lida ? 'Marcar como não lida' : 'Marcar como lida'}</button>
+            ${m.qid && Q[m.qid] ? `<button class="btn btn-peq btn-aviso" data-acao="adm-aviso" data-id="${esc(m.qid)}">${avisoDe(m.qid) ? '⚠ Editar marcação da questão' : '⚠ Marcar esta questão'}</button>` : ''}
+            <button class="btn btn-texto btn-peq" data-acao="adm-excluir-msg" data-id="${m.id}">Excluir</button></div>
+        </article>`).join('')}</div>` : `<div class="vazio">${A.filtroMsg === 'todas' ? 'Nenhuma mensagem ainda.' : 'Nenhuma mensagem não lida. 🎉'}</div>`}
+    </section>`;
+}
 async function telaAdmin(c, sub) {
   if (!ehAdmin()) { c.innerHTML = '<div class="cartao vazio">Área restrita ao administrador.</div>'; return; }
   c.innerHTML = '<div class="vazio">Carregando o painel…</div>';
@@ -4058,7 +4175,8 @@ async function telaAdmin(c, sub) {
   const onlineLista = Object.entries(dados.presenca).filter(([, em]) => em && em >= lim).map(([uid]) => nomes[uid] || '(sem nome)');
   const naoLidas = msgs.filter(m => !m.lida).length;
   S.naoLidas = naoLidas;
-  const listaMsg = msgs.filter(m => A.filtroMsg === 'todas' || !m.lida).sort((a, b) => (b.criadoEm || 0) - (a.criadoEm || 0));
+  A.msgs = msgs; A.nomes = nomes; A.irAlvo = '';
+  const quadroVideos = secaoVideosAdm(vids, nomes);   // antes das janelinhas: calcula A.vidAlunos
   const busca = (A.busca || '').toLowerCase();
   const usOrd = [...us].filter(u => !busca || (u.username || '').toLowerCase().includes(busca)).sort((a, b) => (b.ultimo || 0) - (a.ultimo || 0) || (b.criadoEm || 0) - (a.criadoEm || 0));
   const hoje = DIAS[DIAS.length - 1];
@@ -4067,37 +4185,28 @@ async function telaAdmin(c, sub) {
     <div class="cabecalho-pagina"><div><h1>Painel do <span class="marca">administrador</span></h1>
       <p>Só você vê esta área. Os acessos começaram a ser contados a partir da publicação do painel.</p></div>
       <div class="botoes"><button class="btn" data-acao="adm-testar-descanso" title="Abre agora a janela de aviso de descanso, só para conferir">☕ Testar aviso de descanso</button><button class="btn" data-acao="adm-atualizar">↻ Atualizar</button></div></div>
-    <div class="grade" style="grid-template-columns:repeat(auto-fit,minmax(160px,1fr))">
-      <div class="stat ouro"><div class="rot">Usuários cadastrados</div><div class="val">${num(us.length)}</div><div class="pequeno texto2">${novosHoje} novo(s) hoje</div></div>
-      <div class="stat ok"><div class="rot">Online agora</div><div class="val">${num(online ?? onlineLista.length)}</div></div>
-      <div class="stat"><div class="rot">Acessos hoje</div><div class="val">${num(acessos[acessos.length - 1])}<small> pessoas</small></div></div>
-      <div class="stat ${naoLidas ? 'err' : ''}"><div class="rot">Mensagens não lidas</div><div class="val">${num(naoLidas)}</div></div>
-      <div class="stat"><div class="rot">Questões resolvidas</div><div class="val">${num(totalRes)}</div></div>
-      <div class="stat"><div class="rot">Simulados feitos</div><div class="val">${sims == null ? '—' : num(sims)}</div></div>
-    </div>
+    <nav class="adm-jan" aria-label="Quadros do painel">
+      ${janelaAdm('Mensagens não lidas', naoLidas, { alvo: 'adm-msgs', cls: naoLidas ? 'pede' : '', sub: `${num(msgs.length)} no total` })}
+      ${janelaAdm('Avisos das apostilas', avApost?.length, { alvo: 'adm-apost', sub: 'pediram aviso' })}
+      ${janelaAdm('Usuários cadastrados', us.length, { alvo: 'adm-usuarios', cls: 'ouro', sub: `${novosHoje} novo(s) hoje` })}
+      ${janelaAdm('Online agora', online ?? onlineLista.length, { alvo: 'adm-online', cls: 'ok' })}
+      ${janelaAdm('Acessos hoje', acessos[acessos.length - 1], { alvo: 'adm-acessos', sub: 'pessoas' })}
+      ${janelaAdm('Questões resolvidas', totalRes, { alvo: 'adm-resolvidas', sub: `${num(resDia[resDia.length - 1])} hoje` })}
+      ${janelaAdm('Simulados feitos', sims)}
+      ${janelaAdm('Página das apostilas', '…', { alvo: 'adm-visitas', id: 'jan-visitas', sub: 'visitas' })}
+      ${janelaAdm('Amostra grátis', amostras ? (amostras.a_pdf || 0) + (amostras.t_pdf || 0) : null, { alvo: 'adm-amostra', sub: 'vezes baixada' })}
+      ${janelaAdm('App instalado', apps?.length, { alvo: 'adm-app', sub: 'pessoas' })}
+      ${janelaAdm('Questões anuladas ou desatualizadas', marcadas.length, { alvo: 'adm-avisos' })}
+      ${janelaAdm('Vídeos assistidos no site', A.vidAlunos, { alvo: 'adm-videos', sub: 'alunos · ' + ({ hoje: 'hoje', 7: '7 dias', 30: '30 dias', tudo: 'desde o início' }[A.vper || '7']) })}
+      ${janelaAdm('Usuários bloqueados', dados.bloqueados.length, { alvo: 'adm-bloqueados' })}
+    </nav>
     ${cartaoAppInstalado(apps)}
     ${cartaoAvisosApost(avApost, nomes)}
     ${cartaoAmostras(amostras)}
 
-    <section class="cartao" style="margin-top:16px" id="adm-msgs">
-      <div class="q-barra"><h2 style="margin:0">Mensagens dos usuários</h2>
-        <div class="seg"><button class="${A.filtroMsg === 'naolidas' ? 'ativa' : ''}" data-acao="adm-filtro-msg" data-v="naolidas">Não lidas (${naoLidas})</button><button class="${A.filtroMsg === 'todas' ? 'ativa' : ''}" data-acao="adm-filtro-msg" data-v="todas">Todas (${msgs.length})</button></div></div>
-      ${listaMsg.length ? `<div class="lista-msg">${listaMsg.map(m => `
-        <article class="msg ${m.lida ? '' : 'msg-nova'}" data-mid="${m.id}">
-          <div class="msg-topo">${pilulaTipo(m.tipo)}<b>${esc(m.u || nomes[m.uid] || '(usuário removido)')}</b><span class="apagado pequeno">${fmtData(m.criadoEm, true)}</span>${m.lida ? '' : '<span class="pilula p-fcc">NÃO LIDA</span>'}</div>
-          ${m.qid ? `<div class="pequeno texto2">Questão: ${rotuloQuestao(m.qid)} ${pilulaAviso(m.qid)}</div>` : ''}
-          <p class="msg-texto">${esc(m.texto)}</p>
-          ${m.resposta ? `<div class="msg-resposta"><div class="pequeno" style="font-weight:800;color:var(--ouro)">Sua resposta · ${fmtData(m.respondidaEm, true)}${m.vista ? ' · lida pelo usuário' : ''}</div><p class="msg-texto">${esc(m.resposta)}</p></div>` : ''}
-          <textarea class="adm-resp" rows="2" maxlength="${MAX_MSG}" placeholder="${m.resposta ? 'Editar a resposta…' : 'Escrever uma resposta (aparece para o usuário em “Fale comigo”)…'}"></textarea>
-          <div class="botoes" style="margin-top:8px">
-            <button class="btn btn-ouro btn-peq" data-acao="adm-responder" data-id="${m.id}">Responder</button>
-            <button class="btn btn-peq" data-acao="adm-lida" data-id="${m.id}" data-v="${m.lida ? 0 : 1}">${m.lida ? 'Marcar como não lida' : 'Marcar como lida'}</button>
-            ${m.qid && Q[m.qid] ? `<button class="btn btn-peq btn-aviso" data-acao="adm-aviso" data-id="${esc(m.qid)}">${avisoDe(m.qid) ? '⚠ Editar marcação da questão' : '⚠ Marcar esta questão'}</button>` : ''}
-            <button class="btn btn-texto btn-peq" data-acao="adm-excluir-msg" data-id="${m.id}">Excluir</button></div>
-        </article>`).join('')}</div>` : `<div class="vazio">${A.filtroMsg === 'todas' ? 'Nenhuma mensagem ainda.' : 'Nenhuma mensagem não lida. 🎉'}</div>`}
-    </section>
+    ${quadroMsgsAdm()}
 
-    <section class="cartao" style="margin-top:16px" id="adm-avisos">
+    <section class="cartao" style="margin-top:16px" id="adm-avisos" data-quadro>
       <div class="q-barra"><h2 style="margin:0">Questões anuladas ou desatualizadas <span class="apagado pequeno">(${marcadas.length})</span></h2>
         <button class="btn btn-ouro btn-peq" data-acao="adm-aviso">+ Marcar questão</button></div>
       <p class="texto2 pequeno" style="margin-top:0">O aluno vê uma faixa de aviso na questão (com a sua nota), pode excluí-las nos filtros, e o simulado deixa de sorteá-las. Os pontos do ranking não mudam.</p>
@@ -4109,21 +4218,21 @@ async function telaAdmin(c, sub) {
     </section>
 
     <div class="grade g2" style="margin-top:16px">
-      <section class="cartao"><h2>Acessos por dia</h2><p class="texto2 pequeno" style="margin-top:-6px">Pessoas diferentes que entraram no site, nos últimos 14 dias. Clique numa coluna para ver quem acessou.</p>
+      <section class="cartao" id="adm-acessos" data-quadro><h2>Acessos por dia</h2><p class="texto2 pequeno" style="margin-top:-6px">Pessoas diferentes que entraram no site, nos últimos 14 dias. Clique numa coluna para ver quem acessou.</p>
         ${graficoColunas(DIAS, acessos, { acao: 'adm-dia', sel: A.dia, rotulo: 'pessoas' })}
         <h3 style="margin-top:16px">Quem acessou em ${fmtDia(A.dia)} <span class="apagado pequeno">(${quem.length})</span></h3>
         ${quem.length ? `<div class="chips-nomes">${quem.sort((a, b) => (b.em || 0) - (a.em || 0)).map(x => `<span class="pilula p-neutra" title="último registro ${fmtData(x.em, true)}">${esc(nomes[x.uid] || x.u || '?')}</span>`).join('')}</div>` : '<p class="apagado">Ninguém registrado neste dia.</p>'}
       </section>
-      <section class="cartao"><h2>Questões resolvidas por dia</h2><p class="texto2 pequeno" style="margin-top:-6px">Soma de todos os usuários, nos últimos 14 dias.</p>
+      <section class="cartao" id="adm-resolvidas" data-quadro><h2>Questões resolvidas por dia</h2><p class="texto2 pequeno" style="margin-top:-6px">Soma de todos os usuários, nos últimos 14 dias.</p>
         ${graficoColunas(DIAS, resDia, { cls: 'ok', rotulo: 'questões' })}
-        <h3 style="margin-top:16px">Online agora <span class="apagado pequeno">(${onlineLista.length})</span></h3>
+        <h3 style="margin-top:16px" id="adm-online" data-quadro>Online agora <span class="apagado pequeno">(${onlineLista.length})</span></h3>
         ${onlineLista.length ? `<div class="chips-nomes">${onlineLista.map(n => `<span class="pilula p-certa">🟢 ${esc(n)}</span>`).join('')}</div>` : '<p class="apagado">Ninguém online neste momento.</p>'}
       </section>
     </div>
 
-    ${secaoVideosAdm(vids, nomes)}
+    ${quadroVideos}
 
-    <section class="cartao" style="margin-top:16px"><div class="q-barra"><h2 style="margin:0">Usuários <span class="apagado pequeno">(${us.length})</span></h2>
+    <section class="cartao" style="margin-top:16px" id="adm-usuarios" data-quadro="longo"><div class="q-barra"><h2 style="margin:0">Usuários <span class="apagado pequeno">(${us.length})</span></h2>
       <input type="text" id="adm-busca" placeholder="Buscar pelo nome de usuário…" value="${esc(A.busca || '')}" style="max-width:320px"></div>
       <div class="rolagem"><table class="tabela"><thead><tr><th>Usuário</th><th class="some-cel">Cadastro</th><th>Último acesso</th><th class="num">Resolvidas</th><th class="num some-cel">Aproveit.</th><th></th></tr></thead><tbody>
       ${usOrd.map(u => `<tr><td><b>${esc(u.username || '(sem nome)')}</b>${u.uid === window.ADMIN_UID ? ' <span class="apagado">(você)</span>' : ''}${u.ultimo && u.ultimo >= lim ? ' <span title="online agora">🟢</span>' : ''}</td>
@@ -4133,7 +4242,7 @@ async function telaAdmin(c, sub) {
       <p class="texto2 pequeno" style="margin-bottom:0">“Último acesso” passa a ser registrado a partir da publicação do painel. Usuários antigos aparecem com “—” até entrarem de novo.</p>
     </section>
 
-    <section class="cartao" style="margin-top:16px"><h2>Usuários bloqueados <span class="apagado pequeno">(${dados.bloqueados.length})</span></h2>
+    <section class="cartao" style="margin-top:16px" id="adm-bloqueados" data-quadro><h2>Usuários bloqueados <span class="apagado pequeno">(${dados.bloqueados.length})</span></h2>
       ${dados.bloqueados.length ? `<div class="rolagem"><table class="tabela"><thead><tr><th>Usuário</th><th>Bloqueado em</th><th class="some-cel">Código (UID)</th><th></th></tr></thead><tbody>
         ${dados.bloqueados.map(b => `<tr><td>${esc(b.u || '—')}</td><td>${fmtData(b.em, true)}</td><td class="some-cel pequeno apagado">${esc(b.uid)}</td><td><button class="btn btn-peq" data-acao="adm-desbloquear" data-id="${b.uid}">Desbloquear</button></td></tr>`).join('')}
       </tbody></table></div>` : '<p class="apagado">Nenhum usuário bloqueado.</p>'}
@@ -4144,7 +4253,8 @@ async function telaAdmin(c, sub) {
           <li>Procure o código (UID) que aparece na tabela acima, clique nos <b>três pontinhos ⋮</b> da linha e escolha <b>Excluir conta</b>.</li>
           <li>Pronto: o e-mail fica livre. Se a pessoa criar uma conta nova, ela recebe outro código e não fica bloqueada; nesse caso, exclua de novo pelo painel.</li>
         </ol></div></details>
-    </section>${rodape()}`;
+    </section>${rodape()}<div id="adm-sobra"></div>`;
+  botoesTopoAdm(c);
   desenharMenu();
   const b = $('#adm-busca');
   if (b) { b.oninput = () => { A.busca = b.value; clearTimeout(A.tb); A.tb = setTimeout(() => { const pos = b.selectionStart; telaAdmin(c).then(() => { const n = $('#adm-busca'); if (n) { n.focus(); n.setSelectionRange(pos, pos); } }); }, 350); }; }
@@ -4230,6 +4340,15 @@ Object.assign(ACOES, {
     await salvarAviso(id, null); toast('Questão desmarcada.'); render();
   },
   'adm-atualizar': () => { render(); },
+  'adm-ir': el => {   // janelinha do alto: leva ao quadro, sem consultar o banco de novo
+    const A = S.adm, id = el.dataset.alvo;
+    if (id === 'adm-msgs') {
+      const f = A.msgs.some(m => !m.lida) ? 'naolidas' : 'todas';
+      if (f !== A.filtroMsg) { A.filtroMsg = f; $('#adm-msgs').outerHTML = quadroMsgsAdm(); botoesTopoAdm($('#adm-msgs')); }
+    }
+    A.irAlvo = id; A.irEm = Date.now(); irQuadroAdm(id);
+  },
+  'adm-topo': () => { S.adm.irAlvo = ''; const f = $('#adm-sobra'); window.scrollTo({ top: 0, behavior: 'instant' }); if (f) f.style.height = '0px'; $('.adm-jan button')?.focus({ preventScroll: true }); },
   'adm-dia': (el) => { S.adm.dia = el.dataset.dia; render(); },
   'adm-filtro-msg': (el) => { S.adm.filtroMsg = el.dataset.v; render(); },
   'adm-vper': (el) => { S.adm.vper = el.dataset.v; render(); },
@@ -4467,7 +4586,7 @@ function telaSemLogin() {
   return telaLogin(abertoComoApp() && !contaNoApp() ? 'criar' : 'entrar');
 }
 async function aoMudarUsuario(u) {
-  S.user = u; S.riscos = null; S.crono = null; S.assistidas = null; S.sim = null; S.nuvemPend = {}; S.nuvemPronta = false; VID.pend = {};
+  S.user = u; S.respVistas = null; S.respostasNovas = 0; S.riscos = null; S.crono = null; S.assistidas = null; S.sim = null; S.nuvemPend = {}; S.nuvemPronta = false; VID.pend = {};
   $('#carregando').hidden = true;
   if (!u) {
     S.doc = null; pararPresenca();
@@ -4499,7 +4618,7 @@ async function iniciar() {
     // sem login, só a página das apostilas troca de tela pelo endereço
     if (APOST_LIBERADA && !S.user && $('#carregando').hidden && (naApostilas(de) || naApostilas(location.hash))) { telaSemLogin(); window.scrollTo(0, 0); }
   });
-  $('#abrir-menu').onclick = () => { $('#menu').classList.add('aberto'); $('#veu').classList.add('aberto'); };
+  $('#abrir-menu').onclick = abrirMenuMobile;
   $('#veu').onclick = fecharMenuMobile;
   await S.backend.iniciar(aoMudarUsuario);
 }
