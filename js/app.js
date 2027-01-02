@@ -4275,7 +4275,8 @@ function desenharConferir() {
   const jans = janelasExemplo(k), fig = ([t, d], i) => `<figure class="conf-tela"><figcaption>${t}${d ? `<small>${d}</small>` : ''}</figcaption><div class="conf-moldura">${sit.barra ? `<div class="conf-barra">${sit.barra}</div>` : ''}<iframe class="conf-quadro" title="Exemplo: ${t}" sandbox="allow-same-origin" tabindex="-1" data-n="${i}"></iframe></div></figure>`;
   const brilhava = (window.FAIXA || []).length && faixaAtual().some(b => b.novo !== false);
   const notas = [
-    !sit.w && 'O botão <b>Menu</b> para de brilhar depois que o aluno abre o menu pela primeira vez.',
+    sit.w && cx.clientWidth < sit.w * .7 && 'Aqui o desenho está apertado para caber no celular. No computador, a tela é mais larga, e os botões ficam em menos linhas.',
+    !sit.w &&'O botão <b>Menu</b> para de brilhar depois que o aluno abre o menu pela primeira vez.',
     brilhava && 'Cada botão novo da faixa para de brilhar depois do seu próprio toque.',
     'O <b>aviso de novidade</b> some quando o aluno fecha ou abre a página Novidades. Volta quando entra uma novidade nova.',
     sit.fim ? '<b>Instalar o app</b> para de brilhar depois do toque, e continua ali até o aluno instalar ou tocar em “Já instalei”.' : `<b>Instalar o app</b> não aparece ${k === 'app' ? 'dentro do app' : 'no computador'}, e nenhuma janela de instalação abre.`
@@ -4291,7 +4292,8 @@ function desenharConferir() {
 }
 function medirExemplo(q) {   // a telinha encolhe para caber no quadro, sem mudar o desenho
   const d = q.contentDocument; if (!d?.body || !q.isConnected) return;
-  const w = +q.dataset.w, cabe = q.parentElement.clientWidth / w, z = Math.min(1, w > 400 ? Math.max(.6, cabe) : cabe); if (!cabe) return;
+  const w = +q.dataset.w, cabe = q.parentElement.clientWidth / w, z = Math.min(1, w > 400 ? Math.max(.7, cabe) : cabe); if (!cabe) return;
+  d.body.style.width = z > cabe ? Math.floor(q.parentElement.clientWidth / z) + 'px' : '';   // exemplo do computador visto no celular: mesmo visual, com as linhas quebrando para nada ficar cortado
   q.style.width = Math.max(w, q.parentElement.clientWidth) + 'px'; q.style.height = '10px';
   const h = Math.ceil(d.body.getBoundingClientRect().height);
   q.style.height = h + 'px'; q.style.transform = z < 1 ? `scale(${z})` : ''; q.style.marginBottom = z < 1 ? (h * z - h) + 'px' : '';
