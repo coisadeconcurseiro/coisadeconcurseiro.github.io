@@ -66,7 +66,8 @@ function dataAula(id) {
    pedido do José: em Videoaulas valem as aulas do curso novo (100, 118, 89, 48, 17 e 96, em dados/intensivos.js).
    Questão com linha em AULAS_Q (no fim de dados/aulas.js), de qualquer matéria: usa a aula dessa linha. Sem linha: nas matérias acima, fica sem aula; nas outras, vale a aula do tópico do edital.
    A aula pode ser de outra matéria (ex.: DCONST-026 usa DTRAB-A004): aí o nome da matéria aparece antes do título.
-   Administração Pública (51 aulas) e Direito Previdenciário (49) entraram em Videoaulas em 01/01/2027. Previdenciário não tem questões no banco: o nome vem de dados/intensivos.js (nomeMatAula). */
+   Administração Pública (51 aulas) e Direito Previdenciário (49) entraram em Videoaulas em 01/01/2027.
+   Noções de Informática fica fora desta lista até o curso estar completo: as questões com linha em AULAS_Q já abrem a aula nova (02/01/2027). */
 const AULAS_Q = window.AULAS_Q || {};
 const MAT_ACERVO = ['DTRAB', 'PTRAB', 'DCONST', 'DHUM', 'DPCD', 'DADM', 'ADMPUB', 'DPREV', 'LPORT'];   // LPORT: 02/01/2027, 69 aulas
 function aulasAcervo(m) {          // Administração Pública só existe na lista do Técnico
@@ -1899,12 +1900,14 @@ function telaConta(c) {
 /* ------------------------------------------------------------------ videoaulas (todas as aulas do canal, por matéria e em sequência) */
 const ORDEM_AULAS = ['DTRAB', 'PTRAB', 'DCIV', 'PCIV', 'DADM', 'DCONST', 'DPREV', 'NLEG', 'ADMPUB', 'DHUM', 'DPCD', 'LPORT'];
 function nomeMatAula(m) { return MAT[m]?.nome || intDados().mats?.[m]?.[0] || m; }   // matéria sem questões no banco (Previdenciário)
-const SUB_AULAS = { NLEG: 'Regimento Interno do TRT-8 · curso completo em 21 aulas' };
+const SUB_AULAS = { NLEG: 'Regimento Interno do TRT-8, curso completo em 21 aulas, e Código de Ética do TRT-8' };
+const rotAula = a => { const t = partesTitulo(a.titulo); return 'aula ' + (t.num === '•' ? t.nome : t.num.replace(/^0(?=\d)/, '')); };   // aula sem número: vale o nome
 function listaAulas(m) {
   if (MAT_ACERVO.includes(m)) {   // curso novo: aulas do acervo, na ordem da playlist, com as questões ligadas uma a uma
     const qs = {};
     for (const q of B.questoes) if (q.m === m) for (const cod of AULAS_Q[q.id] || []) (qs[cod] = qs[cod] || []).push(q);
-    return aulasAcervo(m).map(a => ({ id: a.id, titulo: a.titulo, pdf: '', data: a.data, lib: a.lib, atu: a.atu, tops: new Set((qs[a.cod] || []).map(q => q.tp)), qids: (qs[a.cod] || []).map(q => q.id) }));
+    /* tops: assuntos da própria matéria; qids: todas as questões ligadas à aula, também as de outra matéria (02/01/2027, pedido do José), como nos cursos */
+    return aulasAcervo(m).map(a => ({ id: a.id, titulo: a.titulo, pdf: '', data: a.data, lib: a.lib, atu: a.atu, tops: new Set((qs[a.cod] || []).map(q => q.tp)), qids: [...questoesDoCod(a.cod)] }));
   }
   const mapa = new Map();
   for (const [k, lista] of Object.entries(AULAS)) {
@@ -1990,7 +1993,7 @@ function telaAulasMateria(c, m) {
 </div>
     ${canalZapHTML(true)}
     <section class="cartao" style="margin-bottom:16px">${barraProg(f, l.length)}</section>
-    ${continuarHTML(l, vistas, a => 'aula ' + partesTitulo(a.titulo).num.replace(/^0(?=\d)/, ''))}
+    ${continuarHTML(l, vistas, rotAula)}
     <div class="lista-aulas" data-mat="${m}">${l.map(a => {
       const t = partesTitulo(a.titulo); const nq = questoesDaAula(m, a).length; const v = !!vistas[a.id];
       const assuntos = [...a.tops].sort((x, y) => x - y).map(tp => TOP[m + ':' + tp]).filter(Boolean);
@@ -2018,7 +2021,7 @@ function atualizarProgAulas() {
   const l = listaTela(); const v = assistidas();
   const el =$('#conteudo .cartao .prog-aulas'); if (el) el.outerHTML = barraProg(l.filter(a => a.id && v[a.id]).length, l.length);
   /* refaz o "Continuar de onde parou" depois de marcar ou desmarcar uma aula */
-  const rot = lista.dataset.mat ? (a => 'aula ' + partesTitulo(a.titulo).num.replace(/^0(?=\d)/, ''))
+  const rot = lista.dataset.mat ? rotAula
     : lista.dataset.int ? (a => 'aula ' + a.tema)
     : (a => a.tema ? (lista.dataset.reta === 'DISC' ? 'aula ' : 'tema ') + a.tema : 'apresentação');
   $('#conteudo .continuar-parou')?.remove();
@@ -3144,7 +3147,7 @@ const ACOES = {
     }
     const m = L.dataset.mat; const a = aulaPorId(m, el.dataset.aid); if (!a) return;
     const ids = questoesDaAula(m, a); if (!ids.length) return toast('Ainda não há questões deste assunto.');
-    iniciarPratica(ids, `${MAT[m].nome} · ${partesTitulo(a.titulo).nome}`);
+    iniciarPratica(ids, `${nomeMatAula(m)} · ${partesTitulo(a.titulo).nome}`);
   },
   'tutorial': () => abrirTutorial('login'),
   'tutorial-play': el => {

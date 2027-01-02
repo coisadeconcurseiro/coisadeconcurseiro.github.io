@@ -17,6 +17,14 @@ window.NOVIDADES = [
     b: ["Ver os resumos", "#/apostilas/resumos"]
   },
   {
+    id: "2027-01-02-1111", data: "2027-01-02", hora: "11h11",
+    t: "Mais questões com a aula do assunto e mais aulas com \"Treinar\"",
+    p: [
+      "Mais questões agora abrem a aula do assunto, em Direito do Trabalho, Processo do Trabalho, Direito Administrativo, Direito Constitucional, Direito Previdenciário, Administração Pública, Noções de Legislação, Direitos Humanos, Pessoa com Deficiência e Noções de Informática. Responda à questão e toque no botão da aula para assistir.",
+      "Mais aulas também têm o botão \"Treinar\", com as questões do assunto, em Videoaulas e nos cursos. Quando uma questão de outra matéria trata do mesmo assunto, ela também entra no treino."
+    ]
+  },
+  {
     id: "2027-01-02-0918", data: "2027-01-02", hora: "9h18",
     t: "Língua Portuguesa: questões com a aula do assunto",
     p: [
