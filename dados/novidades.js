@@ -17,6 +17,14 @@ window.NOVIDADES = [
     b: ["Ver os resumos", "#/apostilas/resumos"]
   },
   {
+    id: "2027-01-02-0918", data: "2027-01-02", hora: "9h18",
+    t: "Língua Portuguesa: questões com a aula do assunto",
+    p: [
+      "As questões de Língua Portuguesa agora abrem a aula do curso sobre aquele assunto. Responda à questão e toque no botão da aula para assistir.",
+      "Muitas aulas de Língua Portuguesa também têm o botão \"Treinar\", com as questões do assunto. Está em Videoaulas, no Curso TRTs Brasil e no Curso TRT-23 pós-edital."
+    ]
+  },
+  {
     id: "2027-01-02-0409", data: "2027-01-02", hora: "4h09",
     t: "Língua Portuguesa em Videoaulas",
     p: [

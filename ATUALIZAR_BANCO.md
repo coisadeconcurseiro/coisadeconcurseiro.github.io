@@ -19,7 +19,7 @@ Todo o progresso dos usuários fica preso ao **código fixo** de cada questão, 
 | Língua Portuguesa (inéditas, padrão FCC) | LPORT | LPORT-001 a LPORT-100 |
 | Matemática e Raciocínio Lógico (inéditas, padrão FCC) | MATRL | MATRL-001 a MATRL-060 |
 | Noções de Informática (inéditas, padrão FCC) | INFO | INFO-001 a INFO-060 |
-| Direito Previdenciário (02/01/2027, questões reais FCC) | DPREV | DPREV-001 a DPREV-008 |
+| Direito Previdenciário (02/01/2027, questões reais FCC) | DPREV | DPREV-001 a DPREV-014 |
 
 **Regra de ouro:** um código, depois de publicado, **nunca muda de questão e nunca é reaproveitado**. Questões novas recebem sempre o próximo número livre da matéria. Por exemplo, a próxima questão de Direito Civil será a `DCIV-121`, mesmo que no caderno em PDF ela apareça no meio do tópico 3.
 
@@ -93,6 +93,6 @@ Hoje, uma questão aparece em dois cadernos: **DCIV-016** (Direito Civil) e **DA
 - As questões de Direito do Trabalho, Processo do Trabalho e Direito Constitucional não usam mais a aula do tópico. Cada questão tem a sua aula (ou duas) em `AULAS_Q`, no fim de `dados/aulas.js`, pelo código da aula (ex.: `'DTRAB-001': ['DTRAB-A002']`). A aula pode ser de outra dessas três matérias (ex.: `'DCONST-026': ['DTRAB-A004']`); o site mostra o nome da matéria.
 - Questão nova de uma dessas três matérias: acrescente a linha dela em `AULAS_Q` e troque o `?v=` de `dados/aulas.js` no `index.html`. Sem a linha, a questão aparece sem botão de aula.
 - Desde 01/01/2027, Direito Administrativo (DADM) segue a mesma regra, com as 96 aulas do curso novo. A DADM-122 fica sem aula de propósito.
-- Desde 01/01/2027, Administração Pública (ADMPUB, 51 aulas) e Direito Previdenciário (DPREV, 49 aulas) também aparecem em Videoaulas, com o curso novo. Previdenciário não tem questões no banco; por isso as aulas ficam sem o botão "Treinar". Desde 02/01/2027, Língua Portuguesa (LPORT, 69 aulas) também aparece; o botão "Treinar" aparece quando as questões forem ligadas em `AULAS_Q`.
+- Desde 01/01/2027, Administração Pública (ADMPUB, 51 aulas) e Direito Previdenciário (DPREV, 49 aulas) também aparecem em Videoaulas, com o curso novo. As questões de Previdenciário ainda não têm linha em `AULAS_Q`; por isso as aulas ficam sem o botão "Treinar". Desde 02/01/2027, Língua Portuguesa (LPORT, 69 aulas) também aparece, e as 143 questões (LPORT-001 a 143) estão ligadas em `AULAS_Q`. Questão nova de Português: acrescentar a linha dela.
 - Desde 29/12/2026, Direitos Humanos (DHUM) e Pessoa com Deficiência (DPCD) seguem a mesma regra. Em Administração Pública (ADMPUB) e Noções de Legislação (NLEG), a questão com linha em `AULAS_Q` usa essa aula; sem linha, vale a do tópico, se houver (NLEG-041 a 145, Regimento Interno do TRT-8).
 - As outras matérias continuam por tópico (`AULAS`).
