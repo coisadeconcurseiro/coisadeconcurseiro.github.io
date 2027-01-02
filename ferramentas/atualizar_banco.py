@@ -228,6 +228,10 @@ def main():
             rec = registro(q, code)
             iguais = [i for i in por_dig.get(digital(rec), []) if i.startswith(code + '-') and i not in vistos]
             if iguais:
+                ant = por_id[iguais[0]]
+                if 'b' in ant:   # questão com texto oficial na setinha (02/01/2027): os comentários novos valem mais que os do PDF
+                    rec.update({x: ant[x] for x in ('c', 'ai', 'b', 'bi') if x in ant})
+                if 'tx' in ant: rec['tx'] = ant['tx']
                 rec['id'] = iguais[0]; mantidos += 1; por_id[rec['id']] = rec; vistos.add(rec['id'])
             else:
                 pendentes.append((int(rec['tp']), vol, k, rec))

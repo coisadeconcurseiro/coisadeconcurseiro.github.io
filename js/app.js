@@ -2,6 +2,7 @@
    Coisa de Concurseiro · Questões — aplicativo
    ===================================================================== */
 import { criarBackendLocal } from './backend-local.js?v=20270102a';
+import { paraFala, criarLeitor, romano } from './leitura.js?v=20270102a';
 
 const B = window.BANCO;
 const SITE = window.SITE;
@@ -132,13 +133,19 @@ function toast(msg, tipo = '') {
 /* modal genérico: botoes = [{rot, cls, acao(raiz) -> false para manter aberto}] */
 function modal({ titulo, corpo, botoes = [], aoAbrir, fixo = false }) {   // fixo: tocar fora da janela não fecha
   return new Promise(resolve => {
-    const raiz = document.createElement('div');
+    const raiz = document.createElement('div'), antes = document.activeElement;
     raiz.className = 'modal-fundo';
     raiz.innerHTML = `<div class="modal" role="dialog" aria-modal="true" aria-label="${esc(titulo)}">
       <h2>${esc(titulo)}</h2><div class="modal-corpo">${corpo}</div>
       <div class="botoes">${botoes.map((b, i) => `<button type="button" class="btn ${b.cls || ''}" data-i="${i}">${b.rot}</button>`).join('')}</div></div>`;
     $('#modal-raiz').appendChild(raiz);
-    const fechar = v => { raiz.remove(); resolve(v); };
+    const fechar = v => { raiz.remove(); if (antes?.isConnected && antes !== document.body) antes.focus({ preventScroll: true }); resolve(v); };   // fechou: o teclado e o leitor de tela voltam ao botão que abriu
+    raiz.addEventListener('keydown', e => {   // Tab não sai da janela aberta
+      if (e.key !== 'Tab') return;
+      const l = $$('a[href], button, input, select, textarea, [tabindex="0"]', raiz).filter(x => !x.disabled && x.offsetParent); if (!l.length) return;
+      const u = l[l.length - 1], a = document.activeElement;
+      if (e.shiftKey && (a === l[0] || !raiz.contains(a))) { e.preventDefault(); u.focus(); } else if (!e.shiftKey && (a === u || !raiz.contains(a))) { e.preventDefault(); l[0].focus(); }
+    });
     raiz.addEventListener('click', async e => {
       if (e.target === raiz) return fixo ? undefined : fechar(null);
       const bt = e.target.closest('button[data-i]');
@@ -334,9 +341,9 @@ function limparRiscos(ids) {
 }
 function pintarRisco(art, k, riscada) {
   const b = $(`.tesoura[data-alt="${k}"]`, art), a = $(`.alt[data-alt="${k}"]`, art);
-  if (a) a.classList.toggle('riscada', riscada);
+  if (a) { a.classList.toggle('riscada', riscada); const s = $('.sr-risco', a); if (s) s.textContent = riscada ? ' (riscada)' : ''; }
   if (b) {
-    b.classList.toggle('ativa', riscada); b.setAttribute('aria-pressed', riscada);
+    b.classList.toggle('ativa', riscada);
     const t = riscada ? `Desfazer o risco da alternativa ${LETRAS[k]}` : `Riscar a alternativa ${LETRAS[k]}`;
     b.title = t; b.setAttribute('aria-label', t);
   }
@@ -379,8 +386,8 @@ function msHTML(nome, rotulo, opcoes, sel, larga = false) {
     if (o.g && o.g !== grupo) { grupo = o.g; lista += `<div class="grupo">${esc(grupo)}</div>`; }
     lista += `<label><input type="checkbox" value="${esc(o.v)}" ${marcados.has(String(o.v)) ? 'checked' : ''}><span>${esc(o.t)}</span></label>`;
   }
-  return `<div class="campo" data-campo="${nome}"><span>${rotulo}</span>
-    <details class="ms" data-ms="${nome}"><summary>${esc(resumo)}</summary>
+  return `<div class="campo" data-campo="${nome}"><span id="rot-${nome}">${rotulo}</span>
+    <details class="ms" data-ms="${nome}"><summary id="sum-${nome}" aria-labelledby="rot-${nome} sum-${nome}">${esc(resumo)}</summary>
     <div class="ms-lista ${larga ? 'larga' : ''}"><div class="ms-acoes"><button type="button" class="btn btn-texto btn-peq" data-acao="ms-limpar">Limpar</button><button type="button" class="btn btn-ouro btn-peq" data-acao="ms-ok">OK</button></div>${lista || '<p class="apagado pequeno">Nada para escolher.</p>'}</div></details></div>`;
 }
 function opcoesTopicos(f) {
@@ -490,6 +497,11 @@ function textoApoioHTML(q) {
       <span class="acao">${aberto ? 'Recolher texto' : 'Mostrar texto'}</span><span class="seta" aria-hidden="true">▾</span></button>
     <div class="texto-apoio-corpo">${(t.p || []).map(x => `<p>${esc(x)}</p>`).join('')}${t.f ? `<p class="fonte">${esc(t.f)}</p>` : ''}</div></div>`;
 }
+/* número do item (I, II…): para quem vê, o algarismo; para o leitor de tela, "Item 1" (o romano sozinho é lido como letra) */
+function numItem(r) {
+  const n = romano(String(r).replace(/[.\s)]+$/, ''));
+  return n ? `<b><span aria-hidden="true">${esc(r)}</span><span class="sr">Item ${n}. </span></b>` : `<b>${esc(r)}</b>`;
+}
 function enunciadoHTML(q, riscos = null) {
   // riscos = lista de riscos da questão quando a tesoura está ligada (itens guardados como 'i0', 'i1'…); null = sem tesoura
   let h = '<div class="enunciado">' + textoApoioHTML(q), itens = [], n = 0;
@@ -499,13 +511,32 @@ function enunciadoHTML(q, riscos = null) {
       if (riscos) {
         const k = 'i' + (n++), risc = riscos.includes(k), rotulo = String(b[0]).replace(/[.\s]+$/, '');
         const rot = risc ? `Desfazer o risco do item ${rotulo}` : `Riscar o item ${rotulo}`;
-        itens.push(`<div class="item com-tesoura ${risc ? 'riscado' : ''}" data-item="${k}"><button type="button" class="tesoura tesoura-item ${risc ? 'ativa' : ''}" data-acao="riscar-item" data-item="${k}" title="${esc(rot)}" aria-label="${esc(rot)}" aria-pressed="${risc}">${IC_TESOURA}</button><b>${esc(b[0])}</b><span>${esc(b[1])}</span></div>`);
-      } else itens.push(`<div class="item"><b>${esc(b[0])}</b><span>${esc(b[1])}</span></div>`);
+        itens.push(`<div class="item com-tesoura ${risc ? 'riscado' : ''}" data-item="${k}">${numItem(b[0])}<span>${esc(b[1])}<span class="sr sr-risco">${risc ? ' (riscado)' : ''}</span></span><button type="button" class="tesoura tesoura-item ${risc ? 'ativa' : ''}" data-acao="riscar-item" data-item="${k}" title="${esc(rot)}" aria-label="${esc(rot)}">${IC_TESOURA}</button></div>`);
+      } else itens.push(`<div class="item">${numItem(b[0])}<span>${esc(b[1])}</span></div>`);
     }
     else { descarregar(); h += `<p>${esc(b)}</p>`; }
   }
   descarregar();
   return h + '</div>';
+}
+/* ------------------------------------------------------------------ texto oficial do comentário (02/01/2027, pedido do José)
+   Os textos ficam em dados/base-legal.js, um por dispositivo. A questão aponta com q.b (cada alternativa) e q.bi (cada item).
+   Setinha sempre fechada no começo. Questão sem q.b continua como antes. */
+const BASE_LEGAL = window.BASE_LEGAL || {};
+function rotuloBase(d) {
+  if (/^OJ\b/.test(d.titulo)) return 'Ver o texto da OJ';
+  if (d.tipo === 'sumula') return 'Ver o texto da súmula';
+  if (d.tipo === 'tese_tst') return 'Ver a tese do TST';
+  if (d.tipo === 'tese') return /^STF\b/.test(d.titulo) ? 'Ver a decisão do STF' : 'Ver a decisão';
+  return d.tipo === 'doutrina' ? 'Ver a doutrina' : 'Ver o texto da lei';
+}
+function baseLegalHTML(chaves, onde) {
+  const l = (chaves || []).filter(k => BASE_LEGAL[k]); if (!l.length) return '';
+  return `<div class="bases">${l.map(k => {
+    const d = BASE_LEGAL[k], id = `base-${onde}-${k}`;
+    return `<div class="base-legal"><button type="button" class="base-cab" data-acao="base-legal" aria-expanded="false" aria-controls="${id}"><span class="seta" aria-hidden="true">▸</span><span>${rotuloBase(d)}: <b>${esc(d.titulo)}</b></span></button>
+      <div class="base-papel" id="${id}" hidden><div class="base-tit">${esc(d.titulo)}</div>${ouvirHTML(false, k)}${d.texto.map(t => `<p>${esc(t)}</p>`).join('')}${/^https:\/\//.test(d.fonte || '') ? `<a class="base-fonte" href="${esc(d.fonte)}" target="_blank" rel="noopener noreferrer" aria-label="Conferir na fonte: ${esc(d.titulo)} (abre em outra aba)">Conferir na fonte ↗</a>` : ''}</div></div>`;
+  }).join('')}</div>`;
 }
 function correcaoHTML(q, marcada) {
   let h = '<div class="correcao">';
@@ -519,55 +550,125 @@ function correcaoHTML(q, marcada) {
   }
   const aulas = aulasDe(q);
   if (aulas.length) {
-    h += `<div class="aulas-q"><div class="aulas-rot">🎓 Aula completa do assunto</div>${aulas.map(([yt, t, pdf]) => `<div class="aula-linha"><div class="video-q deitado" data-video="${yt}">
+    h += `<div class="aulas-q"><div class="aulas-rot"><span aria-hidden="true">🎓 </span>Aula completa do assunto</div>${aulas.map(([yt, t, pdf]) => `<div class="aula-linha"><div class="video-q deitado" data-video="${yt}">
       <button type="button" class="btn-video btn-aula" data-acao="video">
         <span class="play" aria-hidden="true">▶</span>
         <span><b>${esc(t)}</b><small>Aula completa no canal Coisa de Concurseiro</small></span>
-      </button></div>${/^[A-Za-z0-9_-]{20,}$/.test(pdf || '') ? `<a class="btn-pdf" href="https://drive.google.com/file/d/${pdf}/view" target="_blank" rel="noopener" title="PDF de revisão com mapa mental (abre em outra aba)">📄 PDF da aula</a>` : ''}</div>`).join('')}</div>`;
+      </button></div>${/^[A-Za-z0-9_-]{20,}$/.test(pdf || '') ? `<a class="btn-pdf" href="https://drive.google.com/file/d/${pdf}/view" target="_blank" rel="noopener" title="PDF de revisão com mapa mental (abre em outra aba)"><span aria-hidden="true">📄 </span>PDF da aula</a>` : ''}</div>`).join('')}</div>`;
   }
   if (q.ai) {
-    h += `<div class="analise"><div class="pilula p-caso" style="margin-bottom:6px">ANÁLISE DOS ITENS</div>${q.ai.map(([r, t]) => `<div class="linha"><b>${esc(r)}</b><span>${esc(t)}</span></div>`).join('')}</div>`;
+    h += `<div class="analise"><div class="pilula p-caso" style="margin-bottom:6px">ANÁLISE DOS ITENS</div>${q.ai.map(([r, t], i) => `<div class="linha">${numItem(r)}<span>${esc(t)}</span>${baseLegalHTML(q.bi?.[i], q.id + '-i' + i)}</div>`).join('')}</div>`;
   }
   h += '<h3>Fundamentação de cada alternativa</h3>';
   q.c.forEach(([ref, txt], k) => {
     const certa = k === q.g;
-    const juris = RE_JURIS.test(ref);
+    const juris = RE_JURIS.test(ref), base = baseLegalHTML(q.b?.[k], q.id + '-' + LETRAS[k]);   // com setinha, o nome da lei não se repete em cima do comentário (José, 02/01/2027)
     h += `<div class="coment ${certa ? 'c-certa' : 'c-errada'} ${marcada === k ? 'sua' : ''}">
-      <div class="c-topo"><span class="c-letra">${LETRAS[k]}</span>
-      <span class="pilula ${certa ? 'p-certa' : 'p-errada'}">${certa ? 'CERTA ✓' : 'ERRADA ✗'}</span>
-      ${marcada === k ? '<span class="pilula p-neutra">SUA RESPOSTA</span>' : ''}
-      <span class="ref ${juris ? 'juris' : 'lei'}">${esc(ref)}</span></div>
-      <p>${esc(txt)}</p></div>`;
+      <div class="c-topo" role="heading" aria-level="4"><span class="c-letra"><span class="sr">Alternativa </span>${LETRAS[k]}</span><span class="sr">, </span>
+      <span class="pilula ${certa ? 'p-certa' : 'p-errada'}">${certa ? 'CERTA <span aria-hidden="true">✓</span>' : 'ERRADA <span aria-hidden="true">✗</span>'}</span>
+      ${marcada === k ? '<span class="sr">, </span><span class="pilula p-neutra">SUA RESPOSTA</span>' : ''}<span class="sr">. </span>
+      ${base ? '' : `<span class="ref ${juris ? 'juris' : 'lei'}">${esc(ref)}</span>`}</div>
+      <p>${esc(txt)}</p>${base}</div>`;
   });
   return h + '</div>';
 }
+/* ------------------------------------------------------------------ acessibilidade das questões (02/01/2027, pedido do José)
+   anunciar: recado lido pelo leitor de tela (TalkBack, VoiceOver, NVDA), invisível na tela. focarQuestao: depois de trocar de questão,
+   a leitura recomeça no título "Questão N". */
+function anunciar(t) { const r = $('#aviso-leitor'); if (!r) return; r.textContent = ''; setTimeout(() => { r.textContent = t; }, 60); }
+function focarQuestao() { $('#conteudo .q-num')?.focus({ preventScroll: true }); }
+
+/* "Ouvir a questão": voz do próprio aparelho (js/leitura.js). Antes da resposta, lê enunciado e alternativas; depois, há também o botão da correção.
+   Os controles (parar e velocidade) aparecem só no quadro que está lendo. */
+const IC_OUVIR = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500z" fill="currentColor"/><path d="M15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/></svg>';
+const IC_PAUSA = '<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>';
+const IC_SEGUE = '<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M7 4.500v15l13-7.500z"/></svg>';
+const IC_PARA = '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="2"/></svg>';
+const VELOCIDADES = [[.75, '0,75×, mais devagar'], [1, '1×, normal'], [1.25, '1,25×'], [1.5, '1,5×'], [2, '2×, bem rápido']];
+const OUVIR_ROT = { q: 'Ouvir a questão', c: 'Ouvir o resultado e o comentário', b: 'Ouvir este texto' };
+function velLeitura() { let v = S.velLeitura; if (!v) { try { v = +localStorage.getItem('cdc_voz_vel'); } catch (e) { } } return VELOCIDADES.some(x => x[0] === v) ? v : 1; }
+function ouvirHTML(respondida, chave = '') {   // chave: o texto oficial de dentro da setinha (dados/base-legal.js)
+  const b = p => `<button type="button" class="btn-ouvir" data-acao="ouvir" data-parte="${p}"${chave ? ` data-chave="${esc(chave)}"` : ''}>${IC_OUVIR}<span>${OUVIR_ROT[p]}</span></button>`;
+  return `<div class="ouvir" role="group" aria-label="Ouvir em voz alta${chave ? ': ' + esc(BASE_LEGAL[chave].titulo) : ''}">${chave ? b('b') : (respondida ? b('c') : '') + b('q')}
+    <div class="ouvir-mais" hidden><button type="button" class="btn-ouvir" data-acao="ouvir-parar">${IC_PARA}<span>Parar</span></button>
+    <label>Velocidade <select class="ouvir-vel">${VELOCIDADES.map(([v, t]) => `<option value="${v}" ${v === velLeitura() ? 'selected' : ''}>${t}</option>`).join('')}</select></label></div>
+    <div class="ouvir-aviso" role="alert"></div></div>`;
+}
+/* o que a voz diz, já por extenso */
+function textosDaQuestao(q, art) {
+  const f = t => paraFala(t, { mat: q.m }), l = [], tx = q.tx && TEXTOS[q.tx];
+  if (tx) { if (textoAberto(q)) l.push('Texto de apoio. ' + f(tx.t || '') + '.', ...(tx.p || []).map(f), 'Fim do texto.'); else l.push('O texto de apoio está recolhido. Abra o texto para ouvir.'); }
+  for (const b of q.e) { const n = Array.isArray(b) && romano(String(b[0]).replace(/[.\s)]+$/, '')); l.push(Array.isArray(b) ? `${n ? 'Item ' + n : f(b[0])}. ${f(b[1])}` : f(b)); }
+  q.a.forEach((t, k) => l.push(`Alternativa ${LETRAS[k]}${$(`.alt.riscada[data-alt="${k}"]`, art) ? ', riscada' : ''}. ${f(t)}`));
+  return l;
+}
+function textosDaCorrecao(q, marcada) {
+  const f = t => paraFala(t, { mat: q.m }), ok = marcada === q.g;
+  const l = [marcada == null ? `Sem resposta. A alternativa certa é a ${LETRAS[q.g]}.` : ok ? `Você acertou! A alternativa certa é a ${LETRAS[q.g]}.` : `Você errou. Você marcou a alternativa ${LETRAS[marcada]}. A alternativa certa é a ${LETRAS[q.g]}.`];
+  if (q.ai) l.push('Análise dos itens.', ...q.ai.map(([r, t]) => { const n = romano(String(r).replace(/[.\s)]+$/, '')); return `${n ? 'Item ' + n : f(r)}. ${f(t)}`; }));
+  l.push('Comentário de cada alternativa.'); let ant = '';
+  q.c.forEach(([ref, t], k) => {
+    const diz = /^(Certa|Correta|Errada|Incorreta)\b/.test(t) ? '' : k === q.g ? 'Certa. ' : 'Errada. ';
+    l.push(`Alternativa ${LETRAS[k]}. ${diz}${f(t)}`); if (ref !== ant && !/^Análise dos itens/.test(ref)) l.push(`Fundamento: ${f(ref)}`); ant = ref;
+  });
+  return l;
+}
+function textosDaBase(d) {
+  const item = d.tipo === 'lei' ? 'Inciso' : 'Item';
+  return [paraFala(d.titulo) + '.', ...d.texto.map(t => {
+    if (/^[([]\.\.\.[)\]]$/.test(t.trim())) return 'Há um trecho omitido aqui.';
+    const r = /^([IVXLC]+)\s*[-–]\s*/.exec(t), n = r && romano(r[1]), a = /^([a-z])\)\s*/.exec(t);
+    return n ? `${item} ${n}. ${paraFala(t.slice(r[0].length))}` : a ? `Alínea ${a[1]}. ${paraFala(t.slice(a[0].length))}` : paraFala(t);
+  })];
+}
+const AVISO_VOZ = {
+  'sem-voz': () => `Este aparelho não tem voz em português, e por isso a leitura não começou. ${ehIOS() ? 'No iPhone, procure por “Vozes” em Ajustes › Acessibilidade e baixe uma voz em português.' : ehAndroid() ? 'Nas configurações do celular, procure por “conversão de texto em voz” e instale a voz em português (Brasil).' : 'Nas configurações do computador, procure por “voz” ou “fala” e instale a voz em português (Brasil).'} Depois, abra o site de novo.`,
+  'sem-suporte': () => `Este navegador não lê em voz alta. Abra o site no ${ehIOS() ? 'Safari' : 'Chrome'} e toque de novo em “Ouvir”.`,
+  falhou: () => 'A voz do aparelho não respondeu. Toque de novo em “Ouvir”. Se continuar, feche e abra o navegador.'
+};
+let ouvindo = null;   // { caixa, botao, parte } do quadro que está lendo
+function pintarOuvir(estado) {
+  const o = ouvindo; if (!o) return;
+  const on = estado !== 'parado', ic = { lendo: IC_PAUSA, pausado: IC_SEGUE, parado: IC_OUVIR }[estado];
+  o.botao.innerHTML = `${ic}<span>${{ lendo: 'Pausar', pausado: 'Continuar', parado: OUVIR_ROT[o.parte] }[estado]}</span>`; o.botao.classList.toggle('ativo', on);
+  $('.ouvir-mais', o.caixa).hidden = !on;
+  if (!on) { if (o.caixa.contains(document.activeElement) && document.activeElement !== o.botao) o.botao.focus({ preventScroll: true }); ouvindo = null; }
+}
+const leitor = criarLeitor({
+  aoMudar: pintarOuvir,
+  aoAvisar: k => { const c = S.ouvirCaixa; if (c?.isConnected) $('.ouvir-aviso', c).textContent = AVISO_VOZ[k](); }
+});
 function questaoHTML(q, { num, total, marcada = null, respondida = false, modo = 'pratica' }) {
   const ok = respondida && marcada === q.g;
   const r = S.doc?.r?.[q.id];
   const tesoura = !respondida;              // dá para riscar enquanto a questão não foi corrigida
   const riscos = tesoura ? riscosDe(q.id) : [];
-  let alts = '<ol class="alternativas">';
+  let alts = '<ol class="alternativas" role="list" aria-label="Alternativas">';
   q.a.forEach((t, k) => {
     let cls = '';
     if (respondida) { if (k === q.g) cls = 'certa'; else if (k === marcada) cls = 'errada'; }
     else if (k === marcada) cls = 'marcada';
     const risc = riscos.includes(k);
     const rot = risc ? `Desfazer o risco da alternativa ${LETRAS[k]}` : `Riscar a alternativa ${LETRAS[k]}`;
-    alts += `<li${tesoura ? ' class="com-tesoura"' : ''}>${tesoura ? `<button type="button" class="tesoura ${risc ? 'ativa' : ''}" data-acao="riscar" data-alt="${k}" title="${rot}" aria-label="${rot}" aria-pressed="${risc}">${IC_TESOURA}</button>` : ''}<button type="button" class="alt ${cls} ${risc ? 'riscada' : ''}" data-acao="marcar" data-alt="${k}" ${respondida ? 'disabled' : ''} aria-pressed="${k === marcada}">
-      <span class="letra">${LETRAS[k]}</span><span class="txt">${esc(t)}</span></button></li>`;
+    /* leitor de tela: a alternativa vem antes da tesoura dela (na tela, a tesoura continua à esquerda); depois da resposta, deixa de ser botão e diz se é a certa e se foi a marcada */
+    const dentro = `<span class="letra"><span class="sr">Alternativa </span>${LETRAS[k]}<span class="sr">. </span></span><span class="txt">${esc(t)}</span>`;
+    alts += respondida
+      ? `<li><div class="alt ${cls}" data-alt="${k}">${dentro}${k === q.g || k === marcada ? `<span class="sr"> (${[k === q.g ? 'alternativa certa' : 'errada', k === marcada && 'a sua resposta'].filter(Boolean).join(', ')})</span>` : ''}</div></li>`
+      : `<li class="com-tesoura"><button type="button" class="alt ${cls} ${risc ? 'riscada' : ''}" data-acao="marcar" data-alt="${k}" aria-pressed="${k === marcada}">${dentro}<span class="sr sr-risco">${risc ? ' (riscada)' : ''}</span></button><button type="button" class="tesoura ${risc ? 'ativa' : ''}" data-acao="riscar" data-alt="${k}" title="${rot}" aria-label="${rot}">${IC_TESOURA}</button></li>`;
   });
   alts += '</ol>';
   const historico = (modo === 'pratica' && r && !respondida)
     ? `<span class="pilula ${r.ok ? 'p-certa' : 'p-errada'}" title="Sua última resposta a esta questão">${r.ok ? 'Você já acertou' : 'Você já errou'} · ${r.n}×</span>` : '';
   return `<article class="questao ${respondida ? (ok ? 'acertou' : 'errou') : ''}" data-qid="${q.id}">
-    <div class="q-cab"><span class="q-num">Questão ${num}${total ? ` <span class="apagado" style="font-size:.85rem">de ${total}</span>` : ''}</span>${pilulaOrigem(q)}${historico}${videoDe(q.id) ? '<span class="pilula p-video" title="Esta questão tem resolução em vídeo, que aparece depois de responder">▶ tem vídeo</span>' : ''}<span class="q-cod">${q.id}</span></div>
+    <div class="q-cab"><span class="q-num" role="heading" aria-level="3" tabindex="-1">Questão ${num}${total ? ` <span class="apagado" style="font-size:.85rem">de ${total}</span>` : ''}</span>${pilulaOrigem(q)}${historico}${videoDe(q.id) ? '<span class="pilula p-video" title="Esta questão tem resolução em vídeo, que aparece depois de responder"><span aria-hidden="true">▶ </span>tem vídeo</span>' : ''}<span class="q-cod">${q.id}</span></div>
     <div class="q-topico">${esc(MAT[q.m].nome)} · <b>${q.tp}. ${esc(TOP[q.m + ':' + q.tp])}</b>${seloCargo(q.m, true)}</div>
+    ${ouvirHTML(respondida)}
     ${faixaAviso(q)}
     ${enunciadoHTML(q, tesoura ? riscos : null)}
     ${alts}
-    ${respondida && modo !== 'simulado' ? `<div class="resultado ${ok ? 'ok' : 'nok'}"><span class="ic"><span>${ok ? '✓' : '✗'}</span></span>${ok ? 'Você acertou!' : (marcada == null ? `Sem resposta. Gabarito: ${LETRAS[q.g]}` : `Você errou. Gabarito: ${LETRAS[q.g]}`)}</div>` : ''}
+    ${respondida && modo !== 'simulado' ? `<div class="resultado ${ok ? 'ok' : 'nok'}" tabindex="-1" role="group"><span class="ic" aria-hidden="true"><span>${ok ? '✓' : '✗'}</span></span><span>${ok ? 'Você acertou!' : (marcada == null ? `Sem resposta. Gabarito: ${LETRAS[q.g]}` : `Você errou. Gabarito: ${LETRAS[q.g]}`)}${marcada == null ? '' : `<span class="sr">${ok ? '' : '.'} Você marcou a alternativa ${LETRAS[marcada]}. A explicação de cada alternativa vem a seguir.</span>`}</span></div>` : ''}
     ${respondida ? correcaoHTML(q, marcada) : ''}
-    ${modo !== 'simulado' ? `<div class="q-erro"><button type="button" class="btn btn-texto btn-peq" data-acao="avisar-erro" data-id="${q.id}">⚑ Avisar erro nesta questão</button></div>` : ''}
+    ${modo !== 'simulado' ? `<div class="q-erro"><button type="button" class="btn btn-texto btn-peq" data-acao="avisar-erro" data-id="${q.id}"><span aria-hidden="true">⚑ </span>Avisar erro nesta questão</button></div>` : ''}
   </article>`;
 }
 
@@ -681,8 +782,14 @@ function abrirMenuMobile() {
   if (conferindo()) anotarConf('menu');
   else { S.menuAberto = true; try { localStorage.setItem('cdc_menu_aberto', '1'); } catch (e) { } }
   $('#menu').classList.add('aberto'); $('#veu').classList.add('aberto'); atualizarBotaoMenu();
+  $('#abrir-menu').setAttribute('aria-expanded', 'true'); $('#menu a')?.focus({ preventScroll: true });
 }
-function fecharMenuMobile() { $('#menu').classList.remove('aberto'); $('#veu').classList.remove('aberto'); }
+function fecharMenuMobile() {
+  const tinha = $('#menu').classList.contains('aberto') && $('#menu').contains(document.activeElement);
+  $('#menu').classList.remove('aberto'); $('#veu').classList.remove('aberto'); $('#abrir-menu').setAttribute('aria-expanded', 'false');
+  if (tinha) $('#abrir-menu').focus({ preventScroll: true });
+}
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#menu').classList.contains('aberto')) fecharMenuMobile(); });
 
 /* ------------------------------------------------------------------ instalar o app (PWA)
    Item "Instalar o app" no menu: só no celular e só fora do app (some quando o site é aberto pelo ícone).
@@ -1433,7 +1540,7 @@ function revisoesHTML() {
       <b>${esc(t)}</b></a>`).join('')}</div></section>`;
 }
 async function telaQuestoes(c, sub) {
-  if (sub[0] === 'resolver' && S.pratica) return telaResolver(c);
+  if (sub[0] === 'resolver' && S.pratica) { telaResolver(c); return focarQuestao(); }
   if (!S.filtros.q) S.filtros.q = filtrosPadrao();
   const totalResp = Object.keys(S.doc.r).length;
   c.innerHTML = `${faixaDemo()}
@@ -1486,9 +1593,9 @@ function telaResolver(c) {
     <div class="q-progresso"><i style="width:${pct(p.i + 1, p.ids.length)}%"></i></div>
     ${questaoHTML(q, { num: p.i + 1, total: p.ids.length, marcada: resp ? resp.alt : (p.marc[id] ?? null), respondida: !!resp })}
     <div class="q-acoes">
-      <div class="navq"><button class="btn" data-acao="nav" data-d="-1" ${p.i === 0 ? 'disabled' : ''}>← Anterior</button>
-      ${resp ? '' : `<button class="btn" data-acao="nav" data-d="1" ${p.i === p.ids.length - 1 ? 'disabled' : ''}>Pular →</button>`}</div>
-      ${resp ? (p.i === p.ids.length - 1 || fim ? `<button class="btn btn-ouro" data-acao="encerrar-pratica">Ver resultado</button>` : `<button class="btn btn-ouro" data-acao="nav" data-d="1">Próxima questão →</button>`)
+      <div class="navq"><button class="btn" data-acao="nav" data-d="-1" ${p.i === 0 ? 'disabled' : ''} aria-label="Questão anterior"><span aria-hidden="true">← </span>Anterior</button>
+      ${resp ? '' : `<button class="btn" data-acao="nav" data-d="1" ${p.i === p.ids.length - 1 ? 'disabled' : ''} aria-label="Pular esta questão">Pular<span aria-hidden="true"> →</span></button>`}</div>
+      ${resp ? (p.i === p.ids.length - 1 || fim ? `<button class="btn btn-ouro" data-acao="encerrar-pratica">Ver resultado</button>` : `<button class="btn btn-ouro" data-acao="nav" data-d="1">Próxima questão<span aria-hidden="true"> →</span></button>`)
         : `<button class="btn btn-ouro" data-acao="responder" ${p.marc[id] == null ? 'disabled' : ''}>Responder</button>`}
     </div>`;
 }
@@ -1623,13 +1730,13 @@ function telaFazerSimulado(c) {
     <div>
       <div class="q-barra"><h2 style="margin:0">Simulado ${SIMULADOS[s.tipo || 'analista'].curto} · ${esc(MAT[q.m].nome)}</h2><span class="texto2">${nResp} de ${s.qids.length} respondidas</span></div>
       ${questaoHTML(q, { num: s.i + 1, total: s.qids.length, marcada: s.resp[q.id] ?? null, respondida: false, modo: 'simulado' })}
-      <div class="q-acoes"><div class="navq"><button class="btn" data-acao="sim-nav" data-d="-1" ${s.i === 0 ? 'disabled' : ''}>← Anterior</button>
-        <button class="btn" data-acao="sim-nav" data-d="1" ${s.i === s.qids.length - 1 ? 'disabled' : ''}>Próxima →</button></div>
+      <div class="q-acoes"><div class="navq"><button class="btn" data-acao="sim-nav" data-d="-1" ${s.i === 0 ? 'disabled' : ''} aria-label="Questão anterior"><span aria-hidden="true">← </span>Anterior</button>
+        <button class="btn" data-acao="sim-nav" data-d="1" ${s.i === s.qids.length - 1 ? 'disabled' : ''} aria-label="Próxima questão">Próxima<span aria-hidden="true"> →</span></button></div>
         <button class="btn btn-ouro" data-acao="sim-finalizar">Finalizar simulado</button></div>
     </div>
     <aside class="sim-lado">
       <div class="cartao" style="text-align:center"><div class="rot texto2 pequeno" style="font-weight:800">TEMPO DE PROVA</div><div class="cronometro" id="cronometro">${fmtTempo((Date.now() - s.inicio) / 1000)}</div></div>
-      <div class="cartao"><div class="mapa-sim">${s.qids.map((id, k) => `<button data-acao="sim-ir" data-k="${k}" class="${s.resp[id] != null ? 'resp' : ''} ${k === s.i ? 'atual' : ''}" title="${esc(MAT[Q[id].m].curto)}">${k + 1}</button>`).join('')}</div>
+      <div class="cartao"><div class="mapa-sim">${s.qids.map((id, k) => `<button data-acao="sim-ir" data-k="${k}" aria-label="Questão ${k + 1}, ${esc(MAT[Q[id].m].nome)}, ${s.resp[id] != null ? 'respondida' : 'sem resposta'}"${k === s.i ? ' aria-current="true"' : ''} class="${s.resp[id] != null ? 'resp' : ''} ${k === s.i ? 'atual' : ''}" title="${esc(MAT[Q[id].m].curto)}">${k + 1}</button>`).join('')}</div>
       <p class="texto2 pequeno" style="margin:10px 0 0">Clique numa alternativa para marcar; clique de novo para desmarcar. Você pode trocar a resposta até finalizar.</p></div>
     </aside></div>`;
   clearInterval(S.simTimer);
@@ -1687,7 +1794,7 @@ async function telaVerSimulado(c, sid) {
       <div class="barras">${MATS.filter(m => s.porMateria?.[m]).map(m => { const p = s.porMateria[m]; return barraLinha(MAT[m].nome, p.a, p.t); }).join('')}</div></section>
     <section class="cartao" style="margin-top:16px"><div class="q-barra"><h2 style="margin:0">Gabarito e comentários</h2>
       <div class="seg"><button class="${soErr ? '' : 'ativa'}" data-acao="sim-filtro" data-v="0">Todas</button><button class="${soErr ? 'ativa' : ''}" data-acao="sim-filtro" data-v="1">Só as que errei</button></div></div>
-      <div class="mapa-sim" style="margin-bottom:16px">${itens.map(x => `<button data-acao="rolar" data-alvo="sq-${x.k}" class="${x.alt === Q[x.id].g ? 'ok' : 'nok'}">${x.k + 1}</button>`).join('')}</div>
+      <div class="mapa-sim" style="margin-bottom:16px">${itens.map(x => `<button data-acao="rolar" data-alvo="sq-${x.k}" aria-label="Ir para a questão ${x.k + 1}: ${x.alt === Q[x.id].g ? 'acertou' : x.alt == null ? 'sem resposta' : 'errou'}" class="${x.alt === Q[x.id].g ? 'ok' : 'nok'}">${x.k + 1}</button>`).join('')}</div>
       <div style="display:grid;gap:16px">${lista.map(x => `<div id="sq-${x.k}">${questaoHTML(Q[x.id], { num: x.k + 1, total: s.total, marcada: x.alt, respondida: true, modo: 'revisao' })}</div>`).join('') || '<div class="vazio">Você não errou nenhuma questão neste simulado. 🎉</div>'}</div>
     </section>${rodape()}`;
 }
@@ -3304,6 +3411,7 @@ const ACOES = {
   },
   'video': el => {           // o YouTube só carrega quando o aluno pede
     const caixa = el.closest('.video-q'); if (!caixa) return;
+    leitor.parar();
     const id = caixa.dataset.video;
     caixa._original = caixa.innerHTML;          // para o botão "Fechar vídeo" voltar ao estado inicial
     caixa.classList.add('aberto');
@@ -3338,6 +3446,8 @@ const ACOES = {
       if (S.sim.resp[id] === alt) delete S.sim.resp[id];
       else { S.sim.resp[id] = alt; definirRisco(id, alt, false); }   // marcar desfaz o risco
       salvarSimLocal(); telaFazerSimulado($('#conteudo'));
+      $(`.alt[data-alt="${alt}"]`)?.focus({ preventScroll: true });   // a tela foi refeita: o foco volta à alternativa
+      anunciar(S.sim.resp[id] === alt ? `Alternativa ${LETRAS[alt]} marcada.` : `Alternativa ${LETRAS[alt]} desmarcada.`);
       return;
     }
     const p = S.pratica; if (!p || p.resp[id]) return;
@@ -3345,6 +3455,7 @@ const ACOES = {
     if (p.marc[id] === alt && riscosDe(id).includes(alt)) { definirRisco(id, alt, false); pintarRisco(art, alt, false); }
     $$('.alt', art).forEach(b => { const k = +b.dataset.alt; b.classList.toggle('marcada', k === p.marc[id]); b.setAttribute('aria-pressed', k === p.marc[id]); });
     const r = $('[data-acao="responder"]'); if (r) r.disabled = p.marc[id] == null;
+    anunciar(p.marc[id] === alt ? `Alternativa ${LETRAS[alt]} marcada. Use o botão Responder para conferir.` : `Alternativa ${LETRAS[alt]} desmarcada.`);
   },
   'responder': () => {
     const p = S.pratica; const id = p.ids[p.i]; const alt = p.marc[id];
@@ -3355,6 +3466,7 @@ const ACOES = {
     registrarRespostas([{ id, alt }]);
     gaEvento('questao_respondida', { materia: Q[id].m, acertou: ok ? 'sim' : 'nao' });
     telaResolver($('#conteudo'));
+    $('.resultado')?.focus({ preventScroll: true });   // o leitor de tela lê o resultado logo depois da resposta
     $('.resultado')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
   },
   'texto-apoio': (el) => {
@@ -3368,9 +3480,10 @@ const ACOES = {
     const art = el.closest('[data-qid]'); const id = art.dataset.qid; const k = el.dataset.item;
     const riscar = !riscosDe(id).includes(k);
     definirRisco(id, k, riscar);
-    const it = el.closest('.item'); if (it) it.classList.toggle('riscado', riscar);
-    el.classList.toggle('ativa', riscar); el.setAttribute('aria-pressed', riscar);
-    const rotulo = (it?.querySelector('b')?.textContent || '').replace(/[.\s]+$/, '');
+    const it = el.closest('.item'); if (it) { it.classList.toggle('riscado', riscar); const s = $('.sr-risco', it); if (s) s.textContent = riscar ? ' (riscado)' : ''; }
+    el.classList.toggle('ativa', riscar);
+    const rotulo = (it?.querySelector('b [aria-hidden], b')?.textContent || '').replace(/[.\s]+$/, '');
+    anunciar(`Item ${rotulo} ${riscar ? 'riscado' : 'sem risco'}.`);
     const t = riscar ? `Desfazer o risco do item ${rotulo}` : `Riscar o item ${rotulo}`;
     el.title = t; el.setAttribute('aria-label', t);
   },
@@ -3379,10 +3492,11 @@ const ACOES = {
     const riscar = !riscosDe(id).includes(k);
     definirRisco(id, k, riscar);
     pintarRisco(art, k, riscar);
+    anunciar(`Alternativa ${LETRAS[k]} ${riscar ? 'riscada' : 'sem risco'}.`);
     if (!riscar) return;
     // riscar a alternativa que estava marcada desfaz a marcação
     if (location.hash.startsWith('#/simulados/fazer')) {
-      if (S.sim?.resp[id] === k) { delete S.sim.resp[id]; salvarSimLocal(); telaFazerSimulado($('#conteudo')); }
+      if (S.sim?.resp[id] === k) { delete S.sim.resp[id]; salvarSimLocal(); telaFazerSimulado($('#conteudo')); $(`.tesoura[data-alt="${k}"]`)?.focus({ preventScroll: true }); }
       return;
     }
     const p = S.pratica;
@@ -3392,7 +3506,7 @@ const ACOES = {
       const r = $('[data-acao="responder"]'); if (r) r.disabled = true;
     }
   },
-  'nav': (el) => { const p = S.pratica; p.i = Math.min(p.ids.length - 1, Math.max(0, p.i + +el.dataset.d)); telaResolver($('#conteudo')); topo(); },
+  'nav': (el) => { const p = S.pratica; p.i = Math.min(p.ids.length - 1, Math.max(0, p.i + +el.dataset.d)); telaResolver($('#conteudo')); topo(); focarQuestao(); },
   'encerrar-pratica': () => { if (!Object.keys(S.pratica.resp).length) { S.pratica = null; return ir('#/questoes'); } resultadoPratica(); },
   'refazer-erradas': () => { const e = S.pratica._erradas; iniciarPratica(e, 'Refazendo as que errei'); },
   'nova-pratica': () => { S.pratica = null; ir('#/questoes'); },
@@ -3411,13 +3525,13 @@ const ACOES = {
   },
   'continuar-sim': () => { S.sim = lerSimLocal(); ir('#/simulados/fazer'); },
   'descartar-sim': async () => { if (await confirmar('Descartar o simulado?', 'As respostas deste simulado em andamento serão perdidas.', 'Descartar', true)) { if (S.sim || lerSimLocal()) limparRiscos((S.sim || lerSimLocal()).qids || []); S.sim = null; apagarSimLocal(); render(); } },
-  'sim-nav': (el) => { S.sim.i = Math.min(S.sim.qids.length - 1, Math.max(0, S.sim.i + +el.dataset.d)); salvarSimLocal(); telaFazerSimulado($('#conteudo')); topo(); },
-  'sim-ir': (el) => { S.sim.i = +el.dataset.k; salvarSimLocal(); telaFazerSimulado($('#conteudo')); topo(); },
+  'sim-nav': (el) => { S.sim.i = Math.min(S.sim.qids.length - 1, Math.max(0, S.sim.i + +el.dataset.d)); salvarSimLocal(); telaFazerSimulado($('#conteudo')); topo(); focarQuestao(); },
+  'sim-ir': (el) => { S.sim.i = +el.dataset.k; salvarSimLocal(); telaFazerSimulado($('#conteudo')); topo(); focarQuestao(); },
   'sim-finalizar': () => finalizarSimulado(),
   'ver-sim': (el) => { S.simSoErradas = false; ir('#/simulados/ver/' + el.dataset.id); },
   'voltar-sims': () => ir('#/simulados'),
   'sim-filtro': (el) => { S.simSoErradas = el.dataset.v === '1'; render(); },
-  'rolar': (el) => { const a = document.getElementById(el.dataset.alvo); if (a) a.scrollIntoView({ behavior: 'smooth' }); else { S.simSoErradas = false; render().then(() => document.getElementById(el.dataset.alvo)?.scrollIntoView()); } },
+  'rolar': (el) => { const a = document.getElementById(el.dataset.alvo); if (a) { a.scrollIntoView({ behavior: 'smooth' }); $('.q-num', a)?.focus({ preventScroll: true }); } else { S.simSoErradas = false; render().then(() => document.getElementById(el.dataset.alvo)?.scrollIntoView()); } },
   // cadernos
   'novo-caderno': () => { S.filtros.cadNovo = null; ir('#/cadernos/novo'); },
   'salvar-filtro-caderno': async (el) => {
@@ -3559,9 +3673,14 @@ document.addEventListener('change', e => {
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape') fecharImpressao();
   if (!location.hash.startsWith('#/questoes/resolver') || !S.pratica || e.target.matches('input, select, textarea')) return;
+  if (e.ctrlKey || e.metaKey || e.altKey || $('.modal-fundo')) return;   // Ctrl+C não marca a C; com janela aberta, o teclado é da janela
   const k = e.key.toUpperCase();
   if (LETRAS.includes(k) && k.length === 1) { const b = $(`.alt[data-alt="${LETRAS.indexOf(k)}"]`); if (b && !b.disabled) b.click(); }
-  else if (e.key === 'Enter') { const b = $('[data-acao="responder"]') || $('.q-acoes .btn-ouro'); if (b && !b.disabled) b.click(); }
+  else if (e.key === 'Enter') {
+    /* Enter num botão ou link vale para ele. Exceção: na alternativa já marcada, Enter responde (como depois de clicar nela) */
+    const foco = e.target.closest('button, a, summary'); if (foco && !foco.matches('.alt[aria-pressed="true"]')) return;
+    if (foco) e.preventDefault();
+    const b = $('[data-acao="responder"]') || $('.q-acoes .btn-ouro'); if (b && !b.disabled) b.click(); }
   else if (e.key === 'ArrowRight') $('[data-acao="nav"][data-d="1"]:not(:disabled)')?.click();
   else if (e.key === 'ArrowLeft') $('[data-acao="nav"][data-d="-1"]:not(:disabled)')?.click();
 });
@@ -4640,6 +4759,29 @@ function avisoCookies() {
     if (b.dataset.ck === 'sim') carregarGA();
   });
 }
+ACOES['ouvir'] = el => {
+  if (ouvindo?.botao === el) return leitor.estado === 'lendo' ? leitor.pausar() : leitor.continuar();
+  leitor.parar();
+  const caixa = el.closest('.ouvir'), art = el.closest('[data-qid]'), q = Q[art.dataset.qid], parte = el.dataset.parte;
+  const m = $('.coment.sua .c-letra', art), marcada = m ? LETRAS.indexOf(m.lastChild.textContent.trim()) : null;
+  $$('.ouvir-aviso', caixa).forEach(x => { x.textContent = ''; });
+  $$('.video-q.aberto .fechar-video').forEach(b => b.click());   // não fala por cima do vídeo da questão
+  S.ouvirCaixa = caixa; ouvindo = { caixa, botao: el, parte }; $('.ouvir-vel', caixa).value = velLeitura();
+  const papel = caixa.closest('.base-papel');   // fechou a setinha: a leitura dela para
+  leitor.ler(papel ? textosDaBase(BASE_LEGAL[el.dataset.chave]) : parte === 'c' ? textosDaCorrecao(q, marcada) : textosDaQuestao(q, art), { velocidade: velLeitura(), enquanto: () => caixa.isConnected && !papel?.hidden });
+};
+ACOES['ouvir-parar'] = () => leitor.parar();
+document.addEventListener('change', e => {
+  if (!e.target.matches('.ouvir-vel')) return;
+  S.velLeitura = +e.target.value; try { localStorage.setItem('cdc_voz_vel', e.target.value); } catch (x) { }
+  leitor.velocidade(S.velLeitura);
+});
+ACOES['base-legal'] = el => {
+  const abrir = el.getAttribute('aria-expanded') !== 'true';
+  const papel = document.getElementById(el.getAttribute('aria-controls'));
+  if (!abrir && ouvindo && papel.contains(ouvindo.caixa)) leitor.parar();
+  el.setAttribute('aria-expanded', abrir); papel.hidden = !abrir;
+};
 ACOES['cookies-mudar'] = () => {
   const novo = consentimento() === 'sim' ? 'nao' : 'sim';
   salvarConsentimento(novo);

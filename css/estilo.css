@@ -339,6 +339,52 @@ input:focus, select:focus { border-color: var(--ouro2); outline: none; }
 .coment .ref.juris { color: var(--azul); }
 .coment p { margin: 0; }
 .coment.sua { box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--ouro) 70%, transparent); }
+/* acessibilidade das questões (02/01/2027): "Ouvir a questão", tesoura depois da alternativa na leitura e à esquerda na tela */
+.ouvir { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 14px; }
+.btn-ouvir { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 6px 16px 6px 12px; border: 1.5px solid var(--ouro2); border-radius: 99px; background: transparent; color: var(--texto); font: 800 .95rem Nunito, system-ui, sans-serif; text-align: left; cursor: pointer; }
+.btn-ouvir svg { flex: none; color: var(--ouro-claro); }
+.btn-ouvir:hover { background: color-mix(in srgb, var(--ouro) 14%, transparent); }
+.btn-ouvir.ativo { background: #DBB040; border-color: #DBB040; color: #0E2449; }
+.btn-ouvir.ativo svg { color: inherit; }
+.ouvir-mais { display: contents; }
+.ouvir-mais[hidden] { display: none; }
+.ouvir-mais label { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; font-size: .92rem; color: var(--texto2); }
+.ouvir label { max-width: 100%; }
+.ouvir-vel { width: auto; min-width: 0; max-width: 100%; flex: 0 1 auto; min-height: 44px; }
+.ouvir-aviso { flex: 1 1 100%; }
+.ouvir-aviso:not(:empty) { padding: 10px 14px; border: 1.5px solid var(--laranja); border-radius: 12px; background: var(--laranja-bg); line-height: 1.5; }
+.alternativas .tesoura, .item .tesoura { order: -1; }
+.q-num:focus, .resultado:focus { outline: none; }
+:root[data-tema="escuro"] :is(.questao, .filtros) { --apagado: #93A2BC; }   /* letras miúdas com contraste de leitura */
+:root[data-tema="claro"] :is(.questao, .filtros) { --apagado: #5F6D85; }
+div.alt, div.alt:hover { cursor: default; }
+div.alt:not(.certa):not(.errada):hover { border-color: var(--borda); }
+.pular-conteudo { position: fixed; left: 12px; top: -80px; z-index: 100; min-height: 44px; padding: 8px 18px; border: 2px solid #0E2449; border-radius: 99px; background: #DBB040; color: #0E2449; font: 800 1rem Nunito, system-ui, sans-serif; }
+.pular-conteudo:focus { top: 12px; }
+/* texto oficial do comentário (02/01/2027): setinha fechada e, dentro, a folha de papel (igual nos dois temas) */
+.bases { display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; gap: 4px; margin-top: 8px; }
+.analise .linha .bases { grid-column: 2; margin-top: 2px; }
+.base-cab { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; max-width: 100%; padding: 6px 12px 6px 4px; border: 0; border-radius: 10px; background: none; color: var(--texto2); font: 600 .95rem/1.35 Nunito, system-ui, sans-serif; text-align: left; cursor: pointer; }
+.base-cab b, .analise .linha .base-cab b { color: var(--texto); font-weight: 800; font-family: inherit; }
+.base-cab:hover b { text-decoration: underline; }
+.base-cab:focus-visible, .base-fonte:focus-visible { outline: 3px solid var(--ouro); outline-offset: 2px; }
+.base-cab .seta { flex: none; width: 24px; height: 24px; display: grid; place-items: center; border-radius: 50%; border: 1.5px solid var(--ouro2); color: var(--ouro-claro); font-size: .85rem; transition: transform .15s; }
+.base-cab[aria-expanded="true"] .seta { transform: rotate(90deg); }
+.base-papel { margin: 2px 0 8px; padding: 16px 20px 12px; border: 1px solid #DCCFAE; border-radius: 4px; background: #FBF6E8; color: #2A2317; box-shadow: 0 2px 8px rgba(0, 0, 0, .22); font: 400 1.06rem/1.62 Georgia, 'Times New Roman', 'Noto Serif', serif; overflow-wrap: break-word; }
+.base-papel .base-tit { margin-bottom: 10px; padding-bottom: 8px; border-bottom: 1px solid #DCCFAE; font-weight: 700; font-size: .95rem; color: #5A4A24; }
+.base-papel .ouvir { margin: 0 0 12px; }
+.base-papel .btn-ouvir { padding: 4px 14px 4px 10px; border-color: #B08A2E; color: #2A2317; font-size: .88rem; }
+.base-papel .btn-ouvir svg { width: 18px; height: 18px; color: #7A4E00; }
+.base-papel .btn-ouvir.ativo { background: #DBB040; border-color: #DBB040; color: #0E2449; }
+.base-papel .btn-ouvir.ativo svg { color: inherit; }
+.base-papel .ouvir label { color: #5A4A24; font-family: Nunito, system-ui, sans-serif; }
+.base-papel .ouvir-vel { background: #fff; color: #2A2317; border-color: #B08A2E; color-scheme: light; }
+.base-papel .ouvir-aviso:not(:empty) { background: #FFF0E2; border-color: #B85500; color: #2A2317; font-family: Nunito, system-ui, sans-serif; font-size: .95rem; }
+.base-papel p, .coment .base-papel p { margin: 0 0 10px; }
+.base-fonte { display: inline-flex; align-items: center; min-height: 44px; color: #7A4E00; font: 800 .95rem Nunito, system-ui, sans-serif; text-decoration: underline; }
+@media (max-width: 560px) { .base-papel { padding: 14px 14px 8px; } .coment .base-papel { margin-left: -4px; margin-right: -4px; } .analise .linha .bases { grid-column: 1 / -1; } }
+:root[data-tema="claro"] :is(.coment.c-certa, .coment.c-errada) .c-letra, :root[data-tema="claro"] .alt:is(.certa, .errada) .letra { color: #fff; }
+@media (max-width: 560px) { .analise .linha { grid-template-columns: 1.6em minmax(0, 1fr); gap: 4px; } .itens .item { grid-template-columns: 1.7em 1fr; gap: 4px; } .itens .item.com-tesoura { grid-template-columns: 26px 1.7em 1fr; } }
 .navq { display: flex; gap: 8px; flex-wrap: wrap; }
 
 /* grade de navegação do simulado */
@@ -442,8 +488,8 @@ details.bloco-materia > div { padding: 0 16px 14px; }
   }
   .marca-mini { display: flex; align-items: center; gap: 8px; color: #F4F1E9; text-decoration: none; font-family: 'Playfair Display', Georgia, serif; font-size: 1.08rem; }
   .marca-mini b { color: #E9CD82; }
-  .menu { position: fixed; left: 0; top: 0; bottom: 0; width: min(300px, 84vw); z-index: 45; transform: translateX(-102%); transition: transform .22s ease; height: 100%; }
-  .menu.aberto { transform: none; box-shadow: 0 0 40px rgba(0,0,0,.5); }
+  .menu { position: fixed; left: 0; top: 0; bottom: 0; width: min(300px, 84vw); z-index: 45; transform: translateX(-102%); visibility: hidden; transition: transform .22s ease, visibility 0s .22s; height: 100%; }   /* fechado: fora do teclado e do leitor de tela */
+  .menu.aberto { transform: none; visibility: visible; transition: transform .22s ease, visibility 0s; box-shadow: 0 0 40px rgba(0,0,0,.5); }
   .veu.aberto { display: block; position: fixed; inset: 0; background: rgba(4,12,28,.55); z-index: 40; }
   .conteudo { padding: 20px 16px 90px; }
   .filtros { grid-template-columns: 1fr 1fr; }

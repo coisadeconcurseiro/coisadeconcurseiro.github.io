@@ -98,6 +98,21 @@ Hoje, uma questão aparece em dois cadernos: **DCIV-016** (Direito Civil) e **DA
 - Desde 02/01/2027, `AULAS_Q` tem 1.909 questões. Em Noções de Informática (INFO), 67 questões têm linha e abrem a aula do curso novo; as outras ficam sem aula, e a matéria só entra em Cursos por matéria quando o curso estiver completo. O botão "Treinar" conta também as questões de outra matéria ligadas à aula, nos cursos e em Cursos por matéria.
 - As outras matérias continuam por tópico (`AULAS`).
 
+## Texto da lei no comentário (02/01/2027)
+
+- Os textos oficiais ficam só em `dados/base-legal.js`, uma vez por dispositivo. Nenhuma palavra deles pode ser mudada. Várias questões usam o mesmo texto.
+- Na questão (`dados/questoes.js`): `b` tem cinco listas, com as chaves dos textos de cada alternativa (A a E); `bi` tem uma lista por item (I, II...). Questão sem `b` continua como antes, sem setinha.
+- O nome da setinha sai do `tipo`: `lei`, `sumula`, `tese` ("Ver a decisão do STF" se o título começa com STF; senão, "Ver a decisão"), `tese_tst` ("Ver a tese do TST") ou `doutrina`. Título que começa com "OJ": "Ver o texto da OJ". Com setinha, o nome da lei não aparece em cima do comentário. Texto sem `fonte` fica sem o link "Conferir na fonte".
+- **Para juntar um lote:** `node ferramentas/juntar_base_legal.js caminho/do/lote.txt`. A ferramenta confere códigos livres, gabarito, aulas e textos repetidos, e não grava nada se houver erro. Ela muda `base-legal.js`, `questoes.js` e `aulas.js`: trocar o `?v=` dos três no `index.html`.
+- Na impressão dos cadernos sai o comentário, sem o texto oficial.
+- Códigos usados até aqui: DTRAB até 505, DCONST até 236 e PTRAB até 183. Antes de dar um código novo, conferir sempre no próprio banco.
+
+## Acessibilidade das questões (02/01/2027)
+
+- **"Ouvir a questão":** `js/leitura.js`. Usa a voz do próprio aparelho, sem serviço pago. `paraFala` escreve por extenso artigos, parágrafos, incisos, siglas, leis e valores. Sigla nova que a voz lê mal: acrescentar em `EXTENSO` (por extenso) ou em `SOLETRA` (letra por letra). Mudou o arquivo: trocar o `?v=` no `import` do `js/app.js`.
+- **Leitor de tela e teclado:** todo botão novo nas questões precisa de nome em texto (ou `aria-label`), funcionar com Tab, Enter e espaço, e ter os desenhos e setas com `aria-hidden`. Mudança que só se vê na tela precisa de um `anunciar(...)`.
+- Atalhos no treino: A a E marcam, Enter responde ou passa para a próxima, setas trocam de questão. Enter em cima de um botão vale para o botão.
+
 ## Faixa de botões (Questões, Ranking e Raio-X)
 
 - Lista única em `dados/faixa.js`: nome, link, ordem, data para sair, troca com data e marcação de novidade. Mudou ali, muda nas três páginas. Trocar o `?v=` de `dados/faixa.js` no `index.html`.

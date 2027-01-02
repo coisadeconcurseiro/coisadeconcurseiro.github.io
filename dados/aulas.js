@@ -150,6 +150,15 @@ window.AULAS = {
    (em NLEG, 041 a 145 usam a aula do tópico).
    As de NLEG usam aulas de DHUM, e ADMPUB-027, 029 e 030, de DADM. */
 window.AULAS_Q = {
+  'DTRAB-503': ['DTRAB-A029'],
+  'DTRAB-504': ['DTRAB-A029'],
+  'DTRAB-505': ['DTRAB-A029'],
+  'DCONST-234': ['DCONST-A019'],
+  'DCONST-235': ['DCONST-A019'],
+  'DCONST-236': ['DCONST-A019'],
+  'PTRAB-181': ['PTRAB-A100'],
+  'PTRAB-182': ['PTRAB-A100'],
+  'PTRAB-183': ['PTRAB-A100'],
   'DTRAB-001': ['DTRAB-A002'],
   'DTRAB-002': ['DTRAB-A002'],
   'DTRAB-003': ['DTRAB-A002'],

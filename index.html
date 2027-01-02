@@ -29,7 +29,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Fredoka:wght@400;500;600;700&family=Nunito:ital,wght@0,400;0,600;0,700;0,800;1,400&family=Playfair+Display:wght@700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/estilo.css?v=20270102f">
+<link rel="stylesheet" href="css/estilo.css?v=20270102g">
 <link rel="stylesheet" href="css/impressao.css?v=20261220a">
 <script>
   try { var t = localStorage.getItem('cdc_tema'); if (t) document.documentElement.setAttribute('data-tema', t); } catch (e) {}
@@ -50,6 +50,7 @@
 
   <!-- APLICATIVO -->
   <div id="layout" class="layout" hidden>
+    <button type="button" class="pular-conteudo" onclick="document.getElementById('conteudo').focus()">Pular o menu e ir para o conteúdo</button>
     <header class="topo-mobile">
       <button type="button" class="btn-menu" id="abrir-menu" data-brilho="menu" aria-label="Abrir o menu">
         <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg><span>Menu</span><em id="menu-selo" class="selo-menu" hidden></em>
@@ -65,15 +66,17 @@
 
   <div id="modal-raiz"></div>
   <div id="toasts" class="toasts" aria-live="polite"></div>
+  <div id="aviso-leitor" class="sr" role="status" aria-live="polite"></div>
 
   <!-- área usada só na impressão dos cadernos -->
   <div id="impressao" class="impressao" aria-hidden="true"></div>
 
   <script src="js/config.js?v=20261227a"></script>
-  <script src="dados/questoes.js?v=20270102g"></script>
+  <script src="dados/questoes.js?v=20270102h"></script>
+  <script src="dados/base-legal.js?v=20270102a"></script>
   <script src="dados/videos.js?v=20270102a"></script>
   <script src="dados/faixa.js?v=20270102a"></script>
-  <script src="dados/aulas.js?v=20270102b"></script>
+  <script src="dados/aulas.js?v=20270102c"></script>
   <script src="dados/reta.js?v=20261220a"></script>
   <script src="dados/discursiva.js?v=20261220a"></script>
   <script src="dados/novidades.js?v=20270102e"></script>
@@ -81,6 +84,6 @@
   <script src="dados/intensivos.js?v=20270102a"></script>
   <script src="dados/correcao.js?v=20261221c"></script>
   <script src="dados/duvidas.js?v=20261227a"></script>
-  <script type="module" src="js/app.js?v=20270102k"></script>
+  <script type="module" src="js/app.js?v=20270102l"></script>
 </body>
 </html>
