@@ -103,9 +103,10 @@ Hoje, uma questão aparece em dois cadernos: **DCIV-016** (Direito Civil) e **DA
 - Os textos oficiais ficam só em `dados/base-legal.js`, uma vez por dispositivo. Nenhuma palavra deles pode ser mudada. Várias questões usam o mesmo texto.
 - Na questão (`dados/questoes.js`): `b` tem cinco listas, com as chaves dos textos de cada alternativa (A a E); `bi` tem uma lista por item (I, II...). Questão sem `b` continua como antes, sem setinha.
 - O nome da setinha sai do `tipo`: `lei`, `sumula`, `tese` ("Ver a decisão do STF" se o título começa com STF; senão, "Ver a decisão"), `tese_tst` ("Ver a tese do TST") ou `doutrina`. Título que começa com "OJ": "Ver o texto da OJ". Com setinha, o nome da lei não aparece em cima do comentário. Texto sem `fonte` fica sem o link "Conferir na fonte".
+- **Regra do José (02/01/2027): o link "Conferir na fonte" só entra quando abre uma página.** Endereço de arquivo PDF não entra: fica o texto na setinha e sai o link. A ferramenta tira sozinha e avisa.
 - **Para juntar um lote:** `node ferramentas/juntar_base_legal.js caminho/do/lote.txt`. A ferramenta confere códigos livres, gabarito, aulas e textos repetidos, e não grava nada se houver erro. Ela muda `base-legal.js`, `questoes.js` e `aulas.js`: trocar o `?v=` dos três no `index.html`.
 - Na impressão dos cadernos sai o comentário, sem o texto oficial.
-- Códigos usados até aqui: DTRAB até 505, DCONST até 236 e PTRAB até 183. Antes de dar um código novo, conferir sempre no próprio banco.
+- Códigos usados até aqui: DTRAB até 529, DCONST até 263 e PTRAB até 219. Antes de dar um código novo, conferir sempre no próprio banco.
 
 ## Acessibilidade das questões (02/01/2027)
 

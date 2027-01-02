@@ -4,6 +4,8 @@
      base     { chave: { tipo: lei|sumula|tese|tese_tst|doutrina, titulo, texto: [parágrafos], fonte, conferido } }
               título que começa com "OJ": a setinha diz "Ver o texto da OJ", qualquer que seja o tipo
               texto que já está no site: vale o endereço (fonte) do site, e a ferramenta avisa se o do lote for outro
+              mesmo dispositivo e mesmo texto com outra chave: não duplica; as questões passam a usar a chave do site
+              fonte que é arquivo PDF: fica o texto na setinha e sai o link "Conferir na fonte" (regra do José, 02/01/2027)
      antigas  [ { id, c, b, (ai, bi, a) } ]   troca só os campos informados; código, enunciado e gabarito ficam
      novas    [ questão completa + b (e bi) ]  o código precisa estar livre
      aulas_q  { código da questão: [códigos das aulas] }   só para as novas
@@ -18,22 +20,28 @@ const erros = [], avisos = [], igual = (x, y) => JSON.stringify(x) === JSON.stri
 const w = abrir(ARQ.q, ARQ.b, ARQ.a), banco = w.BANCO, base = w.BASE_LEGAL || {}, aulasQ = w.AULAS_Q || {};
 const cru = ler(ARQ.q), ini = cru.indexOf('window.BANCO = ') + 'window.BANCO = '.length;
 if (cru !== cru.slice(0, ini) + JSON.stringify(banco) + ';\n') erros.push('dados/questoes.js não está no formato esperado: regravar mudaria outras partes');
-const intens = ler(ARQ.i);
+const intens = ler(ARQ.i), troca = {};
+const ehPdf = u => /\.pdf($|[?#])/i.test(u || '');
 
 /* textos oficiais: cada dispositivo uma vez; o mesmo dispositivo não pode ter dois textos */
 for (const [k, d] of Object.entries(lote.base || {})) {
   if (!['lei', 'sumula', 'tese', 'tese_tst', 'doutrina'].includes(d.tipo)) erros.push(`${k}: tipo desconhecido (${d.tipo})`);
   if (!d.titulo || !Array.isArray(d.texto) || !d.texto.length) erros.push(`${k}: sem título ou sem texto`);
   if (d.fonte && !/^https:\/\//.test(d.fonte)) erros.push(`${k}: endereço da fonte inválido`);
-  if (!d.fonte) avisos.push(`${k}: sem fonte (fica sem o link "Conferir na fonte")`);
+  if (ehPdf(d.fonte)) { avisos.push(`${k}: a fonte é um arquivo PDF; fica o texto e sai o link`); delete d.fonte; }
+  else if (!d.fonte) avisos.push(`${k}: sem fonte (fica sem o link "Conferir na fonte")`);
   if (d.tipo === 'tese' && !/^(STF|OJ)\b/.test(d.titulo)) avisos.push(`${k}: decisão que não é do STF (a setinha dirá só "Ver a decisão")`);
   const ant = base[k];
   if (ant && !(ant.titulo === d.titulo && igual(ant.texto, d.texto) && ant.tipo === d.tipo)) erros.push(`${k}: já existe no site com outro texto, título ou tipo`);
   const gemeo = Object.keys(base).find(x => x !== k && base[x].titulo === d.titulo);
-  if (gemeo) erros.push(`${k}: mesmo título de ${gemeo}, que já está no arquivo`);
+  if (gemeo && igual(base[gemeo].texto, d.texto) && base[gemeo].tipo === d.tipo) { troca[k] = gemeo; avisos.push(`${k}: é o mesmo texto de ${gemeo}, que já está no arquivo; as questões do lote usam ${gemeo}`); continue; }
+  if (gemeo) erros.push(`${k}: mesmo título de ${gemeo}, que já está no arquivo, com outro texto ou tipo`);
   if (ant?.fonte && d.fonte !== ant.fonte) avisos.push(`${k}: o lote traz outro endereço da fonte; ficou o do site (${ant.fonte})`);
   base[k] = ant ? { ...ant, ...d, fonte: ant.fonte || d.fonte } : d;
+  if (!base[k].fonte) delete base[k].fonte;
 }
+Object.keys(base).forEach(k => { if (ehPdf(base[k].fonte)) erros.push(`${k}: o site tem link para arquivo PDF; tirar a fonte em dados/base-legal.js`); });
+[...(lote.antigas || []), ...(lote.novas || [])].forEach(q => ['b', 'bi'].forEach(c => { if (q[c]) q[c] = q[c].map(l => l.map(k => troca[k] || k)); }));
 const conferir = q => {
   if (q.a.length !== 5 || q.c.length !== 5 || !(q.g >= 0 && q.g < 5)) erros.push(`${q.id}: alternativas, comentários ou gabarito fora do padrão`);
   if (!Array.isArray(q.b) || q.b.length !== 5) erros.push(`${q.id}: "b" precisa ter 5 listas`);
